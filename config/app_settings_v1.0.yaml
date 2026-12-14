@@ -1,0 +1,20 @@
+# AEGIS application settings (decision D-005, owner: pipeline-engineer).
+# Paths only: no thresholds here (those live in the profile). Paths are relative to the project root.
+# Never add a path to the sealed error register here (decision D-008).
+
+app_settings:
+  version: "1.0"
+
+datasets:
+  reference:
+    file: data/reference/reference_v1.csv
+    meta: data/reference/reference_v1.meta.json
+  test:
+    file: data/test/test_v1.csv
+    meta: data/test/test_v1.meta.json
+
+default_profile: config/profile_bis_credit_v1.0.yaml
+catalogue: config/control_catalogue_v1.1.yaml   # v1.1 = v1.0 with quoting fixed (D-010)
+evidence_checklist: config/evidence_checklist_v1.0.yaml
+matching_rule: config/matching_rule_v1.0.yaml
+runs_dir: runs

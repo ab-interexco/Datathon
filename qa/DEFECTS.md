@@ -1,0 +1,9 @@
+# AEGIS MVP – Defect list (owner: qa-tester)
+
+Severity: **Blocker** (stops a phase / SRS §6 item), **Major** (requirement not met), **Minor** (cosmetic or low risk).
+Status: Open → Fixed (by owner) → Verified (by qa-tester) or re-opened.
+A phase gate passes only when no Blocker or Major is Open.
+
+| ID | Severity | Requirement | Owner | What fails | How to reproduce | Status |
+|---|---|---|---|---|---|---|
+| D-01 | Major | FR-GOV-01 | Lead (provided read-only file `config/control_catalogue_v1.0.yaml`; fix by new version or Lead decision) | Unquoted commas inside YAML flow mappings `{...}` split values into extra keys with null values. Effects after parsing: **DT-01 `threshold` becomes null** (the later stray key `threshold` from `evidence: compared periods, score, threshold, before/after levels` overwrites `"3.5 (M2); 10% shift (M3)"`) and DT-01 `evidence` is cut to "compared periods" (stray keys `score`, `before/after levels`); DQ-02 and DQ-03 `on_failure` lose ", raise alert"; DT-04 `evidence` is cut to "comparison group" (stray `peer median`, `peer values`); EV-03 `resolution` is cut to "Investigate; never edit" (stray `create a new version`). The Governance page and evidence pack would show incomplete control text. `aegis.config` loads it and only reports `Catalogue.warnings`. | `.venv/Scripts/python -m pytest -q tests/test_config.py -k "brief_fields or stray_keys"` → 2 failures. Fix: quote the 5 affected values (e.g. `evidence: "compared periods, score, threshold, before/after levels"`) in a new catalogue version (v1.1 + change-log, since v1.0 must not be edited) or, by Lead decision (DECISIONS.md), correct v1.0 in place before any run is produced. Optional hardening (pipeline-engineer, after the fix): make stray control keys a `ConfigError` instead of a warning. | Verified (D-010: v1.1 loads with full texts; v1.0 refused with ConfigError naming DQ-02, DQ-03, DT-01, DT-04, EV-03; tests pass) |
