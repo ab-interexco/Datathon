@@ -66,7 +66,6 @@ LABEL_TO_OFFICIAL = {
 FEEDBACK_LABELS = ["Limit too strict", "Real economic event", "Data was revised", "Method limit", "Other"]
 MENU_LABELS = ["Start a check", "Things to check", "You decide", "Proof folder", "Practice results",
                "All past checks", "Reviewer timing test", "Trends over time", "Settings & changes"]
-REMINDER = "An alert is something unusual to look at. It is never a proven mistake: a person decides."
 
 needs_dist = pytest.mark.skipif(not (DIST / "index.html").is_file(), reason="web/dist not built")
 
@@ -126,11 +125,11 @@ def test_FR_UI_dist_bundle_has_no_external_calls() -> None:
 
 @needs_dist
 def test_FR_UI_dist_bundle_is_current() -> None:
-    """The committed build contains the B1 menu labels, the reminder and the logo address."""
+    """The committed build contains the B1 menu labels and the logo address (the menu reminder box was
+    removed by user request D-054)."""
     bundle = _bundle()
     for text in MENU_LABELS + ["YOUR 3 MOVES", "MORE", "/logos/sg-logo.png", "/api/runs"]:
         assert text in bundle, f"web/dist does not contain {text!r} (rebuild web/ and commit web/dist)"
-    assert "is something unusual to look at. It is never a proven mistake: a person decides." in bundle
 
 
 # --------------------------------------------------------------------------- words.ts
@@ -143,7 +142,13 @@ def test_FR_UI_words_file_has_every_simple_label_of_05_section_5() -> None:
     assert wrong == [], f"label not paired with its official term in words.ts: {wrong}"
     for lab in FEEDBACK_LABELS:
         assert f'"{lab}"' in text, lab
-    assert REMINDER in text
+
+
+def test_D_054_reminder_box_removed_from_the_side_menu() -> None:
+    """User request D-054: the side-menu reminder box is gone (the principle stays in the wording)."""
+    menu = (PROJECT_ROOT / "web" / "src" / "components" / "SideMenu.tsx").read_text(encoding="utf-8")
+    assert "never a proven mistake" not in menu and "something unusual to look at" not in menu
+    assert 'role="note"' not in menu
 
 
 def test_FR_UI_words_use_profile_codes_and_country_names() -> None:

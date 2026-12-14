@@ -11,10 +11,12 @@ What it does
 2. starts ``uvicorn api.main:app`` on 127.0.0.1 and a FREE port (never 8501/8502: the user's apps may
    be running there) with AEGIS_RUNS_DIR = the temporary copy;
 3. opens the app in the installed Microsoft Edge (Playwright, channel "msedge", headless) at 1280 px:
-   both logos visible, side menu (YOUR 3 MOVES, MORE, 9 items, reminder box), every route shows its
+   both logos visible, side menu (YOUR 3 MOVES, MORE, 9 items, no reminder box - D-054), every route shows its
    title (menu clicks and direct addresses), Home shows "Your last check" with the real numbers of
    the newest run (from the API), buttons/links/fields >= 44 px high, no console error, no failed
-   request, menu stacks on a narrow screen without horizontal scrolling;
+   request; D-054: no reminder box in the menu, top bar at y=0 and side menu kept visible after
+   scrolling /alerts by 1500 px (1280 and 768 px); < 768 px a compact one-row menu and no sideways
+   scrolling of the page (390 and 360 px);
 4. stops the server by its PID (always, in ``finally``).
 Never calls freeze, evaluate or replay; never reads data/sealed/.
 """
@@ -192,7 +194,9 @@ def walk(base: str, shots: Path | None) -> list[str]:
         nav_text = nav.inner_text()
         for t in ["YOUR 3 MOVES", "MORE", *MENU]:
             check(t in nav_text, f"menu item missing: {t}")
-        check(REMINDER in " ".join(nav_text.split()), "reminder box text missing")
+        # D-054 (user request): the reminder box was removed from the menu
+        check(REMINDER not in " ".join(nav_text.split()) and "never a proven mistake" not in nav_text,
+              "D-054: the reminder box is still in the side menu")
         check(nav.locator("a").count() == len(MENU), f"menu has {nav.locator('a').count()} links, expected 9")
 
         main = page.locator("main").inner_text()
@@ -294,15 +298,54 @@ def walk(base: str, shots: Path | None) -> list[str]:
                 if shots:
                     page.screenshot(path=str(shots / "b2_after_start.png"), full_page=True)
 
-        # ---- narrow screen: menu stacks, no horizontal scroll
-        page.set_viewport_size({"width": 390, "height": 844})
-        page.goto(base + "/", wait_until="networkidle")
-        nbox = nav.bounding_box()
-        check(nbox is not None and nbox["width"] >= 390 - 2, "narrow screen: menu does not stack (full width)")
-        overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
-        check(overflow <= 1, f"narrow screen: page scrolls sideways by {overflow}px")
-        if shots:
-            page.screenshot(path=str(shots / "b1_home_narrow.png"), full_page=True)
+        # ---- D-054: top bar and side menu stay in place while /alerts scrolls (>= 768 px)
+        for width in (1280, 768):
+            page.set_viewport_size({"width": width, "height": 800})
+            page.goto(base + "/alerts", wait_until="networkidle")
+            page.locator("tr[data-alert-row]").first.wait_for(state="visible", timeout=15000)
+            more = page.get_by_role("button", name="Show more")
+            while more.count():  # make the page long enough to scroll
+                more.click()
+                time.sleep(0.2)
+            page.evaluate("window.scrollTo(0, 1500)")
+            time.sleep(0.4)
+            scrolled = page.evaluate("window.scrollY")
+            check(scrolled >= 1000, f"{width}px /alerts: page did not scroll (scrollY={scrolled})")
+            bar = page.locator("header").first.bounding_box()
+            check(bar is not None and abs(bar["y"]) <= 1, f"{width}px: top bar not at y=0 after scrolling ({bar})")
+            nb = nav.bounding_box()
+            check(nb is not None and bar is not None and abs(nb["y"] - bar["height"]) <= 2 and nb["y"] < 800,
+                  f"{width}px: side menu not kept under the top bar after scrolling ({nb})")
+            first_link = nav.locator("a").first.bounding_box()
+            check(first_link is not None and 0 <= first_link["y"] < 800,
+                  f"{width}px: first menu link not visible after scrolling ({first_link})")
+            check(nav.get_by_role("link", name="Things to check").first.is_visible(),
+                  f"{width}px: menu link not visible after scrolling")
+            overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            check(overflow <= 1, f"{width}px /alerts: page scrolls sideways by {overflow}px")
+            if shots:
+                page.screenshot(path=str(shots / f"b1_sticky_{width}.png"))
+
+        # ---- narrow screen (< 768 px): compact horizontal menu, no page-level horizontal scroll
+        for width in (390, 360):
+            page.set_viewport_size({"width": width, "height": 844})
+            for route in ("/", "/alerts", "/proof"):
+                page.goto(base + route, wait_until="networkidle")
+                time.sleep(0.3)
+                nbox = nav.bounding_box()
+                check(nbox is not None and nbox["width"] >= width - 2, f"{width}px {route}: menu not full width")
+                check(nbox is not None and nbox["height"] <= 90, f"{width}px {route}: menu is not a compact row ({nbox})")
+                ys = {round(b["y"]) for b in (a.bounding_box() for a in nav.locator("a").all()) if b}
+                check(len(ys) == 1, f"{width}px {route}: menu links are not on one row (y={sorted(ys)})")
+                cur = nav.locator("a[aria-current='page']")
+                if cur.count():
+                    cb = cur.first.bounding_box()
+                    check(cb is not None and cb["x"] >= -1 and cb["x"] + cb["width"] <= width + 1,
+                          f"{width}px {route}: current menu item not scrolled into view ({cb})")
+                overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+                check(overflow <= 1, f"{width}px {route}: page scrolls sideways by {overflow}px")
+            if shots:
+                page.screenshot(path=str(shots / f"b1_home_narrow_{width}.png"), full_page=True)
 
         browser.close()
 
