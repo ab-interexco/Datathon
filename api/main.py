@@ -14,7 +14,9 @@ Endpoints: B1 GET /api/health, GET /api/runs, GET /api/runs/{run_id};
 B2 POST /api/runs, GET /api/jobs, GET /api/jobs/{job_id}, GET /api/datasets, GET /api/profiles;
 B3 GET /api/runs/{run_id}/alerts, /alerts.csv, /alerts/{alert_id};
 B4 GET /api/review-rules, GET/POST /api/runs/{run_id}/reviews, GET .../alerts/{alert_id}/reviews,
-POST /api/runs/{run_id}/close-review.
+POST /api/runs/{run_id}/close-review;
+B5 GET /api/runs/{run_id}/evidence, POST .../verify, POST .../replay, GET .../files/{path},
+GET .../evidence/{version}/download.
 SRS: FR-UI-01 (start page / last check), FR-UI-05 (run list), NFR-02 (UI and CLI share the same
 aegis functions), NFR-07 (local only).
 """
@@ -34,7 +36,7 @@ from starlette.routing import Match
 
 from aegis.version import AEGIS_VERSION
 from api import API_VERSION
-from api import alerts_view, jobs, review_view, views
+from api import alerts_view, evidence_view, jobs, review_view, views
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 WEB_DIST = PROJECT_ROOT / "web" / "dist"
@@ -425,6 +427,112 @@ def post_close_review(run_id: str, body: CloseBody):
     out["closed_by"] = body.closed_by.strip()
     out["progress"] = review_view.progress(run_dir)
     return out
+
+
+@app.get("/api/runs/{run_id}/feedback.csv", tags=["review"])
+def get_feedback_csv(run_id: str):
+    """FR-REV-06 feedback export (alert_id, method, status, feedback_label of the latest decisions),
+    from aegis.pipeline.review.feedback_csv_text. Nothing is written."""
+    from aegis.pipeline.review import feedback_csv_text
+
+    text = feedback_csv_text(_run_dir(run_id))
+    return Response(content=text.encode("utf-8"), media_type="text/csv; charset=utf-8",
+                    headers={"Cache-Control": "no-store",
+                             "Content-Disposition": f'attachment; filename="{run_id}_feedback.csv"'})
+
+
+# --------------------------------------------------------------------------- B5 endpoints
+class VerifyBody(BaseModel):
+    version: Optional[int] = None
+
+
+class ReplayBody(BaseModel):
+    run_by: str = ""
+
+
+@app.get("/api/runs/{run_id}/evidence", tags=["evidence"])
+def get_evidence(run_id: str, version: Optional[int] = None) -> dict:
+    """Proof folder (FR-UI-06): latest or given evidence version as stored (completeness,
+    10 components, missing items, blockers, EV-01..04, manifest files)."""
+    run_dir = _run_dir(run_id)
+    out = evidence_view.evidence_payload(run_dir, version)
+    if out is None:
+        if not evidence_view.versions_of(run_dir):
+            raise HTTPException(404, "This check has no proof folder yet.")
+        raise HTTPException(404, f"There is no proof folder version {version} for this check.")
+    return out
+
+
+@app.post("/api/runs/{run_id}/verify", tags=["evidence"])
+def post_verify(run_id: str, body: Optional[VerifyBody] = None) -> dict:
+    """Check nothing was changed (EV-03): aegis.evidence.verify.verify recomputes every SHA-256 of
+    the manifest of the version (latest by default). Read-only: nothing is written."""
+    run_dir = _run_dir(run_id)
+    version = body.version if body else None
+    versions = evidence_view.versions_of(run_dir)
+    if not versions:
+        raise HTTPException(404, "This check has no proof folder yet.")
+    if version is not None and version not in versions:
+        raise HTTPException(404, f"There is no proof folder version {version} for this check.")
+    return evidence_view.verify_payload(run_dir, version)
+
+
+@app.post("/api/runs/{run_id}/replay", status_code=202, tags=["evidence"])
+def post_replay(run_id: str, body: ReplayBody):
+    """Run it again and compare (EV-04): aegis.evidence.replay.replay in a background job (kind
+    "replay"); poll GET /api/jobs/{job_id}. The replay creates a new run and writes the comparison
+    file replay_<new run>.json in both run folders (aegis behaviour)."""
+    run_dir = _run_dir(run_id)
+    run_by = (body.run_by or "").strip()
+    if not run_by:
+        return _error(422, "Some values are missing or not valid.",
+                      fields=[{"field": "run_by", "message": "Please type your name or ID."}])
+    ident = views.read_json(run_dir / "run.json")
+    ident = ident if isinstance(ident, dict) else {}
+    if ident.get("status") == "RUNNING":
+        return _error(409, "This check is still running. Please wait until it has finished.")
+    try:
+        from aegis.pipeline.review import run_profile
+
+        tz = run_profile(run_dir).review.timezone
+    except Exception:  # noqa: BLE001 - aegis replay gives the plain refusal itself
+        tz = "UTC"
+    if jobs.registry.running() is not None:
+        return _error(409, "A check is already running. Please wait until it has finished.")
+    try:
+        job = jobs.registry.start_replay(run_dir, run_by, ident.get("dataset") or "replay", tz)
+    except jobs.JobBusy:
+        return _error(409, "A check is already running. Please wait until it has finished.")
+    return JSONResponse(status_code=202, headers={"Cache-Control": "no-store"},
+                        content={"job_id": job.job_id, "kind": "replay", "replay_of": job.replay_of,
+                                 "run_id": job.find_run_id(), "status": job.status})
+
+
+@app.get("/api/runs/{run_id}/files/{path:path}", tags=["evidence"])
+def get_run_file(run_id: str, path: str):
+    """A file of the run folder (report.html shown in the browser, other files downloaded).
+    Anything outside the run folder is refused (404)."""
+    run_dir = _run_dir(run_id)
+    p = evidence_view.safe_file(run_dir, path)
+    if p is None:
+        raise HTTPException(404, "File not found in this check.")
+    if p.suffix.lower() in (".html", ".htm"):
+        return FileResponse(p, media_type="text/html; charset=utf-8",
+                            headers={"Cache-Control": "no-store", "Content-Disposition": "inline"})
+    return FileResponse(p, filename=p.name, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/runs/{run_id}/evidence/{version}/download", tags=["evidence"])
+def get_evidence_zip(run_id: str, version: int, include: Optional[str] = None):
+    """Zip of the folder evidence_v<version>, built in memory (nothing written). With
+    ?include=manifest also every run file listed in its manifest (the complete pack)."""
+    run_dir = _run_dir(run_id)
+    data = evidence_view.evidence_zip(run_dir, version, include_manifest_files=(include == "manifest"))
+    if data is None:
+        raise HTTPException(404, f"There is no proof folder version {version} for this check.")
+    name = f"{run_id}_evidence_v{version}{'_full' if include == 'manifest' else ''}.zip"
+    return Response(content=data, media_type="application/zip",
+                    headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @app.get("/api/runs/{run_id}/alerts/{alert_id:path}/reviews", tags=["review"])

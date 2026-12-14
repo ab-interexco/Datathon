@@ -8,14 +8,22 @@ import { TEXT } from "./words";
 export class ApiError extends Error {
   status: number;
   detail: unknown;
-  /** Field-level errors (e.g. review validation): field name -> message. */
+  /** Field-level errors (e.g. review validation): field name -> message ("form" = not about one field). */
   fields: Record<string, string>;
+  /** Every plain message, in order (e.g. the verbatim validate_decision messages). */
+  messages: string[];
   constructor(message: string, status: number, detail?: unknown, fields: Record<string, string> = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.detail = detail;
     this.fields = fields;
+    const b = detail && typeof detail === "object" ? (detail as Record<string, unknown>) : {};
+    this.messages = Array.isArray(b.errors)
+      ? (b.errors as unknown[]).map(String)
+      : Array.isArray(b.fields)
+        ? (b.fields as Array<Record<string, unknown>>).map((f) => String(f.message ?? ""))
+        : [];
   }
 }
 
@@ -43,7 +51,9 @@ function friendlyFromBody(body: unknown, status: number): { message: string; fie
     // AEGIS API shape: {"detail": "...", "fields": [{"field": "reason", "message": "..."}]}
     if (Array.isArray(b.fields)) {
       for (const f of b.fields as Array<Record<string, unknown>>) {
-        fields[String(f.field ?? "form")] = String(f.message ?? "Please check this field.");
+        const key = String(f.field ?? "form");
+        const msg = String(f.message ?? "Please check this field.");
+        fields[key] = fields[key] ? `${fields[key]} ${msg}` : msg;
       }
     }
     if (!message && typeof b.message === "string") message = b.message;
@@ -380,4 +390,72 @@ export function getAlert(runId: string, alertId: string, signal?: AbortSignal): 
     `/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}`,
     signal,
   );
+}
+
+/* -------------------------------------------------------------- B4: you decide */
+export interface ReviewRules {
+  profile_version?: string;
+  statuses: string[];
+  automatic_status?: string;
+  choosable_statuses: string[];
+  common_required: string[];
+  required_by_status: Record<string, string[]>;
+  extra_by_status: Record<string, string[]>;
+  field_labels: Record<string, string>;
+  feedback_labels: string[];
+  date_fields: string[];
+  deciding_role?: string;
+  [key: string]: unknown;
+}
+
+export function getReviewRules(runId: string, signal?: AbortSignal): Promise<ReviewRules> {
+  return api.get<ReviewRules>(`/api/review-rules?run_id=${encodeURIComponent(runId)}`, signal);
+}
+
+/** One stored decision version (reviews.jsonl). */
+export interface Decision {
+  alert_id: string;
+  version: number;
+  status: string;
+  reviewer_id: string;
+  decided_at: string;
+  reason: string;
+  proposed_action?: string | null;
+  why_valid?: string | null;
+  feedback_label?: string | null;
+  information_needed?: string | null;
+  follow_up_owner?: string | null;
+  target_review_date?: string | null;
+  [key: string]: unknown;
+}
+
+export interface ReviewProgress {
+  total: number;
+  decided: number;
+  open: number;
+  all_decided: boolean;
+}
+
+export function saveDecision(
+  runId: string,
+  body: Record<string, string | undefined>,
+): Promise<{ decision: Decision; progress: ReviewProgress }> {
+  return api.post(`/api/runs/${encodeURIComponent(runId)}/reviews`, body);
+}
+
+export interface CloseReviewAnswer {
+  run_id?: string;
+  previous_version?: number | null;
+  evidence_version?: number | null;
+  status?: string | null;
+  status_reason?: string | null;
+  completion_pct?: number | null;
+  missing_count?: number | null;
+  blockers?: unknown[] | null;
+  closed_by?: string;
+  progress?: ReviewProgress;
+}
+
+export function closeReview(runId: string, closedBy: string, role: string): Promise<CloseReviewAnswer> {
+  return api.post(`/api/runs/${encodeURIComponent(runId)}/close-review`, { closed_by: closedBy, role });
 }

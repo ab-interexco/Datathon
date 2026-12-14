@@ -28,6 +28,7 @@ from api import views
 
 RUNNING = "RUNNING"
 FAILED_START = "FAILED_START"  # the runner refused before creating a run folder (rare: checked upfront)
+REFUSED = "REFUSED"  # replay refused by aegis (ReplayRefused), message verbatim
 
 
 class JobBusy(Exception):
@@ -50,6 +51,7 @@ class Job:
         self.ended_at: Optional[str] = None
         self.first_clock: Optional[datetime] = None
         self.existing: set[str] = set()
+        self.replay_of: Optional[str] = None  # replay jobs: the original run ID
         self.lock = threading.Lock()
 
     # injectable clock for the runner: identical time, first call remembered (see module doc)
@@ -62,7 +64,11 @@ class Job:
 
     def find_run_id(self) -> Optional[str]:
         """Run ID of this job's run folder, once it exists (cheap: one directory listing)."""
-        if self.run_id or self.first_clock is None:
+        if self.run_id:
+            return self.run_id
+        if self.replay_of:
+            return self._find_replay_run()
+        if self.first_clock is None:
             return self.run_id
         started = self.first_clock.astimezone(ZoneInfo(self.tz))
         safe = re.sub(r"[^A-Za-z0-9_]", "_", self.dataset) or "dataset"
@@ -82,6 +88,21 @@ class Job:
                     break
         return self.run_id
 
+    def _find_replay_run(self) -> Optional[str]:
+        """Replay: aegis.evidence.replay creates the new run itself (no clock can be passed), so the
+        new run folder is the one absent before the job whose run.json says replay_of = original."""
+        try:
+            new = sorted(p.name for p in self.runs_root.iterdir()
+                         if p.is_dir() and p.name.startswith("RUN-") and p.name not in self.existing)
+        except OSError:
+            return None
+        for name in new:
+            ident = views.read_json(self.runs_root / name / "run.json")
+            if isinstance(ident, dict) and ident.get("replay_of") == self.replay_of:
+                self.run_id = name
+                break
+        return self.run_id
+
     def view(self) -> dict:
         """Body of GET /api/jobs/{job_id}. Never raises."""
         run_id = self.find_run_id()
@@ -93,7 +114,8 @@ class Job:
                 stages = None
         if stages is None:
             stages = views.empty_stages(starting=self.status == RUNNING)
-        return views.json_safe({
+        extra = {"replay_of": self.replay_of} if self.kind == "replay" else {}  # B2 run-job keys unchanged
+        return views.json_safe(extra | {
             "job_id": self.job_id,
             "kind": self.kind,
             "status": self.status,
@@ -127,19 +149,73 @@ class JobRegistry:
         with self._lock:
             return next((j for j in self._jobs.values() if j.status == RUNNING), None)
 
-    def start_run(self, request: Any, *, runs_root: Path, tz: str) -> Job:
-        """Start ``aegis.pipeline.runner.run(request)`` in a background thread. Raises JobBusy."""
-        job = Job("run", request.dataset, request.run_by, runs_root, tz)
+    def _register(self, job: Job) -> None:
         try:
-            job.existing = {p.name for p in runs_root.iterdir() if p.is_dir()}
+            job.existing = {p.name for p in job.runs_root.iterdir() if p.is_dir()}
         except OSError:
             job.existing = set()
         with self._lock:
             if any(j.status == RUNNING for j in self._jobs.values()):
                 raise JobBusy()
             self._jobs[job.job_id] = job
+
+    def start_run(self, request: Any, *, runs_root: Path, tz: str) -> Job:
+        """Start ``aegis.pipeline.runner.run(request)`` in a background thread. Raises JobBusy."""
+        job = Job("run", request.dataset, request.run_by, runs_root, tz)
+        self._register(job)
         threading.Thread(target=self._run, args=(job, request), name=job.job_id, daemon=True).start()
         return job
+
+    def start_replay(self, run_dir: Path, run_by: str, dataset: str, tz: str) -> Job:
+        """Start ``aegis.evidence.replay.replay(run_dir, run_by)`` (EV-04) in a background thread.
+        The replay run is created next to the original (aegis behaviour). Raises JobBusy."""
+        job = Job("replay", dataset, run_by, Path(run_dir).parent, tz)
+        job.replay_of = Path(run_dir).name
+        job.message = "The check is being run again to compare the results."
+        self._register(job)
+        threading.Thread(target=self._replay, args=(job, Path(run_dir)), name=job.job_id,
+                         daemon=True).start()
+        return job
+
+    @staticmethod
+    def _replay(job: Job, run_dir: Path) -> None:
+        from aegis.evidence.replay import ReplayRefused, replay
+
+        try:
+            rec = replay(run_dir, run_by=job.run_by)
+            job.run_id = rec.get("replay_run_id") or job.run_id
+            job.result = views.json_safe({
+                "original_run_id": rec.get("original_run_id"),
+                "replay_run_id": rec.get("replay_run_id"),
+                "identical": rec.get("identical"),
+                "ids_identical": rec.get("ids_identical"),
+                "ok": rec.get("ok"),
+                "replay_status": rec.get("replay_status"),
+                "alerts_compared": rec.get("alerts_original"),
+                "alerts_original": rec.get("alerts_original"),
+                "alerts_replay": rec.get("alerts_replay"),
+                "max_score_diff": rec.get("max_score_diff"),
+                "tolerance": rec.get("tolerance"),
+                "only_in_original": rec.get("only_in_original"),
+                "only_in_replay": rec.get("only_in_replay"),
+                "scores_over_tolerance": rec.get("scores_over_tolerance"),
+                "same_input": rec.get("same_input"),
+                "replayed_at": rec.get("replayed_at"),
+                "file": rec.get("file"),
+                "message": rec.get("message"),
+            })
+            job.message = rec.get("message") or "The replay is finished."
+            job.status = "COMPLETED"
+        except ReplayRefused as exc:
+            job.message = str(exc)
+            job.status = REFUSED
+        except Exception as exc:  # noqa: BLE001
+            views.log.exception("Job %s: replay failed", job.job_id)
+            job.find_run_id()
+            job.message = f"The replay could not be completed: {exc}"
+            job.status = "FAILED"
+        finally:
+            job.ended_at = datetime.now().astimezone().isoformat(timespec="seconds")
 
     @staticmethod
     def _run(job: Job, request: Any) -> None:
@@ -165,4 +241,4 @@ class JobRegistry:
 
 registry = JobRegistry()
 
-__all__ = ["Job", "JobBusy", "JobRegistry", "registry", "RUNNING", "FAILED_START"]
+__all__ = ["Job", "JobBusy", "JobRegistry", "registry", "RUNNING", "FAILED_START", "REFUSED"]

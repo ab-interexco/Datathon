@@ -1,27 +1,5 @@
-import { useAlertIdParam } from "./Alerts";
 import { PageHeader } from "../components/PageHeader";
 import { ComingSoon } from "../components/States";
-
-export function Decide() {
-  const alertId = useAlertIdParam();
-  return (
-    <>
-      <PageHeader
-        step={3}
-        title="You decide"
-        purpose="Look at the alert, choose what it means, and say why. Your decision is saved in the proof folder and never erased."
-      />
-      <ComingSoon>
-        The 4 choices (Real problem, Normal movement, False alarm, Decide later) and the form arrive in a later batch.
-        {alertId && (
-          <span className="auditor mt-2 block">
-            Technical detail for auditors: alert <span className="mono">{alertId}</span>
-          </span>
-        )}
-      </ComingSoon>
-    </>
-  );
-}
 
 export function Proof() {
   return (

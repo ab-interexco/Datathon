@@ -64,7 +64,7 @@ export function SideMenu() {
                 {key === "alerts" && badge !== null && (
                   <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white">
                     <span aria-hidden="true">{badge}</span>
-                    <span className="sr-only">({badge} alerts not decided yet)</span>
+                    <span className="sr-only">({badge} {badge === 1 ? "alert" : "alerts"} not decided yet)</span>
                   </span>
                 )}
                 {isActive && <span className="sr-only">(current page)</span>}

@@ -5,7 +5,8 @@ import { RoleProvider, RunsProvider } from "./lib/state";
 import { SCREENS } from "./lib/words";
 import Home from "./pages/Home";
 import Alerts from "./pages/Alerts";
-import { Checks, Decide, NotFound, Practice, Proof, Settings, TimingTest, Trends } from "./pages/Placeholders";
+import Decide from "./pages/Decide";
+import { Checks, NotFound, Practice, Proof, Settings, TimingTest, Trends } from "./pages/Placeholders";
 
 /** Browser tab title per page; move focus to the content after navigation (screen readers). */
 function RouteEffects() {

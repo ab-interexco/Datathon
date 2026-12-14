@@ -1,6 +1,6 @@
 # AEGIS – Web API (for the React interface)
 
-Version 1.3 · batches B1–B3 (+ D-044…D-046, defect D-07) · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`
+Version 1.5 · batches B1–B5 (+ D-043…D-051, defect D-07) · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`, `api/review_view.py`, `api/evidence_view.py`
 
 A thin local API over the existing `aegis` package (docs/05_UI_REDESIGN.md §3). **No business logic lives in the API:** every endpoint calls an existing `aegis` function and returns its result as JSON. Official names (statuses, severities, review statuses, control results) are returned exactly as stored; the interface turns them into simple words (`web/src/lib/words.ts`).
 
@@ -260,18 +260,140 @@ Several alerts can share a `rank` (rank is per group = same series and quarter; 
 ### GET /api/runs/{run_id}/alerts.csv
 The run's own alerts file as written by stage 4 (`stage4_alerts.csv`; if it is missing, `alerts_dataset.csv` of the latest evidence version), every stored cell unchanged, **plus one last column `current_decision`** = latest review status of the alert (`New` if none; D-046). Its `review_status` column keeps the value stored when the run was written. The stored file is never modified. `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="<run_id>_alerts.csv"`. 404 if the run has neither file.
 
-## 5. Planned endpoints (B4–B6) – real `aegis` functions they will call
+## 5. Endpoints delivered (B4 – You decide)
+
+Thin layer over `aegis.pipeline.review` (FR-REV-01…04, RV-01, RV-02). The API adds no review rule; its only own check is the **role** (FR-UI-11), because aegis has no role concept: `role` must be `reviewer` / `Reviewer` / `Business reviewer` (case-insensitive), otherwise **403**.
+
+### GET /api/review-rules[?run_id=…]
+Rules as stored: statuses and feedback labels from the profile (`review.*`), required fields from the aegis validator (`COMMON_REQUIRED`, `STATUS_REQUIRED`, `FIELD_LABELS`), RV-01/RV-02 from the catalogue. With `run_id` = the profile saved with that run (the one its decisions are checked against); without = the active profile.
+```json
+{"profile_version": "1.0",
+ "statuses": ["New", "Confirmed anomaly", "Expected movement", "False positive", "Deferred"],
+ "automatic_status": "New",
+ "choosable_statuses": ["Confirmed anomaly", "Expected movement", "False positive", "Deferred"],
+ "common_required": ["reviewer_id", "reason"],
+ "required_by_status": {"Confirmed anomaly": ["reviewer_id", "reason", "proposed_action"],
+                        "Expected movement": ["reviewer_id", "reason", "why_valid"],
+                        "False positive": ["reviewer_id", "reason", "feedback_label"],
+                        "Deferred": ["reviewer_id", "reason", "information_needed", "follow_up_owner", "target_review_date"]},
+ "extra_by_status": {"Confirmed anomaly": ["proposed_action"], "…": "…"},
+ "field_labels": {"reviewer_id": "Reviewer ID", "reason": "Reason", "proposed_action": "Proposed action", "why_valid": "Why the movement is valid",
+                  "feedback_label": "Feedback label", "information_needed": "Information needed", "follow_up_owner": "Follow-up owner",
+                  "target_review_date": "Target review date", "…": "…"},
+ "feedback_labels": ["threshold_too_low", "genuine_economic_event", "data_revision", "method_limitation", "other"],
+ "date_fields": ["target_review_date"], "date_format": "YYYY-MM-DD",
+ "max_lengths": null,                      // aegis sets no maximum length
+ "deferred_escalation_days": 14, "timezone": "Europe/Paris", "deciding_role": "Reviewer",
+ "controls": [{"id": "RV-01", "name": "Review completeness", "objective": "…", "on_failure": "Refuse the decision; alert stays unresolved", "version": "1.0"},
+              {"id": "RV-02", "…": "…"}]}
+```
+Feedback labels are stored as these codes; the screen shows the simple words (Limit too strict · Real economic event · Data was revised · Method limit · Other).
+
+### GET /api/runs/{run_id}/reviews
+```json
+{"run_id": "…",
+ "decisions": [ {"alert_id", "run_id", "version", "status", "reviewer_id", "decided_at", "reason", "proposed_action", "why_valid",
+                 "feedback_label", "information_needed", "follow_up_owner", "target_review_date"} ],   // every version, in the order made
+ "latest": {"<alert_id>": { "…latest decision…" }},
+ "current_status": {"<alert_id>": "New" | "Confirmed anomaly" | "…"},   // every alert of the run (incl. AN08 if any)
+ "counts": {"by_severity": {…}, "by_status": {…}, "decided": 2, "open": 59, "total": 61, "decisions_recorded": 3},
+ "reminders": [{"alert_id", "target_review_date", "days_overdue", "follow_up_owner", "escalate"}],   // RV-02 overdue Deferred
+ "evidence_versions": [1, 2]}
+```
+
+### GET /api/runs/{run_id}/alerts/{alert_id}/reviews
+`{"run_id", "alert_id", "current_status", "latest": decision|null, "history": [every version, oldest first]}` · unknown alert → 404.
+
+### POST /api/runs/{run_id}/reviews
+Body (field names = `reviews.jsonl`): `{"alert_id", "status", "reviewer_id", "reason", "proposed_action"?, "why_valid"?, "feedback_label"?, "information_needed"?, "follow_up_owner"?, "target_review_date"? ("YYYY-MM-DD"; `target_date` accepted as another name), "role"}`. Empty strings and nulls count as "not given". `decided_at` is always the server time set by aegis when saving: a `decided_at` sent by the client is **ignored** (D-050). Calls `aegis.pipeline.review.record_decision` (runs `validate_decision`, checks the alert belongs to the run, appends **version n+1** – earlier versions are kept, FR-REV-03). Writes are serialised (one at a time).
+
+| Answer | Body |
+|---|---|
+| **201** saved | `{"decision": {…saved decision, "version": n…}, "progress": {"total": 61, "decided": 2, "open": 59, "all_decided": false}}` |
+| **422** refused (nothing written) | `{"detail": "The decision was not saved. Please complete or correct the fields shown.", "errors": ["Reviewer ID is required.", …], "fields": [{"field": "reviewer_id", "message": "Reviewer ID is required."}, …]}` – every aegis message **verbatim**; `field` = the field whose label the message starts with (D-043), `status` for "'New' is set automatically…" / "Unknown status…", `alert_id` for "Alert X is not part of this run.", `null` for "Unknown field(s): …" |
+| **403** | `{"detail": "Only a reviewer can save a decision."}` |
+
+### POST /api/runs/{run_id}/close-review
+Body `{"closed_by": "<name or ID>", "role": "reviewer"}`. Calls `aegis.pipeline.review.close_review` → a **new** evidence version (trigger `review`) that includes the decisions; earlier versions untouched. Synchronous (about 0.6 s on the reference run). Allowed at any time (aegis does not require every alert to be decided; `progress.all_decided` tells the screen whether to show the banner).
+
+| Answer | Body |
+|---|---|
+| **200** | `{"run_id", "previous_version": 1, "evidence_version": 2, "status": "COMPLETE", "status_reason": "…", "completion_pct": 100.0, "numerator": 591, "denominator": 591, "missing_count": 0, "blockers": [], "an08_alert_id": null, "closed_by": "r1", "progress": {…}}` |
+| **403** | `{"detail": "Only a reviewer can close the review."}` |
+| **422** | `closed_by` empty → `fields: [{"field": "closed_by", "message": "Please type your name or ID."}]` |
+| **409** | aegis refused/failed: `{"detail": "The proof folder could not be updated: <aegis message>"}` |
+
+### GET /api/runs/{run_id}/feedback.csv
+FR-REV-06 export from `aegis.pipeline.review.feedback_csv_text`: columns `alert_id,method,status,feedback_label` (latest decision per decided alert). Attachment `<run_id>_feedback.csv`.
+
+`closed_by` (close-review) is written to the server log only: `close_review` has no parameter for it, so it is **not** stored in the evidence (the decisions themselves carry their `reviewer_id`).
+
+## 6. Endpoints delivered (B5 – Proof folder)
+
+Read-only views of what `aegis.evidence` wrote, plus the existing EV-03 verify and EV-04 replay. No evidence rule is computed by the API.
+
+### GET /api/runs/{run_id}/evidence[?version=k]
+Latest version by default. 404 `"This check has no proof folder yet."` / `"There is no proof folder version k for this check."`.
+```json
+{"run_id": "…", "version": 1, "versions": [1, 2], "latest_version": 2,
+ "status": "COMPLETE", "status_reason": "All required evidence is present: 566 of 566 applicable items complete (100.00%), no blocker missing.",
+ "completion_pct": 100.0, "threshold": 95.0, "numerator": 566, "denominator": 566, "excluded_count": 97, "missing_count": 0,
+ "missing": [{"item": "Input file SHA-256", "reason": "stage1_load.json not found", "item_id": "input.run.sha256", "section": "input", "record": "run", "required": true}],
+ "blockers": [],
+ "controls": {"EV-01": {"result": "PASS", "plain": "Passed", "detail": "100.00% complete (threshold 95%), 0 required item(s) missing"},
+              "EV-02": {"result": "PASS", "plain": "Passed", "detail": "All 4 blockers present"},
+              "EV-03": {"result": "NOT_RUN", "plain": "Not run yet", "detail": "No earlier evidence version to re-check."},
+              "EV-04": {"result": "NOT_RUN", "plain": "Not run yet", "detail": "Not yet replayed."}},
+ "items": [                                   // the 10 "what's inside" components (brief Appendix B), checklist order
+   {"id": "run_identity", "label": "Run identity", "present": true, "applicable": true, "numerator": 6, "denominator": 6, "excluded": 0, "missing": 0, "pct": 100.0},
+   "… input, configuration, model, execution, alerts, review, output, reproducibility, file_index …"],
+ "an08_alert_id": null, "created_at": "2026-12-14T15:29:20+01:00", "trigger": "run",   // "run" | "review" (close review)
+ "run_status": "COMPLETED", "checklist_version": "1.0",
+ "manifest": {"file_count": 22, "hash_algorithm": "sha256", "append_only_files": ["execution_log.jsonl", "reviews.jsonl"], "note": "…",
+              "files": [{"path": "config_snapshot/control_catalogue_v1.1.yaml", "sha256": "ccfa…", "bytes": 14351, "component": "Configuration", "format": "yaml", "status": "OK", "created_at": "…"}]},
+ "folder_files": ["evidence_v1/alerts_dataset.csv", "evidence_v1/completeness.json", "evidence_v1/environment.json", "evidence_v1/manifest.json", "evidence_v1/report.html", "evidence_v1/reproduce.md", "evidence_v1/summary_metrics.json"],
+ "report_path": "evidence_v1/report.html",    // open with GET /api/runs/{run_id}/files/{report_path}
+ "download_path": "evidence/1/download"}      // relative to /api/runs/{run_id}/
+```
+`items[].present` = no required item of that component is missing; `applicable: false` = nothing applies yet (e.g. **Review** while every alert is still New – all its items are excluded with a reason). Counts come from `completeness.json` `sections`.
+
+### POST /api/runs/{run_id}/verify
+Body optional: `{"version": k}` (default latest version with a manifest). Calls `aegis.evidence.verify.verify` (EV-03): recomputes the SHA-256 of every file listed in the manifest. **Read-only – verify writes nothing** (existing aegis behaviour). 404 if the run has no evidence or version k does not exist.
+```json
+{"run_id": "…", "version": 1, "versions_available": [1], "verified_at": "2026-12-14T18:14:25+01:00",
+ "intact": true, "checked": 22, "ok": 22,
+ "changed": [], "missing": [],                // files whose hash differs / that are gone -> intact false
+ "appended": [],                              // append-only logs that only grew (allowed)
+ "expected_missing": [],
+ "extra": ["replay_RUN-…json"],               // files added to the run after this version was built (allowed)
+ "files": [{"path": "…", "result": "OK" | "CHANGED" | "MISSING" | "APPENDED" | "…", "…": "…"}],
+ "manifest_path": "evidence_v1/manifest.json",
+ "message": "Integrity confirmed: 22 of 22 files unchanged since evidence version 1 was built."}
+```
+Tampered example: `"intact": false, "changed": ["stage4_alerts.csv"], "message": "Integrity problem in evidence version 1: 1 file(s) changed, 0 file(s) missing. Never edit evidence: create a new version."`
+
+### POST /api/runs/{run_id}/replay
+Body `{"run_by": "<name or ID>"}` → **202** `{"job_id", "kind": "replay", "replay_of": "<run_id>", "run_id": null, "status": "RUNNING"}`. Runs `aegis.evidence.replay.replay(run_dir, run_by)` (EV-04) in a background job. **Writes (aegis behaviour):** a new run folder (the replay, with its own evidence v1, `replay_of` = original) next to the original, and the comparison file `replay_<replay_run_id>.json` in **both** folders. 422 empty `run_by` ("Please type your name or ID."); 409 if a job is running or the run itself is still running.
+Poll `GET /api/jobs/{job_id}`: same shape as a run job plus `"replay_of"`; `run_id` = the replay run as soon as its folder exists; the 6 `stages` are those of the replay run. Final `status`: `COMPLETED` (comparison made – look at `result.identical`), `REFUSED` (aegis `ReplayRefused`, its message verbatim in `message`, e.g. no saved input), or `FAILED`. `result`:
+```json
+{"original_run_id": "RUN-…-539c", "replay_run_id": "RUN-…-aa95", "identical": true, "ids_identical": true, "ok": true,
+ "replay_status": "COMPLETED", "alerts_compared": 61, "alerts_original": 61, "alerts_replay": 61,
+ "max_score_diff": 0.0, "tolerance": 1e-09, "only_in_original": [], "only_in_replay": [], "scores_over_tolerance": [],
+ "same_input": true, "replayed_at": "…", "file": "replay_RUN-…-aa95.json",
+ "message": "Replay identical: 61 alert IDs identical, largest score difference 0 (tolerance 1e-09)."}
+```
+After a replay, `GET /api/runs/{run_id}` → `replays.last` shows the same comparison, and the next evidence version (close review) records EV-04.
+
+### GET /api/runs/{run_id}/files/{path}
+A file of the run folder, `path` relative to it (e.g. `evidence_v1/report.html`, `stage4_alerts.csv`). `.html` → shown in the browser (`text/html`, `Content-Disposition: inline`); every other file → download (`attachment; filename=…`). Anything that resolves outside the run folder (`../`, encoded `%2e%2e`, `%2F`, backslashes, absolute paths), a folder or a missing file → 404 `{"detail": "File not found in this check."}`.
+
+### GET /api/runs/{run_id}/evidence/{version}/download[?include=manifest]
+Zip built in memory (nothing written to disk). Default: the folder `evidence_v<k>` (entries `<run_id>_evidence_v<k>/evidence_v<k>/…`), file `<run_id>_evidence_v<k>.zip`. `?include=manifest`: also every run file listed in its manifest (input copy, config snapshot, stage files, logs…) = the complete pack, file `<run_id>_evidence_v<k>_full.zip`. 404 if the version does not exist.
+
+## 7. Planned endpoints (B6) – real `aegis` functions they will call
 
 | Batch | Endpoint | Calls (existing, unchanged) | Notes |
 |---|---|---|---|
-| B4 | `GET /api/runs/{run_id}/reviews` | `aegis.pipeline.review.read_reviews()`, `current_status()`, `review_reminders()` | planned (B4). |
-| B4 | `POST /api/runs/{run_id}/reviews` `{alert_id, status, reviewer_id, reason, …RV-01 fields}` | `aegis.pipeline.review.validate_decision(decision, run_profile(run_dir))` then `record_decision(run_dir, decision)` | planned (B4). Incomplete → 422 `{"detail", "errors": [<plain messages from validate_decision>], "fields": {field: message}}` (field mapping by the field names in the messages). |
-| B4 | `POST /api/runs/{run_id}/close-review` | `aegis.pipeline.review.close_review(run_dir)` → new `evidence_v<k+1>` (FR-REV-04) | planned (B4). |
-| B4 | `GET /api/runs/{run_id}/feedback.csv` | `aegis.pipeline.review.feedback_csv_text()` | planned (B4). |
-| B5 | `GET /api/runs/{run_id}/evidence?version=` | `load_run()` `evidence_versions` (completeness, manifest) | planned (B5). Completeness, blockers, missing, 10 sections, manifest. |
-| B5 | `POST /api/runs/{run_id}/verify` `{version?}` | `aegis.evidence.verify.verify(run_id, version)` (EV-03) | planned (B5). Read-only. |
-| B5 | `POST /api/runs/{run_id}/replay` → `{job_id}` | `aegis.evidence.replay.replay(run_id, run_by)` (EV-04); `ReplayRefused` → 409 | planned (B5). Background job polled with `GET /api/jobs/{job_id}` (kind `replay`). |
-| B5 | `GET /api/runs/{run_id}/files/{path}` | file inside the run folder only (`report.html`, CSVs, JSON); whole evidence folder as zip | planned (B5). Path traversal refused (404). |
 | B6 | `POST /api/runs/{run_id}/freeze` `{frozen_by}` | `aegis.evaluation.freeze.freeze(run_id, frozen_by)`; `FreezeRefused` → 409 | planned (B6). |
 | B6 | `POST /api/runs/{run_id}/evaluate` | `aegis.evaluation.evaluate.evaluate(run_id)`; `EvaluationRefused` → 409 | planned (B6). Only after freeze; the API never reads `data/sealed` itself. |
 | B6 | `GET /api/runs/{run_id}/evaluation` | `load_run()["evaluation"]` (saved `evaluation.json`) | planned (B6). |

@@ -1,0 +1,744 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { PageHeader } from "../components/PageHeader";
+import { ErrorBox, Loading } from "../components/States";
+import { DecisionChip, ImportanceChip } from "../components/Chips";
+import { alertPath, decidePath } from "../components/AlertDetail";
+import { useAlertIdParam } from "./Alerts";
+import {
+  ApiError,
+  closeReview,
+  getAlert,
+  getReviewRules,
+  listAlerts,
+  saveDecision,
+  type AlertDetailAnswer,
+  type AlertsAnswer,
+  type CloseReviewAnswer,
+  type Decision,
+  type ReviewRules,
+} from "../lib/api";
+import { useRole, useRuns } from "../lib/state";
+import { help, label, official, ROLES, TEXT } from "../lib/words";
+import { formatNumber, formatPct, formatWhen } from "../lib/format";
+
+const REVIEWER_KEY = "aegis.reviewerId";
+
+/** Colours of the 4 choices (05 §4: kept different so they are easy to tell apart). */
+const CHOICE_STYLE: Record<string, { color: string; tint: string }> = {
+  "Confirmed anomaly": { color: "#B42318", tint: "#FDECEC" },
+  "Expected movement": { color: "#067647", tint: "#E7F6EE" },
+  "False positive": { color: "#1D44B8", tint: "#EEF2FD" },
+  Deferred: { color: "#B54708", tint: "#FEF0E1" },
+};
+
+const LONG_TEXT = new Set(["reason", "proposed_action", "why_valid", "information_needed"]);
+
+function readName(): string {
+  try {
+    return window.localStorage.getItem(REVIEWER_KEY) ?? window.localStorage.getItem("aegis.runBy")?.replace(/^"|"$/g, "") ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/* ------------------------------------------------------------------ toast */
+function Toast({ text, onDone }: { text: string; onDone: () => void }) {
+  useEffect(() => {
+    const t = window.setTimeout(onDone, 5000);
+    return () => window.clearTimeout(t);
+  }, [text, onDone]);
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl bg-ink px-5 py-4 text-[15px] font-semibold text-white shadow-lg"
+    >
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-done text-sm" aria-hidden="true">
+        ✓
+      </span>
+      {text}
+    </div>
+  );
+}
+
+/* --------------------------------------------------------- close the review */
+function CloseReviewCard({ runId, defaultName, onClosed }: { runId: string; defaultName: string; onClosed: () => void }) {
+  const { role, canDecide } = useRole();
+  const [name, setName] = useState(defaultName);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [result, setResult] = useState<CloseReviewAnswer | null>(null);
+  useEffect(() => setName((n) => n || defaultName), [defaultName]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setFieldError(null);
+    setBusy(true);
+    try {
+      const out = await closeReview(runId, name.trim(), role);
+      setResult(out);
+      onClosed();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.fields.closed_by) setFieldError(err.fields.closed_by);
+        else setError(err.message);
+      } else setError(TEXT.genericError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (result) {
+    const complete = result.status === "COMPLETE";
+    return (
+      <section className="panel flex flex-col gap-3 border-l-4 border-l-done" role="status" aria-labelledby="closed-title">
+        <h2 id="closed-title" className="m-0 text-2xl font-extrabold">
+          The proof folder is updated
+        </h2>
+        <p className="m-0 text-[15px]">
+          Your decisions are now saved in <b>version {result.evidence_version ?? "—"}</b> of the proof folder
+          {result.previous_version ? ` (version ${result.previous_version} is kept unchanged)` : ""}. It is{" "}
+          <b className={complete ? "text-done" : "text-accent"}>
+            {formatPct(result.completion_pct)} {complete ? "complete" : "— incomplete"}
+          </b>
+          .
+        </p>
+        {!complete && result.status_reason && <p className="m-0 text-sm text-accent">{result.status_reason}</p>}
+        <div>
+          <Link to="/proof" className="btn-primary">
+            Open the proof folder →
+          </Link>
+        </div>
+        <span className="auditor">
+          Technical detail for auditors: evidence pack v{result.evidence_version} · {result.status} · closed by {result.closed_by}
+        </span>
+      </section>
+    );
+  }
+
+  return (
+    <section className="panel flex flex-col gap-4 border-l-4 border-l-done" aria-labelledby="close-title">
+      <div className="flex flex-col gap-1">
+        <h2 id="close-title" className="m-0 text-2xl font-extrabold">
+          Every alert has a decision
+        </h2>
+        <p className="m-0 text-[15px] text-ink-muted">
+          Close the review to add your decisions to the proof folder. AEGIS makes a new version of the folder; the earlier
+          one is kept.
+        </p>
+      </div>
+      <form onSubmit={submit} className="flex flex-wrap items-start gap-3.5" noValidate>
+        <fieldset disabled={!canDecide || busy} className="m-0 flex min-w-0 flex-[1_1_260px] flex-col gap-1.5 border-0 p-0">
+          <label htmlFor="closed-by" className="text-sm font-semibold">
+            Your name or ID
+          </label>
+          <input
+            id="closed-by"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-invalid={fieldError ? true : undefined}
+            aria-describedby={fieldError ? "closed-by-error" : undefined}
+            className={`min-h-[44px] rounded-[10px] border px-3.5 py-3 text-base disabled:bg-page ${fieldError ? "border-accent" : "border-field"}`}
+          />
+          {fieldError && (
+            <span id="closed-by-error" role="alert" className="text-[13px] font-semibold text-accent">
+              {fieldError}
+            </span>
+          )}
+        </fieldset>
+        <div className="pt-[26px]">
+          <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={!canDecide || busy}>
+            {busy ? "Updating the proof folder…" : "Close the review and update the proof folder"}
+          </button>
+        </div>
+      </form>
+      {!canDecide && <p className="m-0 text-sm text-ink-muted">Only a Reviewer can close the review.</p>}
+      {error && <ErrorBox message={error} />}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ history */
+function History({ history }: { history: Decision[] }) {
+  const sorted = [...history].sort((a, b) => b.version - a.version);
+  const extra = ["proposed_action", "why_valid", "feedback_label", "information_needed", "follow_up_owner", "target_review_date"];
+  return (
+    <section className="panel flex flex-col gap-4" aria-labelledby="history-title">
+      <div className="flex flex-col gap-1">
+        <h2 id="history-title" className="m-0 text-[22px] font-extrabold">
+          Decision history
+        </h2>
+        <p className="m-0 text-sm text-ink-muted">Every decision is kept as a new version. Nothing is erased.</p>
+      </div>
+      {sorted.length === 0 ? (
+        <p className="m-0 text-[15px] text-ink-muted">No decision yet. Yours will be version 1.</p>
+      ) : (
+        <ol className="m-0 flex list-none flex-col gap-3 p-0">
+          {sorted.map((d, i) => (
+            <li key={d.version} className={`flex flex-col gap-1.5 rounded-xl p-4 ${i === 0 ? "bg-page" : "border border-line"}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <b className="text-[15px]">Version {d.version}</b>
+                <DecisionChip status={d.status} />
+                {i === 0 && <span className="text-xs font-semibold text-done">Current</span>}
+                <span className="text-[13px] text-ink-muted">
+                  by {d.reviewer_id} · {formatWhen(d.decided_at)}
+                </span>
+              </div>
+              <p className="m-0 text-[15px]">
+                <span className="text-ink-muted">{label("field", "reason")} </span>
+                {d.reason}
+              </p>
+              {extra
+                .filter((f) => d[f])
+                .map((f) => (
+                  <p key={f} className="m-0 text-sm">
+                    <span className="text-ink-muted">{label("field", f)} </span>
+                    {f === "feedback_label" ? label("feedback", String(d[f])) : String(d[f])}
+                  </p>
+                ))}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+/* --------------------------------------------------------------------- page */
+export default function Decide() {
+  const { selected, selectedDetail, loading: runsLoading, error: runsError, reload, refreshSelected } = useRuns();
+  const { role, canDecide } = useRole();
+  const alertId = useAlertIdParam();
+  const navigate = useNavigate();
+  const runId = selected?.run_id;
+
+  const [list, setList] = useState<AlertsAnswer | null>(null);
+  const [rules, setRules] = useState<ReviewRules | null>(null);
+  const [detail, setDetail] = useState<AlertDetailAnswer | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+
+  const [status, setStatus] = useState<string>("");
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [reviewer, setReviewer] = useState<string>(readName);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [summary, setSummary] = useState<{ title: string; messages: string[] } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
+
+  /* list (order, progress, next) + rules */
+  useEffect(() => {
+    if (!runId) return;
+    const ctrl = new AbortController();
+    listAlerts(runId, {}, ctrl.signal)
+      .then(setList)
+      .catch((e) => {
+        if ((e as Error)?.name !== "AbortError") setLoadError(e instanceof ApiError ? e.message : TEXT.genericError);
+      });
+    return () => ctrl.abort();
+  }, [runId, tick]);
+  useEffect(() => {
+    if (!runId) return;
+    const ctrl = new AbortController();
+    getReviewRules(runId, ctrl.signal)
+      .then(setRules)
+      .catch((e) => {
+        if ((e as Error)?.name !== "AbortError") setLoadError(e instanceof ApiError ? e.message : TEXT.genericError);
+      });
+    return () => ctrl.abort();
+  }, [runId]);
+
+  /* the alert */
+  useEffect(() => {
+    if (!runId || !alertId) return;
+    const ctrl = new AbortController();
+    setLoadError(null);
+    getAlert(runId, alertId, ctrl.signal)
+      .then(setDetail)
+      .catch((e) => {
+        if ((e as Error)?.name === "AbortError") return;
+        setLoadError(
+          e instanceof ApiError && e.status === 404
+            ? "This alert is not part of the check you are looking at."
+            : e instanceof ApiError
+              ? e.message
+              : TEXT.genericError,
+        );
+      });
+    return () => ctrl.abort();
+  }, [runId, alertId, tick]);
+
+  /* a new alert: empty form */
+  useEffect(() => {
+    setStatus("");
+    setValues({});
+    setFieldErrors({});
+    setSummary(null);
+  }, [alertId, runId]);
+
+  const rows = list?.alerts ?? [];
+  const index = alertId ? rows.findIndex((r) => r.alert_id === alertId) : -1;
+  const nextUndecided = useMemo(() => {
+    if (!rows.length) return null;
+    const start = index < 0 ? 0 : index + 1;
+    for (let k = 0; k < rows.length; k++) {
+      const r = rows[(start + k) % rows.length]!;
+      if (r.alert_id !== alertId && (r.review_status ?? "New") === "New") return r.alert_id;
+    }
+    return null;
+  }, [rows, index, alertId]);
+  const allDecided = !!list && list.total > 0 && (list.counts?.open ?? 1) === 0;
+
+  /* /decide without an alert: go to the first undecided one */
+  useEffect(() => {
+    if (alertId || !list) return;
+    const first = list.alerts.find((r) => (r.review_status ?? "New") === "New");
+    if (first) navigate(decidePath(first.alert_id), { replace: true });
+  }, [alertId, list, navigate]);
+
+  const afterChange = useCallback(() => {
+    setTick((t) => t + 1);
+    refreshSelected();
+  }, [refreshSelected]);
+
+  const choosable = rules?.choosable_statuses ?? [];
+  const extraFields = status ? (rules?.extra_by_status?.[status] ?? []) : [];
+  const commonFields = (rules?.common_required ?? ["reviewer_id", "reason"]).filter((f) => f !== "reviewer_id");
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!runId || !alertId || !canDecide || saving) return;
+    setSaving(true);
+    setFieldErrors({});
+    setSummary(null);
+    const body: Record<string, string | undefined> = {
+      alert_id: alertId,
+      status: status || undefined,
+      reviewer_id: reviewer.trim() || undefined,
+      role,
+    };
+    for (const f of [...commonFields, ...extraFields]) body[f] = values[f]?.trim() || undefined;
+    try {
+      const out = await saveDecision(runId, body);
+      try {
+        window.localStorage.setItem(REVIEWER_KEY, reviewer.trim());
+      } catch {
+        /* ignore */
+      }
+      setToast(`Saved as version ${out.decision.version}`);
+      setStatus("");
+      setValues({});
+      afterChange();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        const fields = { ...err.fields };
+        setFieldErrors(fields);
+        const msgs = err.messages.length ? err.messages : [err.message];
+        setSummary({
+          title: err.status === 403 ? err.message : (err.detail as { detail?: string })?.detail ?? err.message,
+          messages: err.status === 403 ? [] : msgs,
+        });
+      } else setSummary({ title: TEXT.genericError, messages: [] });
+      window.setTimeout(() => summaryRef.current?.focus(), 0);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function focusField(field: string | null) {
+    if (!field) return;
+    const el = document.getElementById(`f-${field}`) ?? document.querySelector<HTMLElement>(`[name="status"]`);
+    el?.focus();
+  }
+
+  /* ---------------------------------------------------------- empty states */
+  const header = (
+    <PageHeader
+      step={3}
+      title="You decide"
+      purpose="Look at the alert, choose what it means, and say why. Your decision is saved in the proof folder and never erased."
+      aside={
+        alertId ? (
+          <div className="flex flex-wrap gap-2">
+            <Link to={alertPath(alertId)} className="btn-secondary min-h-[44px] px-3.5 py-2.5 text-[15px]">
+              ← Back to the list
+            </Link>
+            {nextUndecided ? (
+              <Link to={decidePath(nextUndecided)} className="btn-secondary min-h-[44px] px-3.5 py-2.5 text-[15px]">
+                Next alert →
+              </Link>
+            ) : null}
+          </div>
+        ) : undefined
+      }
+    />
+  );
+
+  if (runsLoading && !selected)
+    return (
+      <>
+        {header}
+        <div className="panel">
+          <Loading />
+        </div>
+      </>
+    );
+  if (runsError)
+    return (
+      <>
+        {header}
+        <ErrorBox message={runsError} onRetry={reload} />
+      </>
+    );
+  if (!selected)
+    return (
+      <>
+        {header}
+        <section className="panel flex flex-col items-start gap-3">
+          <h2 className="m-0 text-2xl font-extrabold">No check yet</h2>
+          <p className="m-0 text-[15px] text-ink-muted">Start a check first, then decide on what AEGIS found.</p>
+          <Link to="/" className="btn-primary">
+            Start a check →
+          </Link>
+        </section>
+      </>
+    );
+  if (loadError && !detail)
+    return (
+      <>
+        {header}
+        <ErrorBox message={loadError} onRetry={() => setTick((t) => t + 1)} />
+        <div>
+          <Link to="/alerts" className="btn-secondary">
+            ← Back to the list
+          </Link>
+        </div>
+      </>
+    );
+
+  const closeCard = allDecided ? (
+    <CloseReviewCard runId={selected.run_id} defaultName={reviewer} onClosed={() => {
+      afterChange();
+      reload();
+    }} />
+  ) : null;
+
+  if (!alertId) {
+    if (!list)
+      return (
+        <>
+          {header}
+          <div className="panel">
+            <Loading text="Looking for the next alert to decide…" />
+          </div>
+        </>
+      );
+    return (
+      <>
+        {header}
+        {list.total === 0 ? (
+          <section className="panel flex flex-col gap-2">
+            <h2 className="m-0 text-2xl font-extrabold">Nothing to decide</h2>
+            <p className="m-0 text-[15px] text-ink-muted">AEGIS did not flag any number in this check.</p>
+          </section>
+        ) : (
+          <section className="panel flex flex-col items-start gap-3">
+            <h2 className="m-0 text-2xl font-extrabold">Everything is decided</h2>
+            <p className="m-0 text-[15px] text-ink-muted">
+              All {formatNumber(list.total)} alerts of this check have a decision. You can still change one from the list.
+            </p>
+            <Link to="/alerts" className="btn-secondary">
+              See the list
+            </Link>
+          </section>
+        )}
+        {closeCard}
+      </>
+    );
+  }
+
+  const current = detail && detail.alert?.alert_id === alertId ? detail : null;
+  if (!current)
+    return (
+      <>
+        {header}
+        <div className="panel">
+          <Loading text="Loading this alert…" />
+        </div>
+      </>
+    );
+
+  const a = current.alert;
+  const item = current.item ?? a;
+  const history = (current.review?.history ?? []) as Decision[];
+  const currentStatus = current.review?.current_status ?? item.review_status ?? "New";
+  const ways = (Array.isArray(a.methods) ? a.methods.length : item.methods?.length) || 1;
+  const score = typeof a.score === "number" ? a.score : null;
+  const limit = typeof a.threshold === "number" ? a.threshold : null;
+  const roleLabel = ROLES.find((r) => r.code === role)?.label ?? role;
+  const decided = list?.counts?.decided ?? selectedDetail?.counts?.alerts_decided ?? 0;
+  const total = list?.total ?? selectedDetail?.counts?.alerts_total ?? 0;
+
+  return (
+    <>
+      {header}
+      {closeCard}
+
+      <div className="flex flex-wrap items-start gap-5">
+        {/* alert recap */}
+        <section className="panel flex min-w-0 flex-[2_1_340px] flex-col gap-3.5 p-6" aria-labelledby="recap-title">
+          <div className="flex flex-wrap items-center gap-2">
+            <ImportanceChip severity={a.severity} />
+            <span className="text-xs text-ink-muted">
+              Alert {index >= 0 ? formatNumber(index + 1) : "—"} of {formatNumber(rows.length || total)}
+            </span>
+            <span className="ml-auto">
+              <DecisionChip status={currentStatus} />
+            </span>
+          </div>
+          <h2 id="recap-title" className="m-0 text-[22px] font-extrabold">
+            {label("country", a.country)} · {label("series", a.series)} · {a.period}
+          </h2>
+          <p className="m-0 rounded-xl bg-page p-3.5 text-[15px] leading-[1.55]">{a.summary}</p>
+          <ul className="m-0 pl-[18px] text-sm leading-relaxed text-[#344054]">
+            <li>Why it was flagged: {label("reason", a.reason_code)}</li>
+            {score !== null && limit !== null && (
+              <li>
+                How far from normal: score {formatNumber(Math.round(score * 10) / 10)}, the limit is{" "}
+                {formatNumber(Math.round(limit * 10) / 10)}
+              </li>
+            )}
+            <li>
+              Found in {ways === 1 ? "1 way" : `${ways} different ways`}
+            </li>
+          </ul>
+          <Link to={alertPath(a.alert_id)} className="text-sm font-semibold">
+            See the chart and all numbers
+          </Link>
+          <span className="text-[13px] text-ink-muted">
+            {formatNumber(decided)} of {formatNumber(total)} alerts decided in this check
+          </span>
+          <span className="auditor">
+            Technical detail for auditors: {a.anomaly_code ?? ""} · {a.control_id ?? ""} · alert{" "}
+            <span className="mono break-all">{a.alert_id}</span>
+          </span>
+        </section>
+
+        {/* decision form */}
+        <section className="panel flex min-w-0 flex-[3_1_480px] flex-col gap-[18px] p-6" aria-labelledby="form-title">
+          <h2 id="form-title" className="m-0 text-[22px] font-extrabold">
+            What do you think it is?
+          </h2>
+
+          {!canDecide && (
+            <p className="m-0 rounded-xl border-l-4 border-l-soon bg-soon-bg px-4 py-3 text-[15px]" role="note">
+              You are looking as <b>{roleLabel}</b>. Only a <b>Reviewer</b> can save a decision, so the form is read-only. You can
+              still read the alert and its history.
+            </p>
+          )}
+
+          {summary && (
+            <div
+              ref={summaryRef}
+              tabIndex={-1}
+              role="alert"
+              className="flex flex-col gap-2 rounded-xl border border-[#F5C2C7] bg-accent-soft px-4 py-3"
+            >
+              <b className="text-[15px]">{summary.title}</b>
+              {summary.messages.length > 0 && (
+                <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+                  {summary.messages.map((m, i) => {
+                    const field = Object.entries(fieldErrors).find(([, v]) => v.includes(m))?.[0] ?? null;
+                    return (
+                      <li key={i}>
+                        {field && field !== "form" ? (
+                          <button
+                            type="button"
+                            onClick={() => focusField(field)}
+                            className="cursor-pointer border-0 bg-transparent p-0 text-left text-sm text-ink underline underline-offset-[3px] hover:text-accent"
+                          >
+                            {m}
+                          </button>
+                        ) : (
+                          m
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+
+          <form onSubmit={submit} noValidate className="flex flex-col gap-[18px]">
+            <fieldset disabled={!canDecide || saving} className="m-0 flex min-w-0 flex-col gap-[18px] border-0 p-0">
+              <div className="flex flex-col gap-2">
+                <div
+                  role="radiogroup"
+                  aria-label="Your decision"
+                  aria-describedby={fieldErrors.status ? "f-status-error" : undefined}
+                  className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                >
+                  {choosable.map((s) => {
+                    const st = CHOICE_STYLE[s] ?? { color: "#111111", tint: "#F2F2F2" };
+                    const on = status === s;
+                    return (
+                      <label
+                        key={s}
+                        className="flex min-h-[44px] cursor-pointer flex-col gap-1 rounded-choice border-2 px-4 py-3.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
+                        style={{ background: on ? st.tint : "#FFFFFF", borderColor: on ? st.color : "#EBEBEB" }}
+                      >
+                        <input
+                          type="radio"
+                          name="status"
+                          value={s}
+                          checked={on}
+                          onChange={() => {
+                            setStatus(s);
+                            setFieldErrors((f) => ({ ...f, status: "" }));
+                          }}
+                          className="sr-only"
+                        />
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="text-base font-bold" style={{ color: st.color }}>
+                            {label("status", s)}
+                          </span>
+                          <span
+                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2"
+                            style={{ borderColor: on ? st.color : "#CFCFCF", background: on ? st.color : "transparent" }}
+                            aria-hidden="true"
+                          >
+                            {on && <span className="h-2 w-2 rounded-full bg-white" />}
+                          </span>
+                        </span>
+                        <span className="text-[13px] leading-[1.4] text-info">{help("status", s)}</span>
+                        <span className="text-[11px] text-[#5C6370]">Official status: {official("status", s)}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {fieldErrors.status && (
+                  <span id="f-status-error" className="text-[13px] font-semibold text-accent">
+                    {fieldErrors.status}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-3.5 border-t border-chip pt-4">
+                {!status && (
+                  <p className="m-0 text-sm text-ink-muted">Choose one of the four answers above: the questions to answer appear here.</p>
+                )}
+                {[...commonFields, ...extraFields].map((f) => (
+                  <Field
+                    key={f}
+                    field={f}
+                    value={values[f] ?? ""}
+                    error={fieldErrors[f]}
+                    rules={rules}
+                    onChange={(v) => {
+                      setValues((old) => ({ ...old, [f]: v }));
+                      if (fieldErrors[f]) setFieldErrors((old) => ({ ...old, [f]: "" }));
+                    }}
+                  />
+                ))}
+                <div className="flex flex-wrap items-start gap-3.5">
+                  <div className="flex flex-[1_1_200px] flex-col gap-1.5">
+                    <label htmlFor="f-reviewer_id" className="text-sm font-semibold">
+                      {label("field", "reviewer_id")} <span className="text-[13px] font-normal text-ink-muted">Required</span>
+                    </label>
+                    <input
+                      id="f-reviewer_id"
+                      value={reviewer}
+                      onChange={(e) => {
+                        setReviewer(e.target.value);
+                        if (fieldErrors.reviewer_id) setFieldErrors((old) => ({ ...old, reviewer_id: "" }));
+                      }}
+                      autoComplete="username"
+                      aria-invalid={fieldErrors.reviewer_id ? true : undefined}
+                      aria-describedby={fieldErrors.reviewer_id ? "f-reviewer_id-error" : undefined}
+                      className={`min-h-[44px] rounded-[10px] border px-3 py-3 text-base disabled:bg-page ${
+                        fieldErrors.reviewer_id ? "border-accent" : "border-field"
+                      }`}
+                    />
+                    {fieldErrors.reviewer_id && (
+                      <span id="f-reviewer_id-error" className="text-[13px] font-semibold text-accent">
+                        {fieldErrors.reviewer_id}
+                      </span>
+                    )}
+                  </div>
+                  <span className="flex-[1_1_200px] pt-8 text-[13px] text-ink-muted">Date and time are added for you when you save.</span>
+                </div>
+              </div>
+            </fieldset>
+            {fieldErrors.alert_id && <p className="m-0 text-[13px] font-semibold text-accent">{fieldErrors.alert_id}</p>}
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={!canDecide || saving}>
+                {saving ? "Saving…" : "Save my decision"}
+              </button>
+              {nextUndecided && (
+                <Link to={decidePath(nextUndecided)} className="btn-secondary">
+                  Next alert →
+                </Link>
+              )}
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <History history={history} />
+      {toast && <Toast text={toast} onDone={() => setToast(null)} />}
+    </>
+  );
+}
+
+/* --------------------------------------------------------------- one field */
+function Field({
+  field,
+  value,
+  error,
+  rules,
+  onChange,
+}: {
+  field: string;
+  value: string;
+  error?: string;
+  rules: ReviewRules | null;
+  onChange: (v: string) => void;
+}) {
+  const id = `f-${field}`;
+  const describedBy = error ? `${id}-error` : undefined;
+  const cls = `rounded-[10px] border px-3 py-3 text-base font-normal disabled:bg-page ${error ? "border-accent" : "border-field"}`;
+  const isDate = rules?.date_fields?.includes(field) ?? field === "target_review_date";
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold" title={`Stored as: ${rules?.field_labels?.[field] ?? field}`}>
+        {label("field", field)} <span className="text-[13px] font-normal text-ink-muted">Required</span>
+      </label>
+      {field === "feedback_label" ? (
+        <select id={id} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={`min-h-[44px] bg-card ${cls}`}>
+          <option value="">{help("field", field) || "Pick a reason"}</option>
+          {(rules?.feedback_labels ?? []).map((c) => (
+            <option key={c} value={c}>
+              {label("feedback", c)}
+            </option>
+          ))}
+        </select>
+      ) : isDate ? (
+        <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={`min-h-[44px] max-w-[260px] ${cls}`} />
+      ) : LONG_TEXT.has(field) ? (
+        <textarea id={id} rows={3} value={value} onChange={(e) => onChange(e.target.value)} placeholder={help("field", field)} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={cls} />
+      ) : (
+        <input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder={help("field", field)} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={`min-h-[44px] ${cls}`} />
+      )}
+      {error && (
+        <span id={`${id}-error`} className="text-[13px] font-semibold text-accent">
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}

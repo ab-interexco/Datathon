@@ -106,6 +106,32 @@ const DICTS = {
     PP_GDP: { label: "percentage points of GDP", official: "PP_GDP" },
   } as Dict,
 
+  /** Review form fields (RV-01). label = simple question; official = field name stored; help = placeholder. */
+  field: {
+    reason: { label: "Why?", official: "reason", help: "In one or two sentences" },
+    proposed_action: {
+      label: "What should be done?",
+      official: "proposed_action",
+      help: "e.g. Ask the data team to fix the 2016-Q1 value",
+    },
+    why_valid: {
+      label: "Why is this movement normal?",
+      official: "why_valid",
+      help: "e.g. COVID-19 made GDP fall in 2020",
+    },
+    feedback_label: { label: "Why was it a false alarm?", official: "feedback_label", help: "Pick a reason" },
+    information_needed: {
+      label: "What information do you need?",
+      official: "information_needed",
+      help: "e.g. Confirmation from the BIS",
+    },
+    follow_up_owner: { label: "Who will follow up?", official: "follow_up_owner", help: "Name or ID" },
+    target_review_date: { label: "Decide by (date)", official: "target_review_date", help: "" },
+    reviewer_id: { label: "Your name or ID", official: "reviewer_id", help: "e.g. ahlem.b" },
+    status: { label: "What do you think it is?", official: "status", help: "" },
+    closed_by: { label: "Your name or ID", official: "closed_by", help: "" },
+  } as Dict,
+
   /** Feedback labels for a False alarm (profile review.feedback_labels). */
   feedback: {
     threshold_too_low: { label: "Limit too strict", official: "threshold_too_low" },

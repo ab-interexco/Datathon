@@ -316,7 +316,7 @@ def walk(base: str, shots: Path | None) -> list[str]:
 
 
 def run(root: Path, shots: Path | None) -> list[str]:
-    tmp = Path(tempfile.mkdtemp(prefix="aegis_b1_smoke_"))
+    tmp = Path(tempfile.mkdtemp(prefix="qa_b1_smoke_"))
     runs = tmp / "runs"
     runs.mkdir()
     for rid in OFFICIAL_RUNS:

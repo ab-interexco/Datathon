@@ -24,6 +24,8 @@ DECIDING_ROLES = {"reviewer", "business reviewer", "business_reviewer"}
 ROLE_REFUSED = "Only a reviewer can save a decision."
 CLOSE_ROLE_REFUSED = "Only a reviewer can close the review."
 FIELD_ALIASES = {"target_date": "target_review_date"}
+# Not passed to aegis: the role (checked by the API) and decided_at (always the server time, D-050).
+IGNORED_FIELDS = {"role", "decided_at"}
 
 # One lock for every write to a run folder through the API (decisions, closing a review): two clicks
 # at the same time must not get the same version number.
@@ -155,10 +157,11 @@ def alert_reviews_payload(run_dir: Path, alert_id: str) -> Optional[dict]:
 
 # --------------------------------------------------------------------------- write
 def decision_from_body(body: dict) -> dict:
-    """The decision dict passed to aegis: role removed, aliases renamed, empty values dropped."""
+    """The decision dict passed to aegis: role removed, aliases renamed, empty values dropped, and
+    any client ``decided_at`` ignored so aegis stamps the server time (decision D-050)."""
     out: dict[str, Any] = {}
     for k, v in body.items():
-        if k == "role" or v is None or (isinstance(v, str) and not v.strip()):
+        if k in IGNORED_FIELDS or v is None or (isinstance(v, str) and not v.strip()):
             continue
         out[FIELD_ALIASES.get(k, k)] = v
     return out
