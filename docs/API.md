@@ -1,6 +1,6 @@
 # AEGIS – Web API (for the React interface)
 
-Version 1.2 · batches B1–B3 · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`
+Version 1.3 · batches B1–B3 (+ D-044…D-046, defect D-07) · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`
 
 A thin local API over the existing `aegis` package (docs/05_UI_REDESIGN.md §3). **No business logic lives in the API:** every endpoint calls an existing `aegis` function and returns its result as JSON. Official names (statuses, severities, review statuses, control results) are returned exactly as stored; the interface turns them into simple words (`web/src/lib/words.ts`).
 
@@ -10,7 +10,7 @@ A thin local API over the existing `aegis` package (docs/05_UI_REDESIGN.md §3).
 |---|---|
 | Start | `run_app.bat` (double-click) or `.venv\Scripts\python -m uvicorn api.main:app --host 127.0.0.1 --port 8501` or `.venv\Scripts\python -m api` |
 | Address | http://localhost:8501 (D-040). Classic Streamlit fallback: `run_app_classic.bat` → http://localhost:8502 |
-| Network | bound to 127.0.0.1 only; requests whose `Host` is not `localhost` / `127.0.0.1` (or `testserver` for TestClient) get **400** (local-only app without login, D-037, NFR-07) |
+| Network | bound to 127.0.0.1 only; requests whose `Host` is not `localhost` / `127.0.0.1` (or `testserver` for TestClient) get **400** in JSON `{"detail": "This application only answers on this computer: open it at http://localhost:8501."}` (local-only app without login, D-037, NFR-07; defect D-07 fixed) |
 | Format | JSON in and out, UTF-8. NaN/inf are returned as `null`. API answers carry `Cache-Control: no-store` |
 | Errors | always `{"detail": "<plain English message>"}` (validation errors add `"fields": [{"field", "message"}]`). Unknown `/api/...` address → 404; known address with a wrong method → 405; unexpected problem → 500 with a generic message; the traceback is only written to the server window, never returned |
 | Runs folder | the one from `config/app_settings_v1.0.yaml`, or `AEGIS_RUNS_DIR` if set (use a scratch folder for tests that write) |
@@ -183,7 +183,7 @@ One item per dataset of `config/app_settings_v1.0.yaml`, from its meta file (nev
 Read-only. Everything comes from the run's files as written (`stage4_alerts.json` via `aegis.pipeline.runs.load_run`, `reviews.jsonl`, `stage2_clean.csv`, `model_evidence.json`, latest `evidence_v<k>/an08_alert.json`). No detection statistic is recomputed. The `summary` is the exact text the backend wrote.
 
 ### GET /api/runs/{run_id}/alerts
-Query (all optional; comma-separated lists allowed; case-insensitive codes): `country=FR,DE` · `period_from=2016-Q1` · `period_to=2020-Q4` · `severity=High,Medium` · `method=M2` (method of the alert itself: M0…M5, EV) · `status=New,Deferred` (official review statuses) · `reason=POINT_SPIKE` · `series=CREDIT` · `q=<free text>` (searches alert ID, country code and name, series, period, reason code, summary, status, severity) · `sort=` one of `rank` `severity` `score` `period` `country` `series` `status`, prefix `-` for the reverse order (e.g. `-score` = highest first). Items without a value (e.g. no score) always come last.
+Query (all optional; comma-separated lists allowed; case-insensitive codes): `country=FR,DE` · `period_from=2016-Q1` · `period_to=2020-Q4` · `severity=High,Medium` · `method=M2` (matches **any way** the quarter was flagged, i.e. the alert's `methods` list shown as "ways" chips: its own method, the methods of its group and `also_flagged`; D-045) · `status=New,Deferred` (official review statuses) · `reason=POINT_SPIKE` · `series=CREDIT` · `q=<free text>` (searches alert ID, country code and name, series, period, reason code, summary, status, severity) · `sort=` one of `rank` `severity` `score` `period` `country` `series` `status`, prefix `-` for the reverse order (e.g. `-score` = highest first). Items without a value (e.g. no score) always come last.
 **Default order = the run's own ranking** (as stored: rank 1 first; the run-level AN08 alert, without a rank, is listed first). Filters only filter.
 A bad value → 422 `{"detail": "Some values are missing or not valid.", "fields": [{"field": "severity"|"status"|"period_from"|"period_to"|"sort", "message": "…"}]}`. Unknown run → 404.
 ```json
@@ -242,7 +242,8 @@ Several alerts can share a `rank` (rank is per group = same series and quarter; 
     "source": "clean_dataset",            // or "supporting_observations" if the run has no stage2_clean.csv
     "points": [{"period": "2010-Q1", "value": 3644.8}, "…"],   // the series from the run's cleaned dataset (rows set aside by quality checks are not in it)
     "alert_point": {"period": "2016-Q1", "value": 5463.815},
-    "usual_range": [{"period": "2016-Q1", "low": 4008.42, "high": 4520.14}],   // stored expected_range, at the alert quarter only; null if none
+    "usual_range": [{"period": "2016-Q1", "low": 4008.42, "high": 4520.14}],   // see "Usual range" below; null if none
+    "usual_range_source": "stored_point",  // "rebuilt_series" | "stored_point" | null (D-044)
     "levels": null,                        // PERSISTENT_SHIFT: {"before": {periods, mean}, "after": {periods, mean}, "expected_after": {periods, mean}} (stored)
     "repeated_periods": null,              // STALE_SERIES: ["2023-Q3", …] (stored)
     "peers": null,                         // PEER_DIVERGENCE: [{country, country_name, series_id, points}] for the comparison group
@@ -251,10 +252,13 @@ Several alerts can share a `rank` (rank is per group = same series and quarter; 
   }                                        // chart is null for the run-level AN08 alert
 }
 ```
-**Usual range:** the stored `expected_range` is the only band the methods saved, and it is for the alert quarter only. The API does **not** compute a band over other quarters (no new statistics). If the screen needs a band across the whole chart, that would need a read-only call to the detection helpers; ask first.
+**Usual range (D-044):**
+- `usual_range_source = "rebuilt_series"` (M2 robust z alerts): `usual_range` holds one item per scorable quarter of the series, `low/high` = previous value moved by median ± threshold × spread of the previous `window` changes. It is rebuilt with the existing M2 code used **read-only** (`aegis.detection.base.build_panel` + `aegis.detection.robust_z.RobustZ.score_series` + `change_to_value`) on the run's `stage2_clean.csv` with the **profile saved with the run** (`config_snapshot/`, i.e. the window, minimum history and threshold that produced the alert). It is returned only if, at the alert quarter, it equals the stored `expected_range` within 1e-9. On the official runs all 76 M2 alerts (41 test + 35 reference) pass this check.
+- `"stored_point"`: the stored `expected_range` at the alert quarter only (M1 cross-series, M4 peers, or an M2 alert whose rebuilt band did not match).
+- `null`: no stored range (M0 data quality, M3 lasting shift – see `levels` –, DT-02 stale series, AN08).
 
 ### GET /api/runs/{run_id}/alerts.csv
-The run's own alerts file as written by stage 4 (`stage4_alerts.csv`; if it is missing, `alerts_dataset.csv` of the latest evidence version). `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="<run_id>_alerts.csv"`. 404 if the run has neither file. It contains the review status of the run when it was written (`New`); current decisions come with the evidence pack (B5) and `feedback.csv` (B4).
+The run's own alerts file as written by stage 4 (`stage4_alerts.csv`; if it is missing, `alerts_dataset.csv` of the latest evidence version), every stored cell unchanged, **plus one last column `current_decision`** = latest review status of the alert (`New` if none; D-046). Its `review_status` column keeps the value stored when the run was written. The stored file is never modified. `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="<run_id>_alerts.csv"`. 404 if the run has neither file.
 
 ## 5. Planned endpoints (B4–B6) – real `aegis` functions they will call
 

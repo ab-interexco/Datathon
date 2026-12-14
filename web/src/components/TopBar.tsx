@@ -16,19 +16,19 @@ export function TopBar() {
   const { role, setRole } = useRole();
   const current = ROLES.find((r) => r.code === role) ?? ROLES[0];
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-card px-7 py-3.5">
-      <div className="flex items-center gap-3.5">
-        <Link to="/" className="flex items-center gap-3.5 no-underline" aria-label="AEGIS home: Start a check">
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-line bg-card px-4 py-3.5 sm:px-7">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-2">
+        <Link to="/" className="flex shrink-0 items-center gap-3 no-underline" aria-label="AEGIS home: Start a check">
           <AegisShield />
           <span className="flex flex-col">
             <span className="font-title text-[22px] font-extrabold tracking-[0.04em] text-ink">AEGIS</span>
-            <span className="whitespace-nowrap text-xs text-ink-muted">{TEXT.tagline}</span>
+            <span className="hidden whitespace-nowrap text-xs text-ink-muted min-[480px]:block">{TEXT.tagline}</span>
           </span>
         </Link>
-        <span className="mx-1.5 h-8 w-px bg-line" aria-hidden="true" />
+        <span className="mx-0.5 h-8 w-px bg-line sm:mx-1.5" aria-hidden="true" />
         <SgLogo />
       </div>
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex basis-full flex-wrap items-center gap-2.5 min-[480px]:basis-auto">
         <label htmlFor="role-select" className="text-[13px] text-ink-muted">
           You are:
         </label>

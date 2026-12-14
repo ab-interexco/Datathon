@@ -4,7 +4,8 @@ import { Layout } from "./components/Layout";
 import { RoleProvider, RunsProvider } from "./lib/state";
 import { SCREENS } from "./lib/words";
 import Home from "./pages/Home";
-import { Alerts, Checks, Decide, NotFound, Practice, Proof, Settings, TimingTest, Trends } from "./pages/Placeholders";
+import Alerts from "./pages/Alerts";
+import { Checks, Decide, NotFound, Practice, Proof, Settings, TimingTest, Trends } from "./pages/Placeholders";
 
 /** Browser tab title per page; move focus to the content after navigation (screen readers). */
 function RouteEffects() {
@@ -30,9 +31,9 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="alerts" element={<Alerts />} />
-            <Route path="alerts/:alertId" element={<Alerts />} />
+            <Route path="alerts/*" element={<Alerts />} />
             <Route path="decide" element={<Decide />} />
-            <Route path="decide/:alertId" element={<Decide />} />
+            <Route path="decide/*" element={<Decide />} />
             <Route path="proof" element={<Proof />} />
             <Route path="practice" element={<Practice />} />
             <Route path="checks" element={<Checks />} />

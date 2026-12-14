@@ -11,7 +11,10 @@ Rules (05_UI_REDESIGN §2-3):
 - only requests addressed to this PC (localhost / 127.0.0.1) are accepted.
 
 Endpoints: B1 GET /api/health, GET /api/runs, GET /api/runs/{run_id};
-B2 POST /api/runs, GET /api/jobs, GET /api/jobs/{job_id}, GET /api/datasets, GET /api/profiles.
+B2 POST /api/runs, GET /api/jobs, GET /api/jobs/{job_id}, GET /api/datasets, GET /api/profiles;
+B3 GET /api/runs/{run_id}/alerts, /alerts.csv, /alerts/{alert_id};
+B4 GET /api/review-rules, GET/POST /api/runs/{run_id}/reviews, GET .../alerts/{alert_id}/reviews,
+POST /api/runs/{run_id}/close-review.
 SRS: FR-UI-01 (start page / last check), FR-UI-05 (run list), NFR-02 (UI and CLI share the same
 aegis functions), NFR-07 (local only).
 """
@@ -24,15 +27,14 @@ from typing import Any, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.routing import Match
 
 from aegis.version import AEGIS_VERSION
 from api import API_VERSION
-from api import jobs, views
+from api import alerts_view, jobs, review_view, views
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 WEB_DIST = PROJECT_ROOT / "web" / "dist"
@@ -80,7 +82,6 @@ app = FastAPI(
     redoc_url=None,
     openapi_url="/api/openapi.json",
 )
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 
 
 # --------------------------------------------------------------------------- errors
@@ -91,7 +92,13 @@ def _error(status: int, message: str, **extra: Any) -> JSONResponse:
 
 @app.middleware("http")
 async def _guard(request: Request, call_next):
-    """Any unexpected error -> 500 with a plain message; the traceback is logged, never returned."""
+    """Local-only host check (NFR-07, D-037): a request addressed to another host name gets 400 in
+    JSON (defect D-07). Any unexpected error -> 500 with a plain message; the traceback is logged,
+    never returned."""
+    host = request.headers.get("host", "").split(":")[0].strip().lower()
+    if host not in ALLOWED_HOSTS:
+        return _error(400, "This application only answers on this computer: open it at "
+                           "http://localhost:8501.")
     try:
         response = await call_next(request)
     except Exception:  # noqa: BLE001 - last line of defence
@@ -294,6 +301,150 @@ def get_profiles() -> dict:
     except Exception as exc:  # noqa: BLE001
         raise _settings_error(exc) from None
     return views.json_safe({"active": active, "versions": versions})
+
+
+# --------------------------------------------------------------------------- B3 endpoints
+@app.get("/api/runs/{run_id}/alerts", tags=["alerts"])
+def get_alerts(run_id: str, country: Optional[str] = None, period_from: Optional[str] = None,
+               period_to: Optional[str] = None, severity: Optional[str] = None,
+               method: Optional[str] = None, status: Optional[str] = None, reason: Optional[str] = None,
+               series: Optional[str] = None, q: Optional[str] = None, sort: Optional[str] = None):
+    """Things to check (FR-UI-02, FR-UI-12): the run's alerts as stored, in the run's ranking order;
+    filters only filter (comma-separated lists allowed). Counts and facets are over the whole run."""
+    run_dir = _run_dir(run_id)
+    try:
+        return alerts_view.alerts_payload(run_dir, dict(
+            country=country, period_from=period_from, period_to=period_to, severity=severity,
+            method=method, status=status, reason=reason, series=series, q=q, sort=sort))
+    except alerts_view.BadFilter as exc:
+        return _error(422, "Some values are missing or not valid.",
+                      fields=[{"field": exc.field, "message": exc.message}])
+
+
+@app.get("/api/runs/{run_id}/alerts.csv", tags=["alerts"])
+def get_alerts_csv(run_id: str):
+    """Download of the run's alerts file as written by the run (stage4_alerts.csv, else the latest
+    evidence alerts_dataset.csv) plus a last column current_decision (decision D-046)."""
+    run_dir = _run_dir(run_id)
+    text = alerts_view.alerts_csv_with_decisions(run_dir)
+    if text is None:
+        raise HTTPException(404, "This check has no list of alerts to download.")
+    return Response(content=text.encode("utf-8"), media_type="text/csv; charset=utf-8",
+                    headers={"Cache-Control": "no-store",
+                             "Content-Disposition": f'attachment; filename="{run_id}_alerts.csv"'})
+
+
+# --------------------------------------------------------------------------- B4 endpoints
+class DecisionBody(BaseModel):
+    """Body of POST /api/runs/{run_id}/reviews. Field names = reviews.jsonl names (ReviewDecision);
+    ``target_date`` is accepted as another name for ``target_review_date``. Any other field is passed
+    to aegis, which refuses it with a plain message."""
+
+    model_config = {"extra": "allow"}
+    alert_id: Optional[str] = None
+    status: Optional[str] = None
+    reviewer_id: Optional[str] = None
+    reason: Optional[str] = None
+    proposed_action: Optional[str] = None
+    why_valid: Optional[str] = None
+    feedback_label: Optional[str] = None
+    information_needed: Optional[str] = None
+    follow_up_owner: Optional[str] = None
+    target_review_date: Optional[str] = None
+    role: Optional[str] = None
+
+
+class CloseBody(BaseModel):
+    closed_by: str = ""
+    role: Optional[str] = None
+
+
+@app.get("/api/review-rules", tags=["review"])
+def get_review_rules(run_id: Optional[str] = None) -> dict:
+    """RV-01 rules as stored (FR-REV-01/02): statuses, required fields per status, feedback labels.
+    With ?run_id= the profile saved with that run (the one its decisions are checked against);
+    otherwise the active profile."""
+    from aegis.config import ConfigError, load_app_settings, load_catalogue, load_profile
+    from aegis.context import default_profile_path
+
+    try:
+        if run_id:
+            from aegis.pipeline.review import run_catalogue, run_profile
+
+            d = _run_dir(run_id)
+            profile, catalogue = run_profile(d), run_catalogue(d)
+        else:
+            app_settings = load_app_settings()
+            profile = load_profile(default_profile_path(app_settings))
+            catalogue = load_catalogue(app_settings.catalogue_path)
+    except (ConfigError, FileNotFoundError) as exc:
+        raise _settings_error(exc) from None
+    return review_view.review_rules(profile, catalogue)
+
+
+@app.get("/api/runs/{run_id}/reviews", tags=["review"])
+def get_reviews(run_id: str) -> dict:
+    """Every decision version (append-only reviews.jsonl), latest per alert, current status,
+    counts, overdue Deferred reminders (RV-02)."""
+    return review_view.reviews_payload(_run_dir(run_id))
+
+
+@app.post("/api/runs/{run_id}/reviews", status_code=201, tags=["review"])
+def post_review(run_id: str, body: DecisionBody):
+    """Save a decision (FR-REV-02/03): role check (FR-UI-11), then aegis record_decision
+    (validate_decision + append version n+1). 422 lists every aegis message, mapped to its field."""
+    run_dir = _run_dir(run_id)
+    data = body.model_dump()
+    data.update(body.model_extra or {})
+    if not review_view.role_allowed(data.get("role")):
+        return _error(403, review_view.ROLE_REFUSED)
+    saved, errors = review_view.record(run_dir, data)
+    if errors is not None:
+        return JSONResponse(status_code=422, content=review_view.errors_payload(errors),
+                            headers={"Cache-Control": "no-store"})
+    return JSONResponse(status_code=201, headers={"Cache-Control": "no-store"},
+                        content=views.json_safe({"decision": saved, "progress": review_view.progress(run_dir)}))
+
+
+@app.post("/api/runs/{run_id}/close-review", tags=["review"])
+def post_close_review(run_id: str, body: CloseBody):
+    """Close the review (FR-REV-04): aegis close_review builds a NEW evidence version including the
+    decisions (trigger "review"); earlier versions are kept unchanged."""
+    run_dir = _run_dir(run_id)
+    if not review_view.role_allowed(body.role):
+        return _error(403, review_view.CLOSE_ROLE_REFUSED)
+    if not (body.closed_by or "").strip():
+        return _error(422, "Some values are missing or not valid.",
+                      fields=[{"field": "closed_by", "message": "Please type your name or ID."}])
+    log.info("Review of %s closed by %s", run_id, body.closed_by.strip())
+    try:
+        out = review_view.close(run_dir)
+    except Exception as exc:  # noqa: BLE001 - aegis refusal: its own plain message
+        log.exception("close_review refused for %s", run_id)
+        return _error(409, f"The proof folder could not be updated: {exc}")
+    out["closed_by"] = body.closed_by.strip()
+    out["progress"] = review_view.progress(run_dir)
+    return out
+
+
+@app.get("/api/runs/{run_id}/alerts/{alert_id:path}/reviews", tags=["review"])
+def get_alert_reviews(run_id: str, alert_id: str) -> dict:
+    """Every decision version on one alert, oldest first (decision_history)."""
+    out = review_view.alert_reviews_payload(_run_dir(run_id), alert_id)
+    if out is None:
+        raise HTTPException(404, f"No alert with the ID {alert_id} in this check.")
+    return out
+
+
+@app.get("/api/runs/{run_id}/alerts/{alert_id:path}", tags=["alerts"])
+def get_alert(run_id: str, alert_id: str) -> dict:
+    """One alert (FR-UI-03): all stored fields, its group, decision history and the chart data.
+    Alert IDs may contain '/' (run-level AN08, period N/A): send them URL-encoded."""
+    run_dir = _run_dir(run_id)
+    out = alerts_view.alert_detail(run_dir, alert_id)
+    if out is None:
+        raise HTTPException(404, f"No alert with the ID {alert_id} in this check.")
+    return out
 
 
 @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"],

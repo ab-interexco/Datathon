@@ -8,9 +8,10 @@ const MORE: ScreenKey[] = ["practice", "checks", "timing", "trends", "settings"]
 
 export function SideMenu() {
   const navRef = useRef<HTMLElement>(null);
-  const { selected } = useRuns();
-  // Placeholder until B3: total alerts of the selected check (B3 will show the undecided count).
-  const badge = typeof selected?.alerts_total === "number" ? selected.alerts_total : null;
+  const { selectedDetail } = useRuns();
+  // Alerts of the selected check still waiting for a decision (from the API).
+  const open = selectedDetail?.counts?.alerts_open;
+  const badge = typeof open === "number" && open > 0 ? open : null;
 
   // Arrow keys move between menu links (Tab also works).
   function onKeyDown(e: KeyboardEvent<HTMLElement>) {
@@ -63,7 +64,7 @@ export function SideMenu() {
                 {key === "alerts" && badge !== null && (
                   <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white">
                     <span aria-hidden="true">{badge}</span>
-                    <span className="sr-only">({badge} alerts in the selected check)</span>
+                    <span className="sr-only">({badge} alerts not decided yet)</span>
                   </span>
                 )}
                 {isActive && <span className="sr-only">(current page)</span>}

@@ -99,6 +99,13 @@ const DICTS = {
     RUN: { label: "Whole check", official: "RUN" },
   } as Dict,
 
+  /** Units of the series (profile). */
+  unit: {
+    XDC_BN: { label: "billions, domestic currency", official: "XDC_BN" },
+    PCT_GDP: { label: "% of GDP", official: "PCT_GDP" },
+    PP_GDP: { label: "percentage points of GDP", official: "PP_GDP" },
+  } as Dict,
+
   /** Feedback labels for a False alarm (profile review.feedback_labels). */
   feedback: {
     threshold_too_low: { label: "Limit too strict", official: "threshold_too_low" },
@@ -190,6 +197,9 @@ const DICTS = {
 } satisfies Record<string, Dict>;
 
 export type WordKind = keyof typeof DICTS;
+
+/** Unit of each series in the profile (for chart axes). */
+export const SERIES_UNIT: Record<string, string> = { CREDIT: "XDC_BN", RATIO: "PCT_GDP", GAP: "PP_GDP" };
 
 /** Simple label for a code; falls back to the code itself (never blank). */
 export function label(kind: WordKind, code: string | null | undefined): string {

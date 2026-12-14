@@ -18,5 +18,5 @@ export function AegisShield({ size = 38 }: { size?: number }) {
 
 /** Official Société Générale logo file, never redrawn or recoloured. */
 export function SgLogo() {
-  return <img src="/logos/sg-logo.png" alt="Société Générale" className="block h-[30px] w-auto" />;
+  return <img src="/logos/sg-logo.png" alt="Société Générale" className="block h-[24px] w-auto max-w-none shrink-0 sm:h-[30px]" />;
 }

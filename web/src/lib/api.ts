@@ -272,3 +272,112 @@ export function jobStatus(job: JobState | null | undefined): "queued" | "running
   if (["running", "started", "in_progress"].includes(s)) return "running";
   return "queued";
 }
+
+/* -------------------------------------------------------- B3: things to check */
+/** One alert row (GET /api/runs/{id}/alerts -> alerts[]). Official names, as stored. */
+export interface AlertRow {
+  alert_id: string;
+  group_id?: string | null;
+  rank?: number | null;
+  severity: Severity | string;
+  country: string;
+  series: string;
+  period: string;
+  reason_code: string;
+  anomaly_code?: string | null;
+  control_id?: string | null;
+  /** Methods that flagged the same number (the alert's group). */
+  methods?: string[] | null;
+  method: string;
+  score?: number | null;
+  threshold?: number | null;
+  value?: number | null;
+  expected_low?: number | null;
+  expected_high?: number | null;
+  /** Backend explanation, shown verbatim. */
+  summary: string;
+  review_status?: string | null;
+  [key: string]: unknown;
+}
+
+export interface AlertFilters {
+  q?: string;
+  country?: string;
+  period_from?: string;
+  period_to?: string;
+  severity?: string;
+  method?: string;
+  status?: string;
+  reason?: string;
+  series?: string;
+}
+
+export interface AlertsAnswer {
+  total: number;
+  filtered: number;
+  counts?: {
+    by_severity?: Partial<Record<string, number>>;
+    by_status?: Partial<Record<string, number>>;
+    decided?: number;
+    open?: number;
+    [key: string]: unknown;
+  };
+  facets?: Record<string, unknown>;
+  alerts: AlertRow[];
+}
+
+export function filtersToQuery(f: AlertFilters): string {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(f)) if (v != null && String(v).trim() !== "") p.set(k, String(v).trim());
+  const s = p.toString();
+  return s ? `?${s}` : "";
+}
+
+export function listAlerts(runId: string, f: AlertFilters, signal?: AbortSignal): Promise<AlertsAnswer> {
+  return api.get<AlertsAnswer>(`/api/runs/${encodeURIComponent(runId)}/alerts${filtersToQuery(f)}`, signal);
+}
+
+export function alertsCsvUrl(runId: string, f: AlertFilters = {}): string {
+  return `/api/runs/${encodeURIComponent(runId)}/alerts.csv${filtersToQuery(f)}`;
+}
+
+export interface ChartPoint {
+  period: string;
+  value: number | null;
+  [key: string]: unknown;
+}
+export interface SeriesLine {
+  country?: string;
+  series?: string;
+  points: ChartPoint[];
+  [key: string]: unknown;
+}
+
+/** GET /api/runs/{id}/alerts/{alert_id} (shape kept loose: parsed in AlertChart). */
+export interface AlertDetailAnswer {
+  alert: AlertRow & Record<string, unknown>;
+  group?: (Record<string, unknown> & { alert_ids?: string[]; methods?: string[]; rank?: number; other_alerts?: AlertRow[] }) | null;
+  review?: {
+    current_status?: string | null;
+    latest?: Record<string, unknown> | null;
+    history?: Array<Record<string, unknown>>;
+  } | null;
+  /** The alert as a list row (value, expected_low/high, methods …). */
+  item?: AlertRow | null;
+  chart?: {
+    points?: ChartPoint[];
+    usual_range?: unknown;
+    peers?: unknown;
+    other_series?: unknown;
+    unit?: string | null;
+    [key: string]: unknown;
+  } | null;
+  [key: string]: unknown;
+}
+
+export function getAlert(runId: string, alertId: string, signal?: AbortSignal): Promise<AlertDetailAnswer> {
+  return api.get<AlertDetailAnswer>(
+    `/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}`,
+    signal,
+  );
+}

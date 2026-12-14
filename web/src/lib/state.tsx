@@ -3,7 +3,7 @@
  * checks (runs) with the selected one. Nothing here computes business results.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ApiError, listRuns, type RunSummary } from "./api";
+import { ApiError, getRun, listRuns, type RunDetail, type RunSummary } from "./api";
 import { ROLES, TEXT, type RoleCode } from "./words";
 
 const ROLE_KEY = "aegis.role";
@@ -62,6 +62,9 @@ interface RunsState {
   selected: RunSummary | null;
   selectRun: (runId: string | null) => void;
   reload: () => void;
+  /** Detail of the selected check (counts, steps, evidence); refreshed with refreshSelected(). */
+  selectedDetail: RunDetail | null;
+  refreshSelected: () => void;
 }
 const RunsCtx = createContext<RunsState | null>(null);
 
@@ -101,9 +104,28 @@ export function RunsProvider({ children }: { children: ReactNode }) {
     [runs, selectedId],
   );
 
+  const [selectedDetail, setSelectedDetail] = useState<RunDetail | null>(null);
+  const [detailTick, setDetailTick] = useState(0);
+  const selectedId2 = selected?.run_id;
+  useEffect(() => {
+    if (!selectedId2) {
+      setSelectedDetail(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    getRun(selectedId2, ctrl.signal)
+      .then(setSelectedDetail)
+      .catch(() => {
+        /* the pages show their own errors */
+      });
+    return () => ctrl.abort();
+  }, [selectedId2, detailTick, tick]);
+  const refreshSelected = useCallback(() => setDetailTick((t) => t + 1), []);
+  const detailForSelected = selectedDetail?.run_id === selectedId2 ? selectedDetail : null;
+
   const value = useMemo(
-    () => ({ runs, loading, error, selected, selectRun, reload }),
-    [runs, loading, error, selected, selectRun, reload],
+    () => ({ runs, loading, error, selected, selectRun, reload, selectedDetail: detailForSelected, refreshSelected }),
+    [runs, loading, error, selected, selectRun, reload, detailForSelected, refreshSelected],
   );
   return <RunsCtx.Provider value={value}>{children}</RunsCtx.Provider>;
 }

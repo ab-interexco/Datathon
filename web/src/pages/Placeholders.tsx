@@ -1,24 +1,9 @@
-import { useParams } from "react-router-dom";
+import { useAlertIdParam } from "./Alerts";
 import { PageHeader } from "../components/PageHeader";
 import { ComingSoon } from "../components/States";
 
-export function Alerts() {
-  return (
-    <>
-      <PageHeader
-        step={2}
-        title="Things to check"
-        purpose="The unusual numbers AEGIS found, with the most important at the top. Pick one to see why it was flagged."
-      />
-      <ComingSoon>
-        The list of alerts, the filters and the chart for each alert arrive in the next batch.
-      </ComingSoon>
-    </>
-  );
-}
-
 export function Decide() {
-  const { alertId } = useParams();
+  const alertId = useAlertIdParam();
   return (
     <>
       <PageHeader
