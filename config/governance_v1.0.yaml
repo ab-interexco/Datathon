@@ -1,0 +1,13 @@
+# AEGIS governance settings (FR-GOV-03, FR-UI-10). Owner: evidence-engineer.
+# Read by aegis/governance/change.py. A change creates v1.1.
+
+governance:
+  version: "1.0"
+  effective_date: "2026-12-14"
+  storage_dir: governance            # project-root folder: change_log.jsonl, active_profile.jsonl, archive/
+  protected_params: [profile.id, profile.version, profile.effective_date, profile.previous_version, profile.change_id]
+  non_regression:
+    dataset: reference               # quick check: rerun this dataset with the old and the new profile
+    require_completed: true          # both runs must finish (status COMPLETED)
+    require_evidence_complete: true  # both evidence packs must be COMPLETE
+  activate_only_if_non_regression_passes: true

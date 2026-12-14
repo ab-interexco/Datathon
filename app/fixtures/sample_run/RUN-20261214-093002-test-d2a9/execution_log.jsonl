@@ -1,0 +1,10 @@
+{"at": "2026-12-14T09:30:02+01:00", "event": "start", "message": "", "stage": "load"}
+{"at": "2026-12-14T09:30:02+01:00", "event": "end", "message": "1188 rows", "stage": "load"}
+{"at": "2026-12-14T09:30:02+01:00", "event": "start", "message": "", "stage": "quality"}
+{"at": "2026-12-14T09:30:02+01:00", "event": "end", "message": "5 checks", "stage": "quality"}
+{"at": "2026-12-14T09:30:02+01:00", "event": "start", "message": "", "stage": "detect"}
+{"at": "2026-12-14T09:30:02+01:00", "event": "end", "message": "12 raw alerts", "stage": "detect"}
+{"at": "2026-12-14T09:30:02+01:00", "event": "start", "message": "", "stage": "explain"}
+{"at": "2026-12-14T09:30:02+01:00", "event": "end", "message": "12 alerts explained", "stage": "explain"}
+{"at": "2026-12-14T09:30:02+01:00", "event": "start", "message": "", "stage": "evidence"}
+{"at": "2026-12-14T09:30:02+01:00", "event": "end", "message": "evidence v1", "stage": "evidence"}

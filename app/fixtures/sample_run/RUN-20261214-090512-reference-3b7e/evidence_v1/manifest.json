@@ -1,0 +1,171 @@
+{
+  "completion_pct": 100.0,
+  "created_at": "2026-12-14T09:05:31+01:00",
+  "evidence_status": "COMPLETE",
+  "evidence_version": 1,
+  "file_count": 18,
+  "files": [
+    {
+      "component": "config",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "txt",
+      "path": "config_snapshot/README.txt",
+      "sha256": "fa454211461435b842c1b8d7a540bbcd44a8d961bde5085693a95ae53f30dd88",
+      "size_bytes": 98,
+      "status": "OK"
+    },
+    {
+      "component": "evidence",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "csv",
+      "path": "evidence_v1/alerts_dataset.csv",
+      "sha256": "86edd52af245ce51e57eae0bba3f7d49e4b39a9d924a6e71418a5952fb80b09a",
+      "size_bytes": 280,
+      "status": "OK"
+    },
+    {
+      "component": "evidence",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "json",
+      "path": "evidence_v1/environment.json",
+      "sha256": "9ec46ccd2442e2f5a4783ba32a466ae372d2cea8e1d62c498746019caaedf64f",
+      "size_bytes": 309,
+      "status": "OK"
+    },
+    {
+      "component": "evidence",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "html",
+      "path": "evidence_v1/report.html",
+      "sha256": "f4e541ff8419cfeae07fe4444973c16edd3f2ebc58e2b620b47bdc90e584ebca",
+      "size_bytes": 289,
+      "status": "OK"
+    },
+    {
+      "component": "evidence",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "md",
+      "path": "evidence_v1/reproduce.md",
+      "sha256": "25b53502cfa70b53e980497732f550c53bfd7b9e773622abd4dbb3c2c94c27b8",
+      "size_bytes": 113,
+      "status": "OK"
+    },
+    {
+      "component": "evidence",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "json",
+      "path": "evidence_v1/summary_metrics.json",
+      "sha256": "0c0e96835d6c0a2608006d2530f55f552bb5375d89d5f5231f023acb9b6b38b2",
+      "size_bytes": 555,
+      "status": "OK"
+    },
+    {
+      "component": "execution",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "jsonl",
+      "path": "execution_log.jsonl",
+      "sha256": "4955b4a5da0442d0c878a0f282401e93859afe95544e8ce0ebcd9e1939f10987",
+      "size_bytes": 942,
+      "status": "OK"
+    },
+    {
+      "component": "input",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "csv",
+      "path": "input/reference_v1.csv",
+      "sha256": "1f49c88443646fd0df1701caa005e31ae6e563b812b3679c8cca4577d4101704",
+      "size_bytes": 50,
+      "status": "OK"
+    },
+    {
+      "component": "input",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "sha256",
+      "path": "input/reference_v1.csv.sha256",
+      "sha256": "13e59a0010445c761020cac60c526de8973ccc0ade52517da2aa17b53e423a9c",
+      "size_bytes": 66,
+      "status": "OK"
+    },
+    {
+      "component": "model",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "json",
+      "path": "model_evidence.json",
+      "sha256": "9faf9620450308168bf52449e6a4e8eeda0fb671f3d283a63fa29e7e253f0d6d",
+      "size_bytes": 1190,
+      "status": "OK"
+    },
+    {
+      "component": "run.json",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "json",
+      "path": "run.json",
+      "sha256": "cf25c0d3585ce2dd8a1b47469d8fd85e2fb3b5dda31e3dc628386e14e8732830",
+      "size_bytes": 517,
+      "status": "OK"
+    },
+    {
+      "component": "stage1",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "json",
+      "path": "stage1_load.json",
+      "sha256": "d65598132797d339a9c66ada123482befbc378f32a4c126a7a0a1bafbae2ae0a",
+      "size_bytes": 1500,
+      "status": "OK"
+    },
+    {
+      "component": "stage2",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "csv",
+      "path": "stage2_clean.csv",
+      "sha256": "4077043d44b243e8dfde67741d16948bd5dae68626d0c689e187da1eee69ae11",
+      "size_bytes": 59293,
+      "status": "OK"
+    },
+    {
+      "component": "stage2",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "json",
+      "path": "stage2_quality.json",
+      "sha256": "d13da2bab7f858b8c913cc0487a8f203fa284e829b2feee09d877d5e1abe43ba",
+      "size_bytes": 1026,
+      "status": "OK"
+    },
+    {
+      "component": "stage3",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "json",
+      "path": "stage3_detect.json",
+      "sha256": "6c7dd9ffbb321261ae57f8fc4917be54e7b9d6bf9911c795256694a7b27ba0ae",
+      "size_bytes": 9902,
+      "status": "OK"
+    },
+    {
+      "component": "stage4",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "csv",
+      "path": "stage4_alerts.csv",
+      "sha256": "887a7b936faaedf037f3d7d614184b88aef999b9b08cf5086bb76df630ef4567",
+      "size_bytes": 2008,
+      "status": "OK"
+    },
+    {
+      "component": "stage4",
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "json",
+      "path": "stage4_alerts.json",
+      "sha256": "d148e508cdfbf7d9e8a073799298080a040e3ef01497ca344dea1419f8328c1f",
+      "size_bytes": 13938,
+      "status": "OK"
+    },
+    {
+      "created_at": "2026-12-14T09:05:31+01:00",
+      "format": "json",
+      "path": "evidence_v1/completeness.json",
+      "sha256": "dad67f759d1382d96dc230a62d265014af9eab87df6325ed0ea3949883ed71a1",
+      "status": "present"
+    }
+  ],
+  "missing_count": 0,
+  "run_id": "RUN-20261214-090512-reference-3b7e"
+}

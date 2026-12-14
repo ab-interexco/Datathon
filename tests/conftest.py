@@ -84,3 +84,139 @@ CATALOGUE_V1_0_FILE = PROJECT_ROOT / "config" / "control_catalogue_v1.0.yaml"
 @pytest.fixture(scope="session")
 def catalogue_v1_0_path() -> Path:
     return CATALOGUE_V1_0_FILE
+
+
+# =====================================================================================
+# Phase 1 pipeline fixtures: runs go to a temporary runs folder (the real runs/ is untouched).
+# =====================================================================================
+import csv as _csv
+import hashlib as _hashlib
+import json as _json
+import time as _time
+from datetime import datetime as _dt
+from zoneinfo import ZoneInfo as _ZoneInfo
+
+REFERENCE_CSV = PROJECT_ROOT / "data" / "reference" / "reference_v1.csv"
+REFERENCE_META = PROJECT_ROOT / "data" / "reference" / "reference_v1.meta.json"
+APP_SETTINGS_FILE = PROJECT_ROOT / "config" / "app_settings_v1.0.yaml"
+FIXED_NOW = _dt(2026, 12, 14, 15, 0, 0, tzinfo=_ZoneInfo("Europe/Paris"))
+
+
+def sha256_of(path: Path) -> str:
+    h = _hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def make_app_settings(folder: Path, extra_datasets: dict | None = None):
+    """AppSettings whose runs_dir is ``folder/runs``; extra datasets {name: (csv, meta)}."""
+    from aegis.config import load_app_settings
+
+    data = _read_yaml(APP_SETTINGS_FILE)
+    data["runs_dir"] = (folder / "runs").as_posix()
+    for name, (csv_path, meta_path) in (extra_datasets or {}).items():
+        data["datasets"][name] = {"file": Path(csv_path).as_posix(), "meta": Path(meta_path).as_posix()}
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "app_settings_qa.yaml"
+    n = 0
+    while path.exists():
+        n += 1
+        path = folder / f"app_settings_qa_{n}.yaml"
+    _write_yaml(path, data)
+    return load_app_settings(path)
+
+
+def reference_rows() -> tuple[list[str], list[dict]]:
+    with open(REFERENCE_CSV, encoding="utf-8", newline="") as fh:
+        reader = _csv.DictReader(fh)
+        return list(reader.fieldnames or []), [dict(r) for r in reader]
+
+
+def write_dataset(folder: Path, name: str, header: list[str], rows: list[dict],
+                  meta_updates: dict | None = None, recompute_hash: bool = True) -> tuple[Path, Path]:
+    """Write a synthetic csv + meta. The meta is the reference meta with file_name, row_count and
+    (unless ``recompute_hash`` is False) sha256 updated, then ``meta_updates`` applied."""
+    folder.mkdir(parents=True, exist_ok=True)
+    csv_path = folder / f"{name}.csv"
+    with open(csv_path, "w", encoding="utf-8", newline="") as fh:
+        w = _csv.DictWriter(fh, fieldnames=header, lineterminator="\n", extrasaction="ignore")
+        w.writeheader()
+        for r in rows:
+            w.writerow(r)
+    with open(REFERENCE_META, encoding="utf-8") as fh:
+        meta = _json.load(fh)
+    meta.update(dataset_name=name, file_name=csv_path.name, row_count=len(rows), columns=header)
+    if recompute_hash:
+        meta["sha256"] = sha256_of(csv_path)
+    meta.update(meta_updates or {})
+    meta_path = folder / f"{name}.meta.json"
+    meta_path.write_text(_json.dumps(meta, indent=2), encoding="utf-8")
+    return csv_path, meta_path
+
+
+@pytest.fixture
+def synth(tmp_path: Path):
+    """Factory: synth(mutate, name="synth", header=None, meta_updates=None, recompute_hash=True)
+    -> (app_settings, csv_path, meta_path). ``mutate(rows) -> rows`` edits a copy of the reference."""
+
+    def _make(mutate=None, name: str = "synth", header: list[str] | None = None,
+              meta_updates: dict | None = None, recompute_hash: bool = True):
+        hdr, rows = reference_rows()
+        rows = mutate(rows) if mutate else rows
+        csv_path, meta_path = write_dataset(tmp_path / "data", name, header or hdr, rows,
+                                            meta_updates, recompute_hash)
+        app = make_app_settings(tmp_path, {name: (csv_path, meta_path)})
+        return app, csv_path, meta_path
+
+    return _make
+
+
+@pytest.fixture
+def stage_ctx():
+    """Factory: stage_ctx(app, dataset) -> RunContext (new run folder in the tmp runs dir)."""
+    from aegis.context import create_run_context
+    from aegis.models import RunRequest
+
+    def _make(app, dataset: str):
+        return create_run_context(RunRequest(dataset=dataset, run_by="qa"), app_settings=app,
+                                  now=FIXED_NOW)
+
+    return _make
+
+
+@pytest.fixture(scope="session")
+def session_app(tmp_path_factory):
+    return make_app_settings(tmp_path_factory.mktemp("qa_runs"))
+
+
+def _timed_run(app, dataset: str):
+    from aegis.models import RunRequest
+    from aegis.pipeline.runner import run
+
+    t0 = _time.perf_counter()
+    res = run(RunRequest(dataset=dataset, run_by="qa"), app_settings=app)
+    return res, _time.perf_counter() - t0
+
+
+@pytest.fixture(scope="session")
+def reference_run(session_app):
+    """(RunResult, seconds) of one real reference run in the session tmp runs folder."""
+    return _timed_run(session_app, "reference")
+
+
+@pytest.fixture(scope="session")
+def reference_run_2(session_app, reference_run):
+    return _timed_run(session_app, "reference")
+
+
+@pytest.fixture(scope="session")
+def test_run(session_app):
+    """(RunResult, seconds) of one real test-dataset run. Report only aggregates from it."""
+    return _timed_run(session_app, "test")
+
+
+def read_json_file(path: Path):
+    with open(path, encoding="utf-8") as fh:
+        return _json.load(fh)

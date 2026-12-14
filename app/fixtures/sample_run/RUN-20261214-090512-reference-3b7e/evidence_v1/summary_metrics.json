@@ -1,0 +1,32 @@
+{
+  "alerts_by_method": {
+    "EV": 0,
+    "M0": 0,
+    "M1": 0,
+    "M2": 4,
+    "M3": 0,
+    "M4": 1,
+    "M5": 0
+  },
+  "alerts_by_severity": {
+    "High": 4,
+    "Low": 0,
+    "Medium": 1
+  },
+  "alerts_by_status": {
+    "Confirmed anomaly": 0,
+    "Deferred": 0,
+    "Expected movement": 0,
+    "False positive": 0,
+    "New": 5
+  },
+  "alerts_total": 5,
+  "checks": {
+    "FAIL": 0,
+    "PASS": 10,
+    "WARN": 0
+  },
+  "evidence_version": 1,
+  "rows_loaded": 1188,
+  "run_id": "RUN-20261214-090512-reference-3b7e"
+}

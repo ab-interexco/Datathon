@@ -1,0 +1,314 @@
+{
+  "by_error_type": {
+    "Cross-series inconsistency": {
+      "errors": 1,
+      "found": 1,
+      "methods": {},
+      "missed": 0
+    },
+    "Deleted row": {
+      "errors": 1,
+      "found": 1,
+      "methods": {},
+      "missed": 0
+    },
+    "Drop": {
+      "errors": 1,
+      "found": 1,
+      "methods": {},
+      "missed": 0
+    },
+    "Duplicate row": {
+      "errors": 1,
+      "found": 1,
+      "methods": {},
+      "missed": 0
+    },
+    "Level shift": {
+      "errors": 1,
+      "found": 1,
+      "methods": {},
+      "missed": 0
+    },
+    "Missing value": {
+      "errors": 1,
+      "found": 1,
+      "methods": {},
+      "missed": 0
+    },
+    "Out of limits": {
+      "errors": 1,
+      "found": 1,
+      "methods": {},
+      "missed": 0
+    },
+    "Sign flip": {
+      "errors": 1,
+      "found": 0,
+      "methods": {},
+      "missed": 1
+    },
+    "Small spike": {
+      "errors": 1,
+      "found": 0,
+      "methods": {},
+      "missed": 1
+    },
+    "Spike": {
+      "errors": 1,
+      "found": 1,
+      "methods": {},
+      "missed": 0
+    },
+    "Stale values": {
+      "errors": 1,
+      "found": 1,
+      "methods": {},
+      "missed": 0
+    }
+  },
+  "counts": {
+    "alerts_matching": 11,
+    "alerts_total": 12,
+    "alerts_unmatched": 1,
+    "errors_found": 9,
+    "errors_missed": 2,
+    "errors_total": 11
+  },
+  "errors": [
+    {
+      "error_type": "Spike",
+      "expected_code": null,
+      "found": true,
+      "id": "E01",
+      "match_window": [
+        "2024-Q2",
+        "2024-Q2"
+      ],
+      "matching_alert_ids": [
+        "AN03-DE-CREDIT-2024Q2-M2",
+        "AN06-DE-CREDIT-2024Q2-M4"
+      ],
+      "methods": [
+        "M2",
+        "M4"
+      ],
+      "periods": [
+        "2024-Q2"
+      ],
+      "series_id": "DE.CREDIT"
+    },
+    {
+      "error_type": "Cross-series inconsistency",
+      "expected_code": null,
+      "found": true,
+      "id": "E02",
+      "match_window": [
+        "2022-Q3",
+        "2022-Q3"
+      ],
+      "matching_alert_ids": [
+        "AN03-FR-CREDIT-2022Q3-M2",
+        "AN07-FR-CREDIT-2022Q3-M1"
+      ],
+      "methods": [
+        "M1",
+        "M2"
+      ],
+      "periods": [
+        "2022-Q3"
+      ],
+      "series_id": "FR.CREDIT"
+    },
+    {
+      "error_type": "Level shift",
+      "expected_code": null,
+      "found": true,
+      "id": "E03",
+      "match_window": [
+        "2018-Q1",
+        "2018-Q1"
+      ],
+      "matching_alert_ids": [
+        "AN04-IT-RATIO-2018Q1-M3"
+      ],
+      "methods": [
+        "M3"
+      ],
+      "periods": [
+        "2018-Q1"
+      ],
+      "series_id": "IT.RATIO"
+    },
+    {
+      "error_type": "Drop",
+      "expected_code": null,
+      "found": true,
+      "id": "E04",
+      "match_window": [
+        "2020-Q2",
+        "2020-Q2"
+      ],
+      "matching_alert_ids": [
+        "AN03-ES-GAP-2020Q2-M2"
+      ],
+      "methods": [
+        "M2"
+      ],
+      "periods": [
+        "2020-Q2"
+      ],
+      "series_id": "ES.GAP"
+    },
+    {
+      "error_type": "Stale values",
+      "expected_code": null,
+      "found": true,
+      "id": "E05",
+      "match_window": [
+        "2015-Q2",
+        "2015-Q2"
+      ],
+      "matching_alert_ids": [
+        "AN05-GB-RATIO-2015Q2-M1"
+      ],
+      "methods": [
+        "M1"
+      ],
+      "periods": [
+        "2015-Q2"
+      ],
+      "series_id": "GB.RATIO"
+    },
+    {
+      "error_type": "Deleted row",
+      "expected_code": null,
+      "found": true,
+      "id": "E06",
+      "match_window": [
+        "2019-Q3",
+        "2019-Q3"
+      ],
+      "matching_alert_ids": [
+        "AN01-US-GAP-2019Q3-M0"
+      ],
+      "methods": [
+        "M0"
+      ],
+      "periods": [
+        "2019-Q3"
+      ],
+      "series_id": "US.GAP"
+    },
+    {
+      "error_type": "Missing value",
+      "expected_code": null,
+      "found": true,
+      "id": "E07",
+      "match_window": [
+        "2026-Q2",
+        "2026-Q2"
+      ],
+      "matching_alert_ids": [
+        "AN01-FR-RATIO-2026Q2-M0"
+      ],
+      "methods": [
+        "M0"
+      ],
+      "periods": [
+        "2026-Q2"
+      ],
+      "series_id": "FR.RATIO"
+    },
+    {
+      "error_type": "Duplicate row",
+      "expected_code": null,
+      "found": true,
+      "id": "E08",
+      "match_window": [
+        "2016-Q4",
+        "2016-Q4"
+      ],
+      "matching_alert_ids": [
+        "AN02-ES-CREDIT-2016Q4-M0"
+      ],
+      "methods": [
+        "M0"
+      ],
+      "periods": [
+        "2016-Q4"
+      ],
+      "series_id": "ES.CREDIT"
+    },
+    {
+      "error_type": "Out of limits",
+      "expected_code": null,
+      "found": true,
+      "id": "E09",
+      "match_window": [
+        "2021-Q1",
+        "2021-Q1"
+      ],
+      "matching_alert_ids": [
+        "AN03-IT-GAP-2021Q1-M0"
+      ],
+      "methods": [
+        "M0"
+      ],
+      "periods": [
+        "2021-Q1"
+      ],
+      "series_id": "IT.GAP"
+    },
+    {
+      "error_type": "Small spike",
+      "expected_code": null,
+      "found": false,
+      "id": "E10",
+      "match_window": [
+        "2012-Q3",
+        "2012-Q3"
+      ],
+      "matching_alert_ids": [],
+      "methods": [],
+      "periods": [
+        "2012-Q3"
+      ],
+      "series_id": "GB.CREDIT"
+    },
+    {
+      "error_type": "Sign flip",
+      "expected_code": null,
+      "found": false,
+      "id": "E11",
+      "match_window": [
+        "2013-Q1",
+        "2013-Q1"
+      ],
+      "matching_alert_ids": [],
+      "methods": [],
+      "periods": [
+        "2013-Q1"
+      ],
+      "series_id": "DE.GAP"
+    }
+  ],
+  "evaluated_at": "2026-12-14T09:41:15+01:00",
+  "group_precision": 0.9,
+  "matching_rule_version": "1.0",
+  "note": "SAMPLE DATA – invented result",
+  "precision": 0.9167,
+  "recall": 0.8182,
+  "run_id": "RUN-20261214-091830-test-8c41",
+  "unmatched_alerts": [
+    {
+      "alert_id": "AN06-US-CREDIT-2020Q2-M4",
+      "method": "M4",
+      "note": "May be a genuine movement (COVID-19 quarter); still needs review.",
+      "period": "2020-Q2",
+      "rank": 9,
+      "series_id": "US.CREDIT",
+      "severity": "Medium"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "alerts_original": 12,
+  "alerts_replay": 12,
+  "compared_at": "2026-12-14T09:47:31+01:00",
+  "identical": true,
+  "ids_identical": true,
+  "max_score_diff": 0.0,
+  "only_in_original": [],
+  "only_in_replay": [],
+  "original_run_id": "RUN-20261214-091830-test-8c41",
+  "replay_run_id": "RUN-20261214-094702-test-71b2",
+  "scores_over_tolerance": [],
+  "tolerance": 1e-09
+}

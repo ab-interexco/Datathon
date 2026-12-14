@@ -1,0 +1,228 @@
+# AEGIS – Detection methods and calibration report
+
+Owner: detection-scientist. Code: `aegis/detection/`. Settings: `config/profile_bis_credit_v1.0.yaml`
+(section `detection`). Requirements: SRS FR-DET-01 … FR-DET-10.
+
+**An alert is a possible issue that needs review, never a confirmed error.** Every method below
+points a reviewer at an unusual observation and shows the numbers behind it; the reviewer decides.
+
+## 1. Overview
+
+| Code | Method (version) | Control | Catches (anomaly code) | Family |
+|---|---|---|---|---|
+| M0 | Data-quality rules (stage 2, pipeline) | DQ-01…DQ-05 | AN01 missing period/value, AN02 duplicate, AN03 out of limits | Predefined rules |
+| M1 | Rule checks `M1_RULES (DT-02 v1.0; DT-03 v1.0)` | DT-02, DT-03 | AN05 stale series, AN07 credit vs ratio inconsistency | Predefined rules |
+| M2 | Robust z-score `M2_ROBUST_Z v1.0` | DT-01 | AN03 spike or drop (one unusual value) | Statistics on one series |
+| M3 | Change-point `M3_PELT v1.0` | DT-01 | AN04 persistent level shift | Change over time |
+| M4 | Peer divergence `M4_PEERS v1.0` | DT-04 | AN06 country moving unlike its peers | Context / comparison group |
+| M5 | Isolation forest `M5_IFOREST v1.0` | – | Optional, **switched off** (`iforest.enabled: false`) | Machine learning |
+
+How they complement each other:
+- **Rules (M0, M1)** catch problems that have an exact definition (a missing row, three identical
+  values, credit and ratio telling different stories). They need no history and cannot be fooled by
+  volatility.
+- **M2** asks "is this quarter's change unusual for this series?" It catches one-off spikes and drops.
+- **M3** asks "did the series move to a new level and stay there?" A one-off spike is not a shift
+  (it does not last), a shift is not a spike (it lasts); M2 and M3 separate the two.
+- **M4** asks "did this country move unlike the other five in the same quarter?" A shock that hits
+  every country (COVID in 2020) is normal for the peers, so M4 can tell a common movement from a
+  country-specific one, which M2 alone cannot.
+- When several methods flag the same series and quarter, the alerts are grouped and the group ranks
+  higher (more methods agreeing).
+
+Words used below:
+- **Quarterly change**: for CREDIT, the log change × 100 (about the % change); for RATIO and GAP, the
+  difference in percentage points (pp).
+- **Median**: the middle value. **MAD** (median absolute deviation): the middle distance to the median.
+  **Robust spread** = 1.4826 × MAD (comparable to a standard deviation, but not pulled by extreme values).
+- **Robust z-score** = |value − median| ÷ robust spread: "how many typical spreads away".
+
+## 2. M1 – Rule checks
+
+### DT-02 Stale series (AN05 `STALE_SERIES`)
+- **Purpose:** find values that were not refreshed (the same number copied quarter after quarter).
+- **Rule:** a run of `stale.min_identical` = **3** or more consecutive quarters with the same value,
+  compared after rounding to the series' published decimals (CREDIT 3, RATIO 1, GAP 4).
+- **Alert:** one per run, placed on the first quarter that repeats the previous value; all quarters of
+  the run are listed (`repeated_periods`). Score = run length, threshold = 3. Severity Medium.
+- **Why 3 and not 2:** RATIO is published with one decimal, so two equal quarters in a row happen
+  naturally (11 times in the reference data). Three in a row never happens in the reference data.
+- **Limits:** a value refreshed with a tiny change (e.g. +0.001) is not caught; a run of exactly 2
+  identical values is not caught.
+
+### DT-03 Cross-series consistency (AN07 `CROSS_SERIES_INCONSISTENCY`)
+- **Purpose:** credit (CREDIT) and the credit-to-GDP ratio (RATIO) must move together, because
+  RATIO = CREDIT ÷ GDP × 100. If one moves without the other, one of them may be wrong.
+- **Rule:** implied GDP = CREDIT ÷ RATIO × 100 for each country and quarter; alert when its
+  quarter-on-quarter change exceeds `cross_series.max_implied_gdp_change_pct` = **6.0%** in absolute value.
+- **Alert:** attached to the country's CREDIT series (decision D-015); `reference_values.other_series_id`
+  names the RATIO series; supporting observations show credit, ratio and implied GDP (`<CTY>.IMPLIED_GDP`).
+  Expected range = the credit values that would keep implied GDP within ±6% given the reported ratio.
+  Score = |implied GDP change %|, threshold = 6.0. Severity High.
+- **Calibration:** in the reference data the largest implied GDP change is 5.2% (Spain), the 99th
+  percentile 4.1%, so 6% gives no alert on real data.
+- **One-off value:** if implied GDP jumps in one quarter and comes back the next (two-quarter change
+  within 6%), a single alert is raised on the first quarter and records the move back.
+- **Limits:** implied GDP also reflects GDP revisions and exchange-rate effects in the source; a real
+  GDP collapse larger than 6% in one quarter would raise an alert (none in 2010–2026 for these countries).
+  The rule cannot say which of the two series is off.
+
+## 3. M2 – Robust z-score (AN03 `POINT_SPIKE` / `POINT_DROP`)
+- **Purpose:** find a single quarter whose change is far from the usual changes of that series.
+- **Window:** the previous `robust_z.window` = **20** quarterly changes of the same series (at least
+  `min_history` = **12**, otherwise the quarter is not scored; a series with fewer than 13 changes is
+  skipped and logged).
+- **Score:** |change − median| ÷ robust spread. If the MAD is zero, the mean absolute deviation is
+  used; if that is zero too, the quarter is skipped and logged.
+- **Alert:** score > `threshold` = **3.5**. `POINT_SPIKE` if the change is above the median,
+  `POINT_DROP` if below. Severity **High** if score ≥ `high_if_score_at_least` = **7.0**, else Medium.
+- **Expected range:** previous value moved by median ± 3.5 × spread, converted back to a value.
+- **One-off value merged:** a wrong value at quarter t also makes the change at t+1 jump the other way.
+  If the t+1 change is opposite and the two-quarter change is normal (robust z of the two-quarter
+  move ≤ 3.5, spread × √2), only one alert is raised (on t) and it records the move back.
+- **Limits:** the first 12 quarters of each series (2010-Q2 … 2013-Q1) cannot be scored; a small
+  error (under about 3.5 spreads) is not seen; a long period of calm makes the spread small, so the
+  first normal-size move after it can be flagged.
+
+## 4. M3 – Change-point (AN04 `PERSISTENT_SHIFT`)
+- **Purpose:** find a quarter from which the series sits at a different level and stays there.
+- **Step 1 – candidates:** quarterly changes are standardised with the whole-series median and robust
+  spread; PELT (library `ruptures`, cost `model` = **l2**, `min_size` = **3**, `penalty` = **8.0**)
+  proposes the quarters where the changes behave differently.
+- **Step 2 – measure the shift:** each candidate is moved by up to ±2 quarters (`min_size` − 1) to the
+  split with the largest shift. The average of the `compare_quarters` = **4** quarters from the split
+  ("after") is compared with the level expected without a break: the average of the 4 quarters before,
+  moved forward by the usual quarterly change around that date (median of the changes inside the two
+  windows, leaving out the change at the split itself). This stops a steady trend (credit growing
+  1% a quarter, a ratio falling 2 points a quarter) from looking like a shift. CREDIT is measured on
+  log levels, so the shift is a % of the level.
+- **Step 3 – size test:**
+  - CREDIT and RATIO (always positive): relative shift = |after − expected| ÷ expected must be ≥
+    `min_relative_shift` = **10%**.
+  - GAP (crosses zero): a % of a level close to zero is meaningless (a move from −0.4 to 8.7 would be
+    "+2,454%"). The shift is compared with the series' own usual 4-quarter level moves:
+    |shift − median move| ÷ robust spread of moves must be ≥ **3.5** (`robust_z.threshold`, the same
+    "unusual" limit as M2). `reference_values.shift_measure` says which test was used.
+- **Step 4 – duration test:** from the split, each quarter must stay beyond the expected path plus
+  half the shift; the number of consecutive quarters that do is the duration, which must be ≥
+  `min_duration_quarters` = **4**. A one-off spike fails this test.
+- **Temporary shift:** when the level later moves back, the move back is recorded in the first alert
+  (`reference_values.moved_back`) rather than raised as a second shift.
+- **Score for ranking:** relative shift ÷ 10% × 3.5 (CREDIT, RATIO) or the standardised shift (GAP);
+  threshold = 3.5 in both cases, so the score passes the threshold exactly when the shift passes its
+  limit. Severity High.
+- **Fixed part of the method (v1.0):** the "half the shift" hold rule (technical design §7); a new
+  profile version can change it with `changepoint.hold_fraction`.
+- **Limits:** a shift that starts less than 4 quarters before the last quarter (2026-Q2) cannot be
+  confirmed as lasting and is not raised by M3 (M2/M4 usually flag its first quarter); a shift on GAP
+  must be large compared with GAP's natural swings (several points a year), so a ±15–30% change of a
+  gap close to zero is not detectable as a shift; shifts that build up gradually over several
+  quarters may be measured smaller than they are. `algorithm: cusum` is not implemented in v1.0 (the
+  method is skipped with a logged reason if selected).
+
+## 5. M4 – Peer divergence (AN06 `PEER_DIVERGENCE`)
+- **Purpose:** find a country whose quarterly change differs from the other countries in the same
+  quarter much more than usual.
+- **Comparison group:** for each series type (CREDIT, RATIO, GAP) and quarter, the other countries of
+  the profile (5 peers). A peer median needs a majority of the other countries to have a change that
+  quarter; at least 3 countries must have the series.
+- **Deviation:** d = change(country) − median change of the peers.
+- **Window:** the previous `peers.window` = **20** quarters of d for that country (at least
+  `min_history` = **12**).
+- **Score:** |d − usual d| ÷ robust spread of past d, where usual d is the median of past d. Alert
+  when score > `threshold` = **3.5**. Severity Medium.
+- **Design choice (vs technical design §7 "score = |d| ÷ spread"):** some countries grow steadily
+  faster or slower than their peers (French credit grew about 1 point a quarter faster than the peer
+  median for years). Measuring d against the country's own usual deviation avoids flagging that
+  normal difference every quarter. On the reference data this removes 8 alerts (30 → 22) that are
+  only a steady growth difference. The spread is per country, not pooled across countries, because
+  volatility differs a lot between countries.
+- **Expected range:** previous value moved by (peer median + usual d) ± 3.5 × spread.
+- **Supporting observations:** the series' own quarters plus each peer's value in the previous and the
+  current quarter; `reference_values.peer_values` holds every peer's change.
+- **One-off divergence merged** into one alert, as in M2.
+- **Limits:** with only 5 peers, one peer's own problem moves the peer median a little (the median
+  limits this); a shock that hits countries in different quarters can look like divergence (2020-Q2
+  vs 2020-Q3 in the reference data).
+
+## 6. Grouping, follow-on alerts and ranking (FR-DET-08, decision D-006)
+- **Follow-on alerts** (`aegis/detection/consolidate.py`): when M3 finds a temporary shift that moved
+  back, the M2/M4 alerts in the opposite direction at the move-back quarter, and the DT-03 alert of the
+  same country at that quarter, describe the end of the same episode. The same holds for the first
+  quarter after a stale run (the "catch-up" move). These alerts are not raised separately; they are
+  listed in the episode alert (`reference_values.also_flagged`, with method, reason, score and
+  threshold) and a triggering factor says so. Nothing is lost from the evidence.
+- **Groups:** all alerts on the same series and quarter form one group `G-<CTY>-<SERIES>-<PERIOD>`;
+  each method's alert keeps its own evidence.
+- **Rank:** by group severity (High 3, Medium 2, Low 1 from `ranking.severity_weight`), then by the
+  largest normalised score (score ÷ threshold; data-quality alerts without a score count as 1.0),
+  then by the number of methods agreeing, then by group ID (so ties are always broken the same way).
+  Ranks run 1…n without gaps; every alert of a group carries the group's rank.
+
+## 7. Fallback, determinism, model evidence
+- **Fallback (FR-DET-09):** a series with too little history, a quarter without measurable spread, or
+  a solver failure becomes a `skipped` entry `{method, series_id, reason}`; the other series and
+  methods continue. An unexpected failure of one method or series never stops the run.
+- **Determinism (FR-DET-10):** no random numbers (M1–M4), fixed processing order (sorted series), so
+  the same input and profile give the same alert IDs and scores. Checked: two runs on the reference give
+  byte-identical output. Runtime ≈ 1.5 s for 1,188 rows.
+- **Model evidence:** for each method, `model_evidence` records method, name, version, all parameters
+  (from the profile), history window and seed (`"not applicable"` for M1–M4).
+- **No external services, no scikit-learn:** M5 is the only method that would use scikit-learn and it is
+  only imported when switched on (decision D-014).
+
+## 8. Calibration on the reference data (`data/reference/reference_v1.csv`, profile v1.0)
+
+Alerts on the untouched reference data (2010-Q1 → 2026-Q2, 6 countries × 3 series, 1,188 values):
+
+| Method | CREDIT | RATIO | GAP | Total |
+|---|---|---|---|---|
+| M1 DT-02 stale | 0 | 0 | 0 | 0 |
+| M1 DT-03 cross-series | 0 | – | – | 0 |
+| M2 robust z | 7 | 15 | 13 | 35 |
+| M3 change-point | 0 | 0 | 4 | 4 |
+| M4 peers | 3 | 10 | 9 | 22 |
+| **Total** | 10 | 25 | 26 | **61** |
+
+By series (M2 / M3 / M4): DE.CREDIT 1/0/0 · DE.RATIO 2/0/1 · DE.GAP 3/0/2 · ES.CREDIT 1/0/0 ·
+ES.RATIO 3/0/2 · ES.GAP 2/1/1 · FR.CREDIT 1/0/1 · FR.RATIO 2/0/3 · FR.GAP 2/1/5 · GB.CREDIT 1/0/1 ·
+GB.RATIO 1/0/0 · GB.GAP 1/0/0 · IT.CREDIT 0/0/1 · IT.RATIO 5/0/0 · IT.GAP 2/1/0 · US.CREDIT 3/0/0 ·
+US.RATIO 2/0/4 · US.GAP 3/1/1.
+
+- 61 alerts in 44 groups (8 High groups, 36 Medium). 48 of the 61 alerts are in 2020–2021 (COVID: GDP
+  collapse then rebound moves every ratio and gap); the 4 M3 alerts are all GAP in 2020-Q2.
+  Others include 2014-Q4 (Germany: credit, ratio and gap all move; the cause still needs to be
+  checked in the BIS source notes), 2016-Q1 (France) and 2025-Q1 (United Kingdom credit drop). These are expected to be genuine movements and must be explained in
+  `docs/REFERENCE_RUN_NOTES.md`, not hidden.
+- M2 counts (7/15/13) match the analysis (docs/01_ANALYSIS.md §6.2). No stale or cross-series alert,
+  as required by FR-DET-01 and the 5.2% maximum implied GDP change.
+- No method was skipped on the reference data.
+
+**Own synthetic check (not the test set).** To check that each method reacts to the kind of problem it
+is meant for, we copied the reference data and changed values at positions we chose at random
+ourselves (spikes of 4–8 spreads, 4-quarter level changes of ±15–30%, values copied 2–4 times, credit
+changed 8–12%), 30–60 cases per run. Result over several runs: stale and cross-series cases always
+found with the right code; spikes found with AN03 in about 95% of cases; level shifts on CREDIT and
+RATIO found with AN04, while level shifts on a GAP close to zero are only seen by M2/M4 or not at all
+(see M3 limits). The sealed test register was not used for any of this.
+
+## 9. Parameters (all from the profile; none in code)
+
+| Setting | Value (v1.0) | Used by |
+|---|---|---|
+| `detection.rules.stale.min_identical` | 3 | DT-02 |
+| `detection.rules.cross_series.max_implied_gdp_change_pct` | 6.0 | DT-03 |
+| `detection.robust_z.window` / `min_history` | 20 / 12 | M2 |
+| `detection.robust_z.threshold` / `high_if_score_at_least` | 3.5 / 7.0 | M2, M3 score scale, M3 GAP test |
+| `detection.changepoint.algorithm` / `model` / `penalty` / `min_size` | pelt / l2 / 8.0 / 3 | M3 |
+| `detection.changepoint.compare_quarters` / `min_relative_shift` / `min_duration_quarters` | 4 / 0.10 / 4 | M3 |
+| `detection.peers.window` / `min_history` / `threshold` | 20 / 12 / 3.5 | M4 |
+| `detection.*.severity` | Medium (DT-02, M4), High (DT-03, M3) | all |
+| `ranking.severity_weight` | High 3, Medium 2, Low 1 | ranking |
+| `explanation.history_quarters_shown` / `next_quarters_shown` | 4 / 1 | supporting observations |
+
+Fixed parts of the method definitions (mathematical constants or rules written in the technical
+design, not tuning knobs): 1.4826 (MAD to spread), √2 (spread of a two-quarter move), "half the shift"
+hold rule of M3 (overridable by `changepoint.hold_fraction`), "majority of peers" for a peer median,
+normalised score 1.0 for alerts without a score (INTERFACES §2). DT-03 uses the series named CREDIT
+and RATIO (overridable by `cross_series.credit_series` / `ratio_series`).

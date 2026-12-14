@@ -1,0 +1,715 @@
+{
+  "register_name": "AEGIS error register (answer key) - SEALED",
+  "register_version": "v1",
+  "warning": "Sealed. Never read by pipeline or detection code. Open only for evaluation after freeze.",
+  "created_at": "2026-12-14T14:55:46+01:00",
+  "generator": {
+    "script": "scripts/make_test_set.py",
+    "version": "1.0"
+  },
+  "seed": 20261214,
+  "rng": "numpy.random.default_rng (PCG64), numpy 2.5.5",
+  "profile": {
+    "file": "config/profile_bis_credit_v1.0.yaml",
+    "sha256": "f0fde5e184db7fd68697b9026b521ea11ad6409dbe05ac8c5cc4de808270fb23"
+  },
+  "reference": {
+    "file": "data/reference/reference_v1.csv",
+    "sha256": "b70be2084b4a7138c509305ac0e7f7565c0878400fc755bc323ad4d404e31603",
+    "row_count": 1188
+  },
+  "test": {
+    "file": "data/test/test_v1.csv",
+    "sha256": "b9c87598f4dc42953b3c3694f4b82b9edefc81b525cd55d7cd5bdcf0e4bafcc9",
+    "row_count": 1188
+  },
+  "plan": [
+    {
+      "error_type": "single_value_spike_or_drop",
+      "label": "Single-value spike or drop",
+      "count": 3,
+      "expected_anomaly_code": "AN03",
+      "series": [
+        "CREDIT",
+        "RATIO",
+        "GAP"
+      ],
+      "how": "Shift 1 value by k x robust spread of quarterly changes, k uniform in [4, 8], random sign",
+      "k_range": [
+        4.0,
+        8.0
+      ]
+    },
+    {
+      "error_type": "sustained_level_shift",
+      "label": "Sustained level shift",
+      "count": 2,
+      "expected_anomaly_code": "AN04",
+      "series": [
+        "CREDIT",
+        "RATIO"
+      ],
+      "how": "Multiply 4 consecutive quarters by 1 +/- p, p uniform in [15%, 30%]",
+      "length": 4,
+      "pct_range": [
+        15.0,
+        30.0
+      ]
+    },
+    {
+      "error_type": "repeated_value",
+      "label": "Repeated value (stale)",
+      "count": 2,
+      "expected_anomaly_code": "AN05",
+      "series": [
+        "CREDIT",
+        "RATIO",
+        "GAP"
+      ],
+      "how": "Copy the previous quarter's value into L consecutive quarters, L in {2, 3, 4}",
+      "length_range": [
+        2,
+        4
+      ]
+    },
+    {
+      "error_type": "missing_row",
+      "label": "Missing row",
+      "count": 1,
+      "expected_anomaly_code": "AN01",
+      "series": [
+        "CREDIT",
+        "RATIO",
+        "GAP"
+      ],
+      "how": "Delete one quarterly row (identifying fields recorded)"
+    },
+    {
+      "error_type": "missing_value",
+      "label": "Missing value",
+      "count": 1,
+      "expected_anomaly_code": "AN01",
+      "series": [
+        "CREDIT",
+        "RATIO",
+        "GAP"
+      ],
+      "how": "Keep the row, empty the value"
+    },
+    {
+      "error_type": "cross_series_inconsistency",
+      "label": "Cross-series inconsistency",
+      "count": 1,
+      "expected_anomaly_code": "AN07",
+      "series": [
+        "CREDIT"
+      ],
+      "linked_series": "RATIO",
+      "how": "Change CREDIT by +/- p, p uniform in [8%, 12%], RATIO of the same country and quarter unchanged",
+      "pct_range": [
+        8.0,
+        12.0
+      ]
+    },
+    {
+      "error_type": "duplicate_row",
+      "label": "Duplicate row",
+      "count": 1,
+      "expected_anomaly_code": "AN02",
+      "series": [
+        "CREDIT",
+        "RATIO",
+        "GAP"
+      ],
+      "how": "Duplicate one row exactly (the copy is placed right after the original)"
+    }
+  ],
+  "constraints": {
+    "first_period": "2015-Q1",
+    "last_period": "2026-Q1",
+    "min_quarters_between_errors_same_series": 5,
+    "history_and_next_quarter_required": true,
+    "spread_window_quarters": 20,
+    "mad_scale": 1.4826,
+    "max_draw_attempts": 10000
+  },
+  "error_count": 11,
+  "counts_by_type": {
+    "single_value_spike_or_drop": 3,
+    "sustained_level_shift": 2,
+    "repeated_value": 2,
+    "missing_row": 1,
+    "missing_value": 1,
+    "cross_series_inconsistency": 1,
+    "duplicate_row": 1
+  },
+  "errors": [
+    {
+      "error_id": "E01",
+      "error_type": "single_value_spike_or_drop",
+      "error_type_label": "Single-value spike or drop",
+      "expected_anomaly_code": "AN03",
+      "series_id": "US.GAP",
+      "country": "US",
+      "series": "GAP",
+      "unit": "PP_GDP",
+      "periods": [
+        "2021-Q3"
+      ],
+      "first_period": "2021-Q3",
+      "last_period": "2021-Q3",
+      "next_period": "2021-Q4",
+      "match_window": {
+        "first": "2021-Q3",
+        "last": "2021-Q4",
+        "rule": "FR-EVAL-02 (evaluation code is authoritative)"
+      },
+      "expected_reason_code": "POINT_SPIKE",
+      "action": "shift_value",
+      "original_values": [
+        {
+          "period": "2021-Q3",
+          "value": 0.437
+        }
+      ],
+      "new_values": [
+        {
+          "period": "2021-Q3",
+          "value": 5.9875
+        }
+      ],
+      "parameters": {
+        "sign": 1,
+        "k_multiplier": 7.620057,
+        "robust_spread": 0.7284013800000004,
+        "spread_window_used": 20,
+        "change_kind": "diff",
+        "shift_in_change_units": 5.550459766769849,
+        "mad_scale": 1.4826,
+        "spread_based_on": "reference values, changes before the period"
+      }
+    },
+    {
+      "error_id": "E02",
+      "error_type": "single_value_spike_or_drop",
+      "error_type_label": "Single-value spike or drop",
+      "expected_anomaly_code": "AN03",
+      "series_id": "DE.RATIO",
+      "country": "DE",
+      "series": "RATIO",
+      "unit": "PCT_GDP",
+      "periods": [
+        "2017-Q1"
+      ],
+      "first_period": "2017-Q1",
+      "last_period": "2017-Q1",
+      "next_period": "2017-Q2",
+      "match_window": {
+        "first": "2017-Q1",
+        "last": "2017-Q2",
+        "rule": "FR-EVAL-02 (evaluation code is authoritative)"
+      },
+      "expected_reason_code": "POINT_SPIKE",
+      "action": "shift_value",
+      "original_values": [
+        {
+          "period": "2017-Q1",
+          "value": 134.7
+        }
+      ],
+      "new_values": [
+        {
+          "period": "2017-Q1",
+          "value": 138.4
+        }
+      ],
+      "parameters": {
+        "sign": 1,
+        "k_multiplier": 6.267051,
+        "robust_spread": 0.5930400000000084,
+        "spread_window_used": 20,
+        "change_kind": "diff",
+        "shift_in_change_units": 3.716611669142298,
+        "mad_scale": 1.4826,
+        "spread_based_on": "reference values, changes before the period"
+      }
+    },
+    {
+      "error_id": "E03",
+      "error_type": "single_value_spike_or_drop",
+      "error_type_label": "Single-value spike or drop",
+      "expected_anomaly_code": "AN03",
+      "series_id": "ES.CREDIT",
+      "country": "ES",
+      "series": "CREDIT",
+      "unit": "XDC_BN",
+      "periods": [
+        "2023-Q1"
+      ],
+      "first_period": "2023-Q1",
+      "last_period": "2023-Q1",
+      "next_period": "2023-Q2",
+      "match_window": {
+        "first": "2023-Q1",
+        "last": "2023-Q2",
+        "rule": "FR-EVAL-02 (evaluation code is authoritative)"
+      },
+      "expected_reason_code": "POINT_SPIKE",
+      "action": "shift_value",
+      "original_values": [
+        {
+          "period": "2023-Q1",
+          "value": 1942.91
+        }
+      ],
+      "new_values": [
+        {
+          "period": "2023-Q1",
+          "value": 2010.93
+        }
+      ],
+      "parameters": {
+        "sign": 1,
+        "k_multiplier": 5.08613,
+        "robust_spread": 0.6765582076939826,
+        "spread_window_used": 20,
+        "change_kind": "log_pct",
+        "shift_in_change_units": 3.441062718845832,
+        "mad_scale": 1.4826,
+        "spread_based_on": "reference values, changes before the period"
+      }
+    },
+    {
+      "error_id": "E04",
+      "error_type": "sustained_level_shift",
+      "error_type_label": "Sustained level shift",
+      "expected_anomaly_code": "AN04",
+      "series_id": "GB.CREDIT",
+      "country": "GB",
+      "series": "CREDIT",
+      "unit": "XDC_BN",
+      "periods": [
+        "2021-Q4",
+        "2022-Q1",
+        "2022-Q2",
+        "2022-Q3"
+      ],
+      "first_period": "2021-Q4",
+      "last_period": "2022-Q3",
+      "next_period": "2022-Q4",
+      "match_window": {
+        "first": "2021-Q4",
+        "last": "2022-Q4",
+        "rule": "FR-EVAL-02 (evaluation code is authoritative)"
+      },
+      "expected_reason_code": "PERSISTENT_SHIFT",
+      "action": "multiply",
+      "original_values": [
+        {
+          "period": "2021-Q4",
+          "value": 3778.474
+        },
+        {
+          "period": "2022-Q1",
+          "value": 3768.286
+        },
+        {
+          "period": "2022-Q2",
+          "value": 3784.305
+        },
+        {
+          "period": "2022-Q3",
+          "value": 3826.62
+        }
+      ],
+      "new_values": [
+        {
+          "period": "2021-Q4",
+          "value": 4424.969
+        },
+        {
+          "period": "2022-Q1",
+          "value": 4413.038
+        },
+        {
+          "period": "2022-Q2",
+          "value": 4431.797
+        },
+        {
+          "period": "2022-Q3",
+          "value": 4481.353
+        }
+      ],
+      "parameters": {
+        "direction": 1,
+        "pct": 17.109943,
+        "multiplier": 1.1710994346066221,
+        "quarters": 4
+      }
+    },
+    {
+      "error_id": "E05",
+      "error_type": "sustained_level_shift",
+      "error_type_label": "Sustained level shift",
+      "expected_anomaly_code": "AN04",
+      "series_id": "FR.CREDIT",
+      "country": "FR",
+      "series": "CREDIT",
+      "unit": "XDC_BN",
+      "periods": [
+        "2016-Q1",
+        "2016-Q2",
+        "2016-Q3",
+        "2016-Q4"
+      ],
+      "first_period": "2016-Q1",
+      "last_period": "2016-Q4",
+      "next_period": "2017-Q1",
+      "match_window": {
+        "first": "2016-Q1",
+        "last": "2017-Q1",
+        "rule": "FR-EVAL-02 (evaluation code is authoritative)"
+      },
+      "expected_reason_code": "PERSISTENT_SHIFT",
+      "action": "multiply",
+      "original_values": [
+        {
+          "period": "2016-Q1",
+          "value": 4286.346
+        },
+        {
+          "period": "2016-Q2",
+          "value": 4352.463
+        },
+        {
+          "period": "2016-Q3",
+          "value": 4389.019
+        },
+        {
+          "period": "2016-Q4",
+          "value": 4438.797
+        }
+      ],
+      "new_values": [
+        {
+          "period": "2016-Q1",
+          "value": 5463.815
+        },
+        {
+          "period": "2016-Q2",
+          "value": 5548.094
+        },
+        {
+          "period": "2016-Q3",
+          "value": 5594.692
+        },
+        {
+          "period": "2016-Q4",
+          "value": 5658.145
+        }
+      ],
+      "parameters": {
+        "direction": 1,
+        "pct": 27.470226,
+        "multiplier": 1.274702256975695,
+        "quarters": 4
+      }
+    },
+    {
+      "error_id": "E06",
+      "error_type": "repeated_value",
+      "error_type_label": "Repeated value (stale)",
+      "expected_anomaly_code": "AN05",
+      "series_id": "FR.GAP",
+      "country": "FR",
+      "series": "GAP",
+      "unit": "PP_GDP",
+      "periods": [
+        "2023-Q3",
+        "2023-Q4",
+        "2024-Q1"
+      ],
+      "first_period": "2023-Q3",
+      "last_period": "2024-Q1",
+      "next_period": "2024-Q2",
+      "match_window": {
+        "first": "2023-Q3",
+        "last": "2024-Q2",
+        "rule": "FR-EVAL-02 (evaluation code is authoritative)"
+      },
+      "expected_reason_code": "STALE_SERIES",
+      "action": "copy_previous",
+      "original_values": [
+        {
+          "period": "2023-Q3",
+          "value": -12.298
+        },
+        {
+          "period": "2023-Q4",
+          "value": -14.5676
+        },
+        {
+          "period": "2024-Q1",
+          "value": -17.2373
+        }
+      ],
+      "new_values": [
+        {
+          "period": "2023-Q3",
+          "value": -9.166
+        },
+        {
+          "period": "2023-Q4",
+          "value": -9.166
+        },
+        {
+          "period": "2024-Q1",
+          "value": -9.166
+        }
+      ],
+      "parameters": {
+        "quarters_overwritten": 3,
+        "copied_from_period": "2023-Q2",
+        "copied_value": -9.166,
+        "identical_run_length": 4
+      }
+    },
+    {
+      "error_id": "E07",
+      "error_type": "repeated_value",
+      "error_type_label": "Repeated value (stale)",
+      "expected_anomaly_code": "AN05",
+      "series_id": "US.RATIO",
+      "country": "US",
+      "series": "RATIO",
+      "unit": "PCT_GDP",
+      "periods": [
+        "2023-Q4",
+        "2024-Q1",
+        "2024-Q2",
+        "2024-Q3"
+      ],
+      "first_period": "2023-Q4",
+      "last_period": "2024-Q3",
+      "next_period": "2024-Q4",
+      "match_window": {
+        "first": "2023-Q4",
+        "last": "2024-Q4",
+        "rule": "FR-EVAL-02 (evaluation code is authoritative)"
+      },
+      "expected_reason_code": "STALE_SERIES",
+      "action": "copy_previous",
+      "original_values": [
+        {
+          "period": "2023-Q4",
+          "value": 148.7
+        },
+        {
+          "period": "2024-Q1",
+          "value": 147.6
+        },
+        {
+          "period": "2024-Q2",
+          "value": 146.7
+        },
+        {
+          "period": "2024-Q3",
+          "value": 146.1
+        }
+      ],
+      "new_values": [
+        {
+          "period": "2023-Q4",
+          "value": 150.0
+        },
+        {
+          "period": "2024-Q1",
+          "value": 150.0
+        },
+        {
+          "period": "2024-Q2",
+          "value": 150.0
+        },
+        {
+          "period": "2024-Q3",
+          "value": 150.0
+        }
+      ],
+      "parameters": {
+        "quarters_overwritten": 4,
+        "copied_from_period": "2023-Q3",
+        "copied_value": 150.0,
+        "identical_run_length": 5
+      }
+    },
+    {
+      "error_id": "E08",
+      "error_type": "missing_row",
+      "error_type_label": "Missing row",
+      "expected_anomaly_code": "AN01",
+      "series_id": "ES.CREDIT",
+      "country": "ES",
+      "series": "CREDIT",
+      "unit": "XDC_BN",
+      "periods": [
+        "2019-Q4"
+      ],
+      "first_period": "2019-Q4",
+      "last_period": "2019-Q4",
+      "next_period": "2020-Q1",
+      "match_window": {
+        "first": "2019-Q4",
+        "last": "2019-Q4",
+        "rule": "FR-EVAL-02 (evaluation code is authoritative)"
+      },
+      "expected_reason_code": "MISSING_PERIOD",
+      "action": "delete_row",
+      "deleted_row": {
+        "series_id": "ES.CREDIT",
+        "country": "ES",
+        "series": "CREDIT",
+        "source_dataset": "WS_TC",
+        "unit": "XDC_BN",
+        "period": "2019-Q4",
+        "value": "1903.963"
+      },
+      "original_values": [
+        {
+          "period": "2019-Q4",
+          "value": 1903.963
+        }
+      ],
+      "new_values": [],
+      "parameters": {
+        "rows_deleted": 1
+      }
+    },
+    {
+      "error_id": "E09",
+      "error_type": "missing_value",
+      "error_type_label": "Missing value",
+      "expected_anomaly_code": "AN01",
+      "series_id": "GB.GAP",
+      "country": "GB",
+      "series": "GAP",
+      "unit": "PP_GDP",
+      "periods": [
+        "2024-Q4"
+      ],
+      "first_period": "2024-Q4",
+      "last_period": "2024-Q4",
+      "next_period": "2025-Q1",
+      "match_window": {
+        "first": "2024-Q4",
+        "last": "2025-Q1",
+        "rule": "FR-EVAL-02 (evaluation code is authoritative)"
+      },
+      "expected_reason_code": "MISSING_VALUE",
+      "action": "empty_value",
+      "original_values": [
+        {
+          "period": "2024-Q4",
+          "value": -18.3169
+        }
+      ],
+      "new_values": [
+        {
+          "period": "2024-Q4",
+          "value": null
+        }
+      ],
+      "parameters": {
+        "value_emptied": true
+      }
+    },
+    {
+      "error_id": "E10",
+      "error_type": "cross_series_inconsistency",
+      "error_type_label": "Cross-series inconsistency",
+      "expected_anomaly_code": "AN07",
+      "series_id": "IT.CREDIT",
+      "country": "IT",
+      "series": "CREDIT",
+      "unit": "XDC_BN",
+      "periods": [
+        "2017-Q2"
+      ],
+      "first_period": "2017-Q2",
+      "last_period": "2017-Q2",
+      "next_period": "2017-Q3",
+      "match_window": {
+        "first": "2017-Q2",
+        "last": "2017-Q3",
+        "rule": "FR-EVAL-02 (evaluation code is authoritative)"
+      },
+      "expected_reason_code": "CROSS_SERIES_INCONSISTENCY",
+      "action": "change_credit_only",
+      "other_series_id": "IT.RATIO",
+      "original_values": [
+        {
+          "period": "2017-Q2",
+          "value": 1934.165
+        }
+      ],
+      "new_values": [
+        {
+          "period": "2017-Q2",
+          "value": 1732.116
+        }
+      ],
+      "parameters": {
+        "direction": -1,
+        "pct": 10.446314,
+        "multiplier": 0.8955368642176095,
+        "other_series_value_unchanged": 112.2
+      }
+    },
+    {
+      "error_id": "E11",
+      "error_type": "duplicate_row",
+      "error_type_label": "Duplicate row",
+      "expected_anomaly_code": "AN02",
+      "series_id": "GB.RATIO",
+      "country": "GB",
+      "series": "RATIO",
+      "unit": "PCT_GDP",
+      "periods": [
+        "2023-Q2"
+      ],
+      "first_period": "2023-Q2",
+      "last_period": "2023-Q2",
+      "next_period": "2023-Q3",
+      "match_window": {
+        "first": "2023-Q2",
+        "last": "2023-Q3",
+        "rule": "FR-EVAL-02 (evaluation code is authoritative)"
+      },
+      "expected_reason_code": "DUPLICATE",
+      "action": "duplicate_row",
+      "duplicated_row": {
+        "series_id": "GB.RATIO",
+        "country": "GB",
+        "series": "RATIO",
+        "source_dataset": "WS_TC",
+        "unit": "PCT_GDP",
+        "period": "2023-Q2",
+        "value": "141.2"
+      },
+      "original_values": [
+        {
+          "period": "2023-Q2",
+          "value": 141.2
+        }
+      ],
+      "new_values": [
+        {
+          "period": "2023-Q2",
+          "value": 141.2
+        }
+      ],
+      "parameters": {
+        "copies_added": 1
+      }
+    }
+  ]
+}

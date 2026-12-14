@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AEGIS evidence report – {{ run_id }} – version {{ evidence_version }}</title>
+<style>
+  body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #1d2733; background: #ffffff; margin: 0; }
+  header { background: #1F4E79; color: #ffffff; padding: 20px 32px; }
+  header h1 { margin: 0 0 4px 0; font-size: 22px; }
+  header p { margin: 2px 0; font-size: 14px; opacity: 0.95; }
+  main { padding: 16px 32px 40px 32px; max-width: 1200px; }
+  h2 { color: #1F4E79; border-bottom: 2px solid #F4F6F9; padding-bottom: 4px; margin-top: 32px; font-size: 18px; }
+  h3 { font-size: 15px; margin: 18px 0 6px 0; }
+  p.lead { font-size: 14px; color: #44505c; margin-top: 4px; }
+  .note { background: #F4F6F9; border-left: 4px solid #1F4E79; padding: 10px 14px; font-size: 14px; margin: 14px 0; }
+  .warn { background: #fff4e5; border-left: 4px solid #EF6C00; }
+  .bad { background: #fdecea; border-left: 4px solid #C62828; }
+  .good { background: #edf7ed; border-left: 4px solid #2E7D32; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0 12px 0; }
+  th { background: #F4F6F9; text-align: left; padding: 6px 8px; border-bottom: 1px solid #d5dbe3; }
+  td { padding: 5px 8px; border-bottom: 1px solid #eceff3; vertical-align: top; }
+  td.num { text-align: right; white-space: nowrap; }
+  code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 12px; }
+  .chip { display: inline-block; padding: 1px 8px; border-radius: 10px; color: #fff; font-size: 12px; white-space: nowrap; }
+  .High { background: #C62828; } .Medium { background: #EF6C00; } .Low { background: #757575; }
+  .PASS { color: #2E7D32; font-weight: 600; } .WARN { color: #EF6C00; font-weight: 600; } .FAIL { color: #C62828; font-weight: 600; }
+  .badge { display: inline-block; padding: 3px 12px; border-radius: 4px; font-weight: 700; font-size: 14px; }
+  .COMPLETE { background: #2E7D32; color: #fff; } .INCOMPLETE { background: #C62828; color: #fff; }
+  .kpis { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+  .kpi { background: #F4F6F9; border-radius: 6px; padding: 10px 16px; min-width: 140px; }
+  .kpi .v { font-size: 20px; font-weight: 700; color: #1F4E79; }
+  .kpi .l { font-size: 12px; color: #44505c; }
+  footer { font-size: 12px; color: #6b7682; padding: 16px 32px; border-top: 1px solid #eceff3; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AEGIS evidence report</h1>
+  <p>Run <strong>{{ run_id }}</strong> · evidence version {{ evidence_version }} · built {{ generated_at }} ({{ trigger_label }})</p>
+  <p>Dataset: {{ dataset or "unknown" }} · run status: {{ run_status }}</p>
+</header>
+<main>
+
+<div class="note">
+  <strong>How to read this report.</strong> An <em>alert</em> is a possible issue found by a check or a
+  detection method. It is never a confirmed problem: a person must review it and decide.
+  This report is generated automatically from the files of the run; the machine-readable versions are
+  the JSON and CSV files listed in section 10.
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">{{ metrics.rows.loaded | num }}</div><div class="l">Rows loaded</div></div>
+  <div class="kpi"><div class="v">{{ metrics.checks.PASS | num }} / {{ metrics.checks.total | num }}</div><div class="l">Checks passed</div></div>
+  <div class="kpi"><div class="v">{{ metrics.alerts.total | num }}</div><div class="l">Alerts (possible issues)</div></div>
+  <div class="kpi"><div class="v">{{ metrics.alerts.by_severity.High | num }} / {{ metrics.alerts.by_severity.Medium | num }} / {{ metrics.alerts.by_severity.Low | num }}</div><div class="l">High / Medium / Low</div></div>
+  <div class="kpi"><div class="v">{{ completeness.pct | num }}%</div><div class="l">Evidence completion</div></div>
+  <div class="kpi"><div class="v"><span class="badge {{ completeness.status }}">{{ completeness.status }}</span></div><div class="l">Evidence pack</div></div>
+</div>
+
+<h2>1. Run identity</h2>
+<p class="lead">Who ran what, when, and how long the evidence is kept.</p>
+<table>
+  <tr><th>Run ID</th><td class="mono">{{ run_id }}</td><th>Started by</th><td>{{ run.run_by | default("–", true) }}</td></tr>
+  <tr><th>Started</th><td>{{ run.started_at | default("–", true) }}</td><th>Ended</th><td>{{ run.ended_at | default("not recorded", true) }}</td></tr>
+  <tr><th>Status</th><td>{{ run_status }}</td><th>AEGIS version</th><td>{{ run.aegis_version | default("–", true) }}</td></tr>
+  <tr><th>Retention</th><td>{{ run.retention_years | default("–", true) }} years (until {{ run.retention_until | default("–", true) }}), from the profile</td><th>Replay of</th><td>{{ run.replay_of | default("–", true) }}</td></tr>
+</table>
+
+<h2>2. Input</h2>
+<p class="lead">The saved data file used by this run and its fingerprint (SHA-256 hash: any change to the file changes it).</p>
+{% if input %}
+<table>
+  <tr><th>File</th><td>{{ input.file_name | default("–", true) }}</td><th>Rows</th><td>{{ input.row_count | num }}</td></tr>
+  <tr><th>SHA-256</th><td class="mono" colspan="3">{{ input.sha256 | default("–", true) }}</td></tr>
+  <tr><th>Recorded SHA-256</th><td class="mono" colspan="3">{{ input.recorded_sha256 | default("–", true) }}</td></tr>
+  <tr><th>Download date</th><td>{{ input.download_date | default("–", true) }}</td><th>Schema version</th><td>{{ input.schema_version | default("–", true) }}</td></tr>
+  <tr><th>Source</th><td colspan="3">{% for u in input.source_urls %}<span class="mono">{{ u }}</span>{% if not loop.last %}<br>{% endif %}{% else %}–{% endfor %}</td></tr>
+  <tr><th>Saved copy</th><td colspan="3">{{ input_files | join(", ") if input_files else "none" }}</td></tr>
+</table>
+{% else %}
+<div class="note bad">The load stage output (stage1_load.json) is missing: the input could not be documented.</div>
+{% endif %}
+
+<h2>3. Configuration</h2>
+<p class="lead">Settings files used (copies are kept in config_snapshot/). No threshold is written in the code.</p>
+<table>
+  <tr><th>Profile</th><td>{{ config.profile }}</td><th>Control catalogue</th><td>{{ config.catalogue }}</td></tr>
+  <tr><th>Evidence checklist</th><td>{{ config.checklist }}</td><th>Matching rule</th><td>{{ config.matching_rule }}</td></tr>
+  <tr><th>Countries</th><td>{{ config.countries | join(", ") if config.countries else "–" }}</td><th>Series</th><td>{{ config.series | join(", ") if config.series else "–" }}</td></tr>
+</table>
+{% if config.thresholds %}
+<h3>Thresholds in use</h3>
+<table>
+  <tr><th>Setting</th><th>Value</th></tr>
+  {% for t in config.thresholds %}<tr><td>{{ t[0] }}</td><td>{{ t[1] }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+
+<h2>4. Methods</h2>
+<p class="lead">Each detection method with its version and parameters. A seed is only needed for methods that use randomness.</p>
+{% if methods %}
+<table>
+  <tr><th>Method</th><th>Name</th><th>Version</th><th>History window</th><th>Seed</th><th>Parameters</th></tr>
+  {% for m in methods %}
+  <tr><td>{{ m.method }}</td><td>{{ m.name }}</td><td>{{ m.version }}</td><td>{{ m.history_window }}</td><td>{{ m.seed }}</td><td class="mono">{{ m.parameters }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="note warn">No method evidence (model_evidence.json) in this run.</div>
+{% endif %}
+{% if skipped %}
+<p>Methods skipped on some series (not enough history or a solver problem): {{ skipped | length }} case(s). Details in stage3_detect.json.</p>
+{% endif %}
+
+<h2>5. Execution</h2>
+<p class="lead">What each stage did and the result of every control.</p>
+<table>
+  <tr><th>Stage</th><th>Started</th><th>Ended</th><th>Result</th><th>Details</th></tr>
+  {% for s in stages %}
+  <tr><td>{{ s.stage }}</td><td>{{ s.start }}</td><td>{{ s.end }}</td><td>{{ s.result }}</td><td>{{ s.detail }}</td></tr>
+  {% else %}
+  <tr><td colspan="5">No step log (execution_log.jsonl) found.</td></tr>
+  {% endfor %}
+</table>
+<p>Rows in {{ metrics.rows.rows_in | num }} = rows set aside {{ metrics.rows.rows_excluded | num }} + rows passed {{ metrics.rows.rows_passed | num }}.
+   Warnings logged: {{ metrics.log.warnings | num }} · failures logged: {{ metrics.log.failures | num }}.</p>
+{% if checks %}
+<h3>Control results</h3>
+<table>
+  <tr><th>Control</th><th>Name</th><th>Result</th><th>Detail</th></tr>
+  {% for c in checks %}
+  <tr><td>{{ c.control_id }}</td><td>{{ c.name }}</td><td class="{{ c.result }}">{{ c.result }}</td><td>{{ c.detail }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<h2>6. Alerts</h2>
+<p class="lead">{{ metrics.alerts.total | num }} possible issue(s) in {{ metrics.alerts.groups | num }} group(s) (alerts on the same series and quarter are grouped and ranked together). Each needs a human review.</p>
+{% if alerts %}
+<table>
+  <tr><th>Rank</th><th>Severity</th><th>Series</th><th>Quarter</th><th>Method</th><th>Reason</th><th>Score / limit</th><th>Review status</th><th>Summary</th></tr>
+  {% for a in alerts %}
+  <tr>
+    <td class="num">{{ a.rank | num }}</td>
+    <td><span class="chip {{ a.severity }}">{{ a.severity }}</span></td>
+    <td>{{ a.series_id }}</td><td>{{ a.period }}</td><td>{{ a.method }}</td>
+    <td>{{ a.reason_code }}</td>
+    <td class="num">{{ a.score | num }} / {{ a.threshold | num }}</td>
+    <td>{{ a.review_status }}</td>
+    <td>{{ a.summary }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No alert in this run.</p>
+{% endif %}
+{% if an08 %}
+<div class="note bad"><strong>Evidence gap alert {{ an08.alert_id }}</strong> (High): {{ an08.summary }}</div>
+{% endif %}
+
+<h2>7. Review decisions</h2>
+<p class="lead">Decisions recorded by reviewers (latest version per alert). Earlier versions are kept in reviews.jsonl.</p>
+{% if reviews %}
+<table>
+  <tr><th>Alert</th><th>Status</th><th>Reviewer</th><th>Decided at</th><th>Version</th><th>Reason</th></tr>
+  {% for r in reviews %}
+  <tr><td class="mono">{{ r.alert_id }}</td><td>{{ r.status }}</td><td>{{ r.reviewer_id }}</td><td>{{ r.decided_at }}</td><td class="num">{{ r.version }}</td><td>{{ r.reason }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No review decision recorded yet: every alert is still New.</p>
+{% endif %}
+<p>Alerts by review status:
+{% for k, v in metrics.alerts.by_review_status.items() %}{{ k }} {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}.</p>
+
+<h2>8. Evidence completeness</h2>
+<p class="lead">Every field of every record is one checklist item (checklist {{ completeness.checklist_version }}). Completion = complete items ÷ applicable items. Items that do not apply are excluded with a reason.</p>
+<div class="note {{ 'good' if completeness.status == 'COMPLETE' else 'bad' }}">
+  <span class="badge {{ completeness.status }}">{{ completeness.status }}</span>
+  {{ completeness.numerator | num }} of {{ completeness.denominator | num }} items complete = <strong>{{ completeness.pct | num }}%</strong>
+  (threshold {{ completeness.threshold_pct | num(0) }}%). {{ completeness.status_reason }}
+</div>
+<table>
+  <tr><th>Component (brief App. B)</th><th>Complete</th><th>Applicable</th><th>%</th><th>Excluded</th><th>Missing</th></tr>
+  {% for sid, s in completeness.sections.items() %}
+  <tr><td>{{ s.appendix_b }}</td><td class="num">{{ s.numerator | num }}</td><td class="num">{{ s.denominator | num }}</td><td class="num">{{ s.pct | num }}</td><td class="num">{{ s.excluded | num }}</td><td class="num">{{ s.missing | num }}</td></tr>
+  {% endfor %}
+</table>
+<h3>Evidence controls</h3>
+<table>
+  <tr><th>Control</th><th>Result</th><th>Detail</th></tr>
+  {% for cid, c in completeness.controls.items() %}
+  <tr><td>{{ cid }}</td><td class="{{ c.result }}">{{ c.result | replace("NOT_RUN", "not run") }}</td><td>{{ c.detail }}</td></tr>
+  {% endfor %}
+</table>
+<h3>Blockers (EV-02)</h3>
+<table>
+  <tr><th>Blocker</th><th>Present</th><th>Detail</th></tr>
+  {% for b in completeness.blocker_checks %}
+  <tr><td>{{ b.label }}</td><td class="{{ 'PASS' if b.ok else 'FAIL' }}">{{ 'Yes' if b.ok else 'No' }}</td><td>{{ b.detail }}</td></tr>
+  {% endfor %}
+</table>
+<h3>Missing items ({{ completeness.missing_count | num }})</h3>
+{% if missing_shown %}
+<table>
+  <tr><th>Item</th><th>Required</th><th>Why</th></tr>
+  {% for m in missing_shown %}<tr><td class="mono">{{ m.item_id }}</td><td>{{ 'Yes' if m.required else 'No' }}</td><td>{{ m.detail }}</td></tr>{% endfor %}
+</table>
+{% if completeness.missing_count > missing_shown | length %}<p>… and {{ completeness.missing_count - missing_shown | length }} more (see completeness.json).</p>{% endif %}
+{% else %}
+<p>None.</p>
+{% endif %}
+<h3>Exclusions ({{ completeness.excluded_count | num }})</h3>
+{% if exclusion_summary %}
+<table>
+  <tr><th>Reason</th><th>Items</th></tr>
+  {% for r in exclusion_summary %}<tr><td>{{ r[0] }}</td><td class="num">{{ r[1] | num }}</td></tr>{% endfor %}
+</table>
+{% else %}
+<p>None.</p>
+{% endif %}
+
+<h2>9. Reproducibility</h2>
+<p class="lead">Software used and how to replay this run with the same input and settings.</p>
+<table>
+  <tr><th>Python</th><td>{{ environment.python_version_short }}</td><th>Platform</th><td>{{ environment.platform }}</td></tr>
+  <tr><th>Git commit</th><td class="mono">{{ environment.git_commit }}</td><th>Installed packages</th><td>{{ environment.packages | length }} (full list in environment.json)</td></tr>
+  <tr><th>Random seed</th><td>{{ environment.seeds.profile_random_seed | default("–", true) }}</td><th>Replay tolerance</th><td>{{ replay_tolerance }}</td></tr>
+</table>
+<p>Commands (from the project folder, see reproduce.md):</p>
+<pre class="mono">{% for c in reproduce_commands %}{{ c }}
+{% endfor %}</pre>
+{% if replays %}
+<h3>Replays</h3>
+<table>
+  <tr><th>File</th><th>Identical alert IDs</th><th>Max score difference</th></tr>
+  {% for r in replays %}<tr><td>{{ r.file }}</td><td>{{ r.identical }}</td><td>{{ r.max_diff }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+
+<h2>10. File index</h2>
+<p class="lead">Files of the run covered by this evidence version, with their SHA-256 hash. The full index, including the files of this evidence folder, is manifest.json; "python -m aegis verify {{ run_id }}" re-checks every hash.</p>
+<table>
+  <tr><th>File</th><th>Component</th><th>Format</th><th>Size (bytes)</th><th>SHA-256 (first 16)</th><th>Status</th></tr>
+  {% for f in files %}
+  <tr><td class="mono">{{ f.path }}</td><td>{{ f.component }}</td><td>{{ f.format }}</td><td class="num">{{ f.size_bytes | num }}</td><td class="mono">{{ (f.sha256 or "–")[:16] }}</td><td>{{ f.status }}</td></tr>
+  {% endfor %}
+</table>
+<p>Generated in this evidence folder: {{ generated_files | join(", ") }}.</p>
+
+</main>
+<footer>
+  Generated by AEGIS {{ run.aegis_version | default("", true) }} from public BIS data only. Evidence versions are never overwritten: a new review or correction creates a new version.
+</footer>
+</body>
+</html>

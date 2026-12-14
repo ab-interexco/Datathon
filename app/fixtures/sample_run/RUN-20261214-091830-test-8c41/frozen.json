@@ -1,0 +1,8 @@
+{
+  "alert_count": 12,
+  "file": "stage4_alerts.json",
+  "frozen_at": "2026-12-14T09:40:02+01:00",
+  "frozen_by": "sample.user",
+  "run_id": "RUN-20261214-091830-test-8c41",
+  "sha256": "29b306016d58617f7177f8e02fd2780b76b58eb1cedc5c6391213152f528c638"
+}

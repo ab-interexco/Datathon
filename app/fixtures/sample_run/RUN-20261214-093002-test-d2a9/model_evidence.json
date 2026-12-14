@@ -1,0 +1,52 @@
+[
+  {
+    "history_window": "not applicable",
+    "method": "M1",
+    "name": "Rule checks (stale series DT-02, cross-series DT-03)",
+    "parameters": {
+      "max_implied_gdp_change_pct": 6.0,
+      "min_identical": 3
+    },
+    "seed": null,
+    "version": "DT-02 v1.0 / DT-03 v1.0"
+  },
+  {
+    "history_window": "previous 20 quarters",
+    "method": "M2",
+    "name": "Robust z-score",
+    "parameters": {
+      "high_if_score_at_least": 7.0,
+      "min_history": 12,
+      "threshold": 3.5,
+      "window": 20
+    },
+    "seed": null,
+    "version": "M2_ROBUST_Z v1.0"
+  },
+  {
+    "history_window": "whole series",
+    "method": "M3",
+    "name": "Change-point (PELT)",
+    "parameters": {
+      "min_duration_quarters": 4,
+      "min_relative_shift": 0.1,
+      "min_size": 3,
+      "model": "l2",
+      "penalty": 8.0
+    },
+    "seed": null,
+    "version": "M3_PELT v1.0"
+  },
+  {
+    "history_window": "previous 20 quarters",
+    "method": "M4",
+    "name": "Peer divergence",
+    "parameters": {
+      "min_history": 12,
+      "threshold": 3.5,
+      "window": 20
+    },
+    "seed": null,
+    "version": "M4_PEERS v1.0"
+  }
+]

@@ -305,6 +305,21 @@ def _find_in_dir(folder: Path, pattern: str, kind: str, required: bool) -> Optio
     return hits[0]
 
 
+def default_profile_path(app: AppSettings) -> Path:
+    """The ACTIVE profile (decision D-030, FR-GOV-03): ``aegis.governance.change.active_profile_path()``
+    (last line of governance/active_profile.jsonl). Falls back to the app settings default profile if
+    the governance module or its files are not available or the path does not exist."""
+    try:
+        from aegis.governance.change import active_profile_path
+
+        p = Path(active_profile_path())
+        if p.is_file():
+            return p
+    except Exception:  # noqa: BLE001 - governance problems must never block a run
+        pass
+    return app.profile_path
+
+
 def _config_files(request: RunRequest, app: AppSettings) -> dict[str, Optional[Path]]:
     """Which config files this run uses: explicit request paths, else the snapshot folder
     (replay), else the defaults from app settings."""
@@ -312,7 +327,8 @@ def _config_files(request: RunRequest, app: AppSettings) -> dict[str, Optional[P
     if snap is not None and not snap.is_dir():
         raise ConfigError(f"The configuration folder to replay from does not exist: {snap}")
     defaults = {
-        "profile": app.profile_path,
+        # only used when no explicit path and no snapshot folder (replays keep their snapshot)
+        "profile": default_profile_path(app) if (snap is None and not request.profile_path) else None,
         "catalogue": app.catalogue_path,
         "checklist": app.checklist_path,
         "matching_rule": app.matching_rule_path,
@@ -429,6 +445,7 @@ def read_run_identity(run_dir: Path) -> Optional[dict]:
 
 
 __all__ = [
+    "default_profile_path",
     "RunContext",
     "RunWriter",
     "create_run_context",

@@ -1,0 +1,665 @@
+{
+  "alerts": [
+    {
+      "alert_id": "AN03-FR-CREDIT-2022Q3-M2",
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "FR",
+      "expected_range": [
+        2615.6954,
+        2741.2779
+      ],
+      "group_id": "G-FR-CREDIT-2022Q3",
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 2918.724,
+      "period": "2022-Q3",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 9.3773,
+        "change_kind": "log_pct",
+        "median": 0.7603,
+        "moved_back_next_quarter": true,
+        "previous_value": 2657.468,
+        "spread": 0.6699,
+        "unit_label": "%",
+        "window_used": 20
+      },
+      "score": 12.862698,
+      "series": "CREDIT",
+      "series_id": "FR.CREDIT",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2021-Q3",
+          "series_id": "FR.CREDIT",
+          "value": 2573.439
+        },
+        {
+          "period": "2021-Q4",
+          "series_id": "FR.CREDIT",
+          "value": 2595.813
+        },
+        {
+          "period": "2022-Q1",
+          "series_id": "FR.CREDIT",
+          "value": 2607.447
+        },
+        {
+          "period": "2022-Q2",
+          "series_id": "FR.CREDIT",
+          "value": 2657.468
+        },
+        {
+          "period": "2022-Q3",
+          "series_id": "FR.CREDIT",
+          "value": 2918.724
+        },
+        {
+          "period": "2022-Q4",
+          "series_id": "FR.CREDIT",
+          "value": 2693.847
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +9.38% vs typical +0.76%",
+        "Score 12.9 above the alert limit 3.5"
+      ]
+    },
+    {
+      "alert_id": "AN07-FR-CREDIT-2022Q3-M1",
+      "anomaly_code": "AN07",
+      "comparison_group": [
+        "FR.RATIO"
+      ],
+      "control_id": "DT-03",
+      "country": "FR",
+      "expected_range": null,
+      "group_id": "G-FR-CREDIT-2022Q3",
+      "method": "M1",
+      "method_version": "DT-03 v1.0",
+      "observed_value": 2918.724,
+      "period": "2022-Q3",
+      "reason_code": "CROSS_SERIES_INCONSISTENCY",
+      "reference_values": {
+        "credit_curr": 2918.724,
+        "credit_prev": 2657.468,
+        "implied_gdp_change_pct": 9.6105,
+        "implied_gdp_curr": 1953.631,
+        "implied_gdp_prev": 1782.339,
+        "other_series_id": "FR.RATIO",
+        "ratio_curr": 149.4,
+        "ratio_prev": 149.1
+      },
+      "score": 9.610468,
+      "series": "CREDIT",
+      "series_id": "FR.CREDIT",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2022-Q2",
+          "series_id": "FR.CREDIT",
+          "value": 2657.468
+        },
+        {
+          "period": "2022-Q3",
+          "series_id": "FR.CREDIT",
+          "value": 2918.724
+        },
+        {
+          "period": "2022-Q2",
+          "series_id": "FR.RATIO",
+          "value": 149.1
+        },
+        {
+          "period": "2022-Q3",
+          "series_id": "FR.RATIO",
+          "value": 149.4
+        },
+        {
+          "period": "2022-Q2",
+          "series_id": "FR.IMPLIED_GDP",
+          "value": 1782.339
+        },
+        {
+          "period": "2022-Q3",
+          "series_id": "FR.IMPLIED_GDP",
+          "value": 1953.631
+        }
+      ],
+      "threshold": 6.0,
+      "triggering_factors": [
+        "Implied GDP changed +9.6% in one quarter (limit 6.0%)",
+        "Credit 2,657 -> 2,919; ratio 149.1 -> 149.4"
+      ]
+    },
+    {
+      "alert_id": "AN03-DE-CREDIT-2024Q2-M2",
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "DE",
+      "expected_range": [
+        3632.4946,
+        3784.3863
+      ],
+      "group_id": "G-DE-CREDIT-2024Q2",
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 3882.168,
+      "period": "2024-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 5.3519,
+        "change_kind": "log_pct",
+        "median": 0.7527,
+        "moved_back_next_quarter": true,
+        "previous_value": 3679.86,
+        "spread": 0.5852,
+        "unit_label": "%",
+        "window_used": 20
+      },
+      "score": 7.859185,
+      "series": "CREDIT",
+      "series_id": "DE.CREDIT",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2023-Q2",
+          "series_id": "DE.CREDIT",
+          "value": 3588.484
+        },
+        {
+          "period": "2023-Q3",
+          "series_id": "DE.CREDIT",
+          "value": 3643.936
+        },
+        {
+          "period": "2023-Q4",
+          "series_id": "DE.CREDIT",
+          "value": 3674.157
+        },
+        {
+          "period": "2024-Q1",
+          "series_id": "DE.CREDIT",
+          "value": 3679.86
+        },
+        {
+          "period": "2024-Q2",
+          "series_id": "DE.CREDIT",
+          "value": 3882.168
+        },
+        {
+          "period": "2024-Q3",
+          "series_id": "DE.CREDIT",
+          "value": 3743.119
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +5.35% vs typical +0.75%",
+        "Score 7.9 above the alert limit 3.5"
+      ]
+    },
+    {
+      "alert_id": "AN06-DE-CREDIT-2024Q2-M4",
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "ES",
+        "FR",
+        "GB",
+        "IT",
+        "US"
+      ],
+      "control_id": "DT-04",
+      "country": "DE",
+      "expected_range": null,
+      "group_id": "G-DE-CREDIT-2024Q2",
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 3882.168,
+      "period": "2024-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 5.3519,
+        "deviation": 5.04,
+        "peer_median": 0.3119,
+        "peer_values": {
+          "ES": 0.2986,
+          "FR": 1.167,
+          "GB": 0.3119,
+          "IT": 0.2028,
+          "US": 0.3643
+        },
+        "spread": 0.9882,
+        "window_used": 20
+      },
+      "score": 5.1,
+      "series": "CREDIT",
+      "series_id": "DE.CREDIT",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2023-Q2",
+          "series_id": "DE.CREDIT",
+          "value": 3588.484
+        },
+        {
+          "period": "2023-Q3",
+          "series_id": "DE.CREDIT",
+          "value": 3643.936
+        },
+        {
+          "period": "2023-Q4",
+          "series_id": "DE.CREDIT",
+          "value": 3674.157
+        },
+        {
+          "period": "2024-Q1",
+          "series_id": "DE.CREDIT",
+          "value": 3679.86
+        },
+        {
+          "period": "2024-Q2",
+          "series_id": "DE.CREDIT",
+          "value": 3882.168
+        },
+        {
+          "period": "2024-Q3",
+          "series_id": "DE.CREDIT",
+          "value": 3743.119
+        },
+        {
+          "period": "2024-Q2",
+          "series_id": "ES.CREDIT",
+          "value": 2695.574
+        },
+        {
+          "period": "2024-Q2",
+          "series_id": "FR.CREDIT",
+          "value": 2853.578
+        },
+        {
+          "period": "2024-Q2",
+          "series_id": "GB.CREDIT",
+          "value": 4130.339
+        },
+        {
+          "period": "2024-Q2",
+          "series_id": "IT.CREDIT",
+          "value": 2025.977
+        },
+        {
+          "period": "2024-Q2",
+          "series_id": "US.CREDIT",
+          "value": 40378.356
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Germany changed +5.35%; peer median +0.31%",
+        "Gap to peers is 5.1 times its usual spread (limit 3.5)"
+      ]
+    },
+    {
+      "alert_id": "AN04-IT-RATIO-2018Q1-M3",
+      "anomaly_code": "AN04",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "IT",
+      "expected_range": null,
+      "group_id": "G-IT-RATIO-2018Q1",
+      "method": "M3",
+      "method_version": "M3_PELT v1.0",
+      "observed_value": 125.3,
+      "period": "2018-Q1",
+      "reason_code": "PERSISTENT_SHIFT",
+      "reference_values": {
+        "after_mean": 124.025,
+        "after_periods": [
+          "2018-Q1",
+          "2018-Q2",
+          "2018-Q3",
+          "2018-Q4"
+        ],
+        "before_mean": 108.75,
+        "before_periods": [
+          "2017-Q1",
+          "2017-Q2",
+          "2017-Q3",
+          "2017-Q4"
+        ],
+        "change_period": "2018-Q1",
+        "direction": 1,
+        "duration_quarters": 8,
+        "expected_after_mean": 109.35,
+        "relative_shift": 0.1405,
+        "shift": 15.275,
+        "shift_measure": "relative",
+        "standardised_shift": null,
+        "typical_change": 0.15
+      },
+      "score": 4.916092,
+      "series": "RATIO",
+      "series_id": "IT.RATIO",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2017-Q1",
+          "series_id": "IT.RATIO",
+          "value": 109.6
+        },
+        {
+          "period": "2017-Q2",
+          "series_id": "IT.RATIO",
+          "value": 109.1
+        },
+        {
+          "period": "2017-Q3",
+          "series_id": "IT.RATIO",
+          "value": 108.2
+        },
+        {
+          "period": "2017-Q4",
+          "series_id": "IT.RATIO",
+          "value": 108.1
+        },
+        {
+          "period": "2018-Q1",
+          "series_id": "IT.RATIO",
+          "value": 125.3
+        },
+        {
+          "period": "2018-Q2",
+          "series_id": "IT.RATIO",
+          "value": 123.4
+        },
+        {
+          "period": "2018-Q3",
+          "series_id": "IT.RATIO",
+          "value": 124.0
+        },
+        {
+          "period": "2018-Q4",
+          "series_id": "IT.RATIO",
+          "value": 123.4
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Average level 108.8 before vs 124.0 after (+14%)",
+        "New level held for 8 quarters (minimum 4)"
+      ]
+    },
+    {
+      "alert_id": "AN03-ES-GAP-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "ES",
+      "expected_range": [
+        -2.0173,
+        0.3971
+      ],
+      "group_id": "G-ES-GAP-2020Q2",
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": -2.6839,
+      "period": "2020-Q2",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -1.9195,
+        "change_kind": "diff",
+        "median": -0.0457,
+        "moved_back_next_quarter": true,
+        "previous_value": -0.7644,
+        "spread": 0.3449,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 5.432456,
+      "series": "GAP",
+      "series_id": "ES.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "ES.GAP",
+          "value": -1.4118
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "ES.GAP",
+          "value": -1.5485
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "ES.GAP",
+          "value": -0.9425
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.GAP",
+          "value": -0.7644
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.GAP",
+          "value": -2.6839
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "ES.GAP",
+          "value": 7.3418
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -1.92pp vs typical -0.05pp",
+        "Score 5.4 above the alert limit 3.5"
+      ]
+    },
+    {
+      "alert_id": "AN05-GB-RATIO-2015Q2-M1",
+      "anomaly_code": "AN05",
+      "comparison_group": null,
+      "control_id": "DT-02",
+      "country": "GB",
+      "expected_range": null,
+      "group_id": "G-GB-RATIO-2015Q2",
+      "method": "M1",
+      "method_version": "DT-02 v1.0",
+      "observed_value": 173.4,
+      "period": "2015-Q2",
+      "reason_code": "STALE_SERIES",
+      "reference_values": {
+        "min_identical": 3,
+        "repeated_periods": [
+          "2015-Q2",
+          "2015-Q3",
+          "2015-Q4",
+          "2016-Q1"
+        ],
+        "repeated_value": 173.4,
+        "run_length": 4
+      },
+      "score": 4.0,
+      "series": "RATIO",
+      "series_id": "GB.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2014-Q2",
+          "series_id": "GB.RATIO",
+          "value": 170.0
+        },
+        {
+          "period": "2014-Q3",
+          "series_id": "GB.RATIO",
+          "value": 170.8
+        },
+        {
+          "period": "2014-Q4",
+          "series_id": "GB.RATIO",
+          "value": 172.4
+        },
+        {
+          "period": "2015-Q1",
+          "series_id": "GB.RATIO",
+          "value": 173.1
+        },
+        {
+          "period": "2015-Q2",
+          "series_id": "GB.RATIO",
+          "value": 173.4
+        },
+        {
+          "period": "2015-Q3",
+          "series_id": "GB.RATIO",
+          "value": 173.4
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "GB.RATIO",
+          "value": 173.4
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "GB.RATIO",
+          "value": 173.4
+        },
+        {
+          "period": "2016-Q2",
+          "series_id": "GB.RATIO",
+          "value": 174.7
+        }
+      ],
+      "threshold": 3.0,
+      "triggering_factors": [
+        "Same value 173.4 repeated in 4 quarters in a row (limit 3)"
+      ]
+    },
+    {
+      "alert_id": "AN06-US-CREDIT-2020Q2-M4",
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE",
+        "ES",
+        "FR",
+        "GB",
+        "IT"
+      ],
+      "control_id": "DT-04",
+      "country": "US",
+      "expected_range": null,
+      "group_id": "G-US-CREDIT-2020Q2",
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 35150.665,
+      "period": "2020-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 5.6643,
+        "deviation": 3.3666,
+        "peer_median": 2.2977,
+        "peer_values": {
+          "DE": 1.6026,
+          "ES": 2.2977,
+          "FR": 2.4351,
+          "GB": 1.7685,
+          "IT": 2.8856
+        },
+        "spread": 0.7319,
+        "window_used": 20
+      },
+      "score": 4.6,
+      "series": "CREDIT",
+      "series_id": "US.CREDIT",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "US.CREDIT",
+          "value": 32502.492
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "US.CREDIT",
+          "value": 32881.148
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "US.CREDIT",
+          "value": 32896.145
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.CREDIT",
+          "value": 33214.969
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.CREDIT",
+          "value": 35150.665
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.CREDIT",
+          "value": 35421.344
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.CREDIT",
+          "value": 3397.649
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.CREDIT",
+          "value": 2373.162
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.CREDIT",
+          "value": 2479.04
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "GB.CREDIT",
+          "value": 3813.714
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.CREDIT",
+          "value": 1810.14
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "United States changed +5.66%; peer median +2.30%",
+        "Gap to peers is 4.6 times its usual spread (limit 3.5)"
+      ]
+    }
+  ],
+  "alerts_by_method": {
+    "M0": 4,
+    "M1": 2,
+    "M2": 3,
+    "M3": 1,
+    "M4": 2
+  },
+  "methods_run": [
+    "M1",
+    "M2",
+    "M3",
+    "M4"
+  ],
+  "skipped": [
+    {
+      "method": "M5",
+      "reason": "Isolation forest is switched off in the profile.",
+      "series_id": "*"
+    }
+  ]
+}

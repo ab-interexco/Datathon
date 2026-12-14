@@ -1,0 +1,18 @@
+# AEGIS reviewer-time test settings (FR-UI-08, FR-EVAL-05; brief section 7.3).
+# Owner: evidence-engineer. Read by aegis/evaluation/reviewer_time.py. A change creates v1.1.
+# Seed for the automatic alert selection: profile random_seed (not repeated here).
+
+reviewer_time_test:
+  version: "1.0"
+  effective_date: "2026-12-14"
+  min_alerts: 10
+  max_alerts: 20
+  default_alerts: 12
+  one_alert_per_group: true        # several methods on the same observation count once
+  formats:
+    A: "Bare list: series, quarter, score only"
+    B: "Ranked alerts with explanation (summary, factors, supporting values)"
+  orders: [AB, BA]
+  labels: [real, rehearsal]        # every session says whether it used real reviewers or a rehearsal
+  storage_dir: reviewer_time       # project-root folder; sessions/<id>.json + decisions/<id>.jsonl
+  max_seconds_per_decision: 3600   # sanity limit for a recorded duration

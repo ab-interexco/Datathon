@@ -270,6 +270,8 @@ class RunRequest(_Model):
     catalogue_path: Optional[str] = None
     run_by: str = "cli"
     input_path: Optional[str] = None  # override of the dataset file (replay uses the saved input copy)
+    meta_path: Optional[str] = None  # dataset meta (LD-03/LD-05); default: <stem>.meta.json next to
+    #                                  input_path, else the meta of the dataset in app settings
     config_dir: Optional[str] = None  # replay: folder holding a config_snapshot
     replay_of: Optional[str] = None  # replay: run_id of the original run
 

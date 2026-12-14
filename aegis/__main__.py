@@ -8,7 +8,7 @@ Commands delegate to the same functions the web interface uses (NFR-02):
     evaluate       -> aegis.evaluation.evaluate.evaluate(run_id)
     change         -> aegis.governance.change.change(param, value, requested_by, reason, profile_path)
     reviewer-time  -> aegis.evaluation.reviewer_time.summarize(session)
-    list           -> implemented here (reads runs/<run_id>/run.json)
+    list           -> aegis.pipeline.runs.list_runs()
 
 A command whose module is not built yet prints a friendly message and exits with code 2.
 Errors are shown as plain messages, never as a traceback (use --debug to see one).
@@ -159,58 +159,15 @@ def _cmd_reviewer_time(args: argparse.Namespace) -> int:
     return _exit_code_for(result)
 
 
-def _latest_completeness(run_dir: Path) -> tuple[Optional[int], Optional[float], Optional[str]]:
-    """(evidence version, completion %, status) of the newest evidence_v<k>/completeness.json."""
-    from aegis.io_utils import read_json
-
-    best: tuple[int, Path] | None = None
-    for d in run_dir.glob("evidence_v*"):
-        try:
-            k = int(d.name.split("_v", 1)[1])
-        except (IndexError, ValueError):
-            continue
-        if (d / "completeness.json").exists() and (best is None or k > best[0]):
-            best = (k, d)
-    if best is None:
-        return None, None, None
-    try:
-        c = read_json(best[1] / "completeness.json")
-    except (OSError, ValueError):
-        return best[0], None, None
-    pct = c.get("pct", c.get("completion_pct"))
-    return best[0], pct, c.get("status")
-
-
 def list_runs(dataset: Optional[str] = None, status: Optional[str] = None) -> list[dict]:
-    """All runs in the runs folder, oldest first, with identity and latest evidence status."""
-    from aegis.context import read_run_identity, runs_root
+    """Runs of the runs folder (newest first) via aegis.pipeline.runs, optionally filtered."""
+    from aegis.pipeline.runs import list_runs as _list_runs
 
-    root = runs_root()
-    rows: list[dict] = []
-    if not root.exists():
-        return rows
-    for d in sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith("RUN-")):
-        try:
-            ident = read_run_identity(d) or {}
-        except (OSError, ValueError):
-            ident = {}
-        ev_v, pct, ev_status = _latest_completeness(d)
-        row = {
-            "run_id": d.name,
-            "started_at": ident.get("started_at", ""),
-            "dataset": ident.get("dataset", ""),
-            "status": ident.get("status", "UNKNOWN (no run.json)"),
-            "run_by": ident.get("run_by", ""),
-            "profile_version": ident.get("profile_version", ""),
-            "evidence_version": ev_v,
-            "completion_pct": pct,
-            "evidence_status": ev_status,
-        }
-        if dataset and row["dataset"] != dataset:
-            continue
-        if status and row["status"] != status:
-            continue
-        rows.append(row)
+    rows = _list_runs()
+    if dataset:
+        rows = [r for r in rows if r.get("dataset") == dataset]
+    if status:
+        rows = [r for r in rows if r.get("status") == status]
     return rows
 
 
@@ -223,9 +180,9 @@ def _cmd_list(args: argparse.Namespace) -> int:
         print("No runs yet. Start one with: python -m aegis run --dataset reference")
         return EXIT_OK
     cols = [("run_id", "Run ID"), ("started_at", "Started"), ("dataset", "Dataset"),
-            ("status", "Status"), ("evidence_version", "Evidence"), ("completion_pct", "Complete %"),
-            ("evidence_status", "Pack")]
-    table = [[("" if r[k] is None else (f"v{r[k]}" if k == "evidence_version" else str(r[k])))
+            ("status", "Status"), ("alerts_total", "Alerts"), ("evidence_version", "Evidence"),
+            ("completion_pct", "Complete %"), ("evidence_status", "Pack")]
+    table = [[("" if r.get(k) is None else (f"v{r.get(k)}" if k == "evidence_version" else str(r.get(k))))
               for k, _ in cols] for r in rows]
     widths = [max(len(h), *(len(row[i]) for row in table)) for i, (_, h) in enumerate(cols)]
     print("  ".join(h.ljust(w) for (_, h), w in zip(cols, widths)))

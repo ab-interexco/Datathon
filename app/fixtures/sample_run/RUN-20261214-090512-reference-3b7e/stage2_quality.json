@@ -1,0 +1,45 @@
+{
+  "affected_rows": [],
+  "checks": [
+    {
+      "affected": [],
+      "control_id": "DQ-01",
+      "detail": "Every expected quarter is present and filled.",
+      "name": "Completeness",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "DQ-02",
+      "detail": "One row per series and quarter.",
+      "name": "Uniqueness",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "DQ-03",
+      "detail": "All values within limits.",
+      "name": "Validity",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "DQ-04",
+      "detail": "Every series reaches 2026-Q2.",
+      "name": "Timeliness",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "DQ-05",
+      "detail": "Rows in 1188 = excluded 0 + passed 1188.",
+      "name": "Reconciliation",
+      "result": "PASS"
+    }
+  ],
+  "counts": {
+    "rows_excluded": 0,
+    "rows_in": 1188,
+    "rows_passed": 1188
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "completion_pct": 100.0,
+  "created_at": "2026-12-14T09:18:52+01:00",
+  "evidence_status": "COMPLETE",
+  "evidence_version": 2,
+  "file_count": 19,
+  "files": [
+    {
+      "component": "config",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "txt",
+      "path": "config_snapshot/README.txt",
+      "sha256": "fa454211461435b842c1b8d7a540bbcd44a8d961bde5085693a95ae53f30dd88",
+      "size_bytes": 98,
+      "status": "OK"
+    },
+    {
+      "component": "evidence",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "csv",
+      "path": "evidence_v2/alerts_dataset.csv",
+      "sha256": "521888c290903244fe67527147cc5f48f30ef745fe531e657c93effd44a936ea",
+      "size_bytes": 668,
+      "status": "OK"
+    },
+    {
+      "component": "evidence",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "json",
+      "path": "evidence_v2/environment.json",
+      "sha256": "9ec46ccd2442e2f5a4783ba32a466ae372d2cea8e1d62c498746019caaedf64f",
+      "size_bytes": 309,
+      "status": "OK"
+    },
+    {
+      "component": "evidence",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "html",
+      "path": "evidence_v2/report.html",
+      "sha256": "2d9d18b69140ddfd3362f9c3b2fcfdd2cc4d26b238bbd5a76944e7d0db0bdbd1",
+      "size_bytes": 285,
+      "status": "OK"
+    },
+    {
+      "component": "evidence",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "md",
+      "path": "evidence_v2/reproduce.md",
+      "sha256": "62e3624986300de050a0e645a10b238c199cac1aa83a5d4549d752c33f0a7f5f",
+      "size_bytes": 103,
+      "status": "OK"
+    },
+    {
+      "component": "evidence",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "json",
+      "path": "evidence_v2/summary_metrics.json",
+      "sha256": "a084280e90f719793aad5f15bfeb5ce53df58dda9a7a7f8242eaf5cd2c8b029f",
+      "size_bytes": 551,
+      "status": "OK"
+    },
+    {
+      "component": "execution",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "jsonl",
+      "path": "execution_log.jsonl",
+      "sha256": "c9dd310c4c34d28bf8f7fb7295ca2e95a326555ccec1589d01200cd94a29a952",
+      "size_bytes": 944,
+      "status": "OK"
+    },
+    {
+      "component": "input",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "csv",
+      "path": "input/test_v1.csv",
+      "sha256": "1f49c88443646fd0df1701caa005e31ae6e563b812b3679c8cca4577d4101704",
+      "size_bytes": 50,
+      "status": "OK"
+    },
+    {
+      "component": "input",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "sha256",
+      "path": "input/test_v1.csv.sha256",
+      "sha256": "13e59a0010445c761020cac60c526de8973ccc0ade52517da2aa17b53e423a9c",
+      "size_bytes": 66,
+      "status": "OK"
+    },
+    {
+      "component": "model",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "json",
+      "path": "model_evidence.json",
+      "sha256": "9faf9620450308168bf52449e6a4e8eeda0fb671f3d283a63fa29e7e253f0d6d",
+      "size_bytes": 1190,
+      "status": "OK"
+    },
+    {
+      "component": "reviews.jsonl",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "jsonl",
+      "path": "reviews.jsonl",
+      "sha256": "2a696cb630604ee7e875a5b9e569b662995c2f8383c7b4fe376067ed0bcc19bb",
+      "size_bytes": 984,
+      "status": "OK"
+    },
+    {
+      "component": "run.json",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "json",
+      "path": "run.json",
+      "sha256": "dad86504ced74cce585d6b1dcb3c5e2e6e302a44493fbcdfc2ddb2c004e4e7bb",
+      "size_bytes": 497,
+      "status": "OK"
+    },
+    {
+      "component": "stage1",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "json",
+      "path": "stage1_load.json",
+      "sha256": "df514e46200464ec1f3d467a27a053423990b0c7baf0728b4ce8200f9a2ef8b1",
+      "size_bytes": 1495,
+      "status": "OK"
+    },
+    {
+      "component": "stage2",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "csv",
+      "path": "stage2_clean.csv",
+      "sha256": "fd7335b6b9e465d0a7cc5e784c8a785c9cf1eca51731bf153a83d89472c0134a",
+      "size_bytes": 59232,
+      "status": "OK"
+    },
+    {
+      "component": "stage2",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "json",
+      "path": "stage2_quality.json",
+      "sha256": "f4093c35e4fd9d6b02da0ab60dd355d827d363507793751725e3ddfeda076056",
+      "size_bytes": 1723,
+      "status": "OK"
+    },
+    {
+      "component": "stage3",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "json",
+      "path": "stage3_detect.json",
+      "sha256": "a7440b33ce0f7b56359dbbba2009ff30b0ff1d9e074a9f385f37de6ba00919e7",
+      "size_bytes": 16948,
+      "status": "OK"
+    },
+    {
+      "component": "stage4",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "csv",
+      "path": "stage4_alerts.csv",
+      "sha256": "447ee9f0e5efa7acb88754684654b57ecd4c8ae734fa68391cc56ae4b56ce952",
+      "size_bytes": 4352,
+      "status": "OK"
+    },
+    {
+      "component": "stage4",
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "json",
+      "path": "stage4_alerts.json",
+      "sha256": "29b306016d58617f7177f8e02fd2780b76b58eb1cedc5c6391213152f528c638",
+      "size_bytes": 31722,
+      "status": "OK"
+    },
+    {
+      "created_at": "2026-12-14T09:18:52+01:00",
+      "format": "json",
+      "path": "evidence_v2/completeness.json",
+      "sha256": "95d53737cbe1477fb7e4dd47c117d121cc6d14e583205435372d78f88fb58e39",
+      "status": "present"
+    }
+  ],
+  "missing_count": 0,
+  "run_id": "RUN-20261214-091830-test-8c41"
+}

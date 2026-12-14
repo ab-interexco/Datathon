@@ -18,3 +18,5 @@ catalogue: config/control_catalogue_v1.1.yaml   # v1.1 = v1.0 with quoting fixed
 evidence_checklist: config/evidence_checklist_v1.0.yaml
 matching_rule: config/matching_rule_v1.0.yaml
 runs_dir: runs
+reviewer_time_settings: config/reviewer_time_test_v1.0.yaml
+governance_settings: config/governance_v1.0.yaml

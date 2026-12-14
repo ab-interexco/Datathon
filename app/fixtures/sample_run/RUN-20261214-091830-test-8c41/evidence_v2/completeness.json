@@ -1,0 +1,234 @@
+{
+  "an08_alert_id": null,
+  "blocker_checks": [
+    {
+      "detail": "present",
+      "id": "input_copy",
+      "label": "Saved input file and its hash (input/)",
+      "ok": true
+    },
+    {
+      "detail": "present",
+      "id": "config_snapshot",
+      "label": "Execution settings: profile and control catalogue (config_snapshot/)",
+      "ok": true
+    },
+    {
+      "detail": "present",
+      "id": "environment",
+      "label": "Software versions (environment.json)",
+      "ok": true
+    },
+    {
+      "detail": "present",
+      "id": "manifest",
+      "label": "File index (manifest.json)",
+      "ok": true
+    }
+  ],
+  "blockers": [],
+  "checklist_version": "1.0",
+  "created_at": "2026-12-14T09:18:52+01:00",
+  "denominator": 153,
+  "evidence_version": 2,
+  "excluded_count": 15,
+  "exclusions": [
+    {
+      "field": "seed",
+      "item_id": "model.M1.seed",
+      "reason": "The method has no random component, so no random seed applies.",
+      "record": "M1",
+      "section": "model"
+    },
+    {
+      "field": "seed",
+      "item_id": "model.M2.seed",
+      "reason": "The method has no random component, so no random seed applies.",
+      "record": "M2",
+      "section": "model"
+    },
+    {
+      "field": "seed",
+      "item_id": "model.M3.seed",
+      "reason": "The method has no random component, so no random seed applies.",
+      "record": "M3",
+      "section": "model"
+    },
+    {
+      "field": "seed",
+      "item_id": "model.M4.seed",
+      "reason": "The method has no random component, so no random seed applies.",
+      "record": "M4",
+      "section": "model"
+    },
+    {
+      "field": "replay_comparison",
+      "item_id": "reproducibility.run.replay_comparison",
+      "reason": "Run not yet replayed.",
+      "record": "run",
+      "section": "reproducibility"
+    },
+    {
+      "field": "status",
+      "item_id": "review.AN03-FR-CREDIT-2022Q3-M2.status",
+      "reason": "Alert still New (no decision yet).",
+      "record": "AN03-FR-CREDIT-2022Q3-M2",
+      "section": "review"
+    },
+    {
+      "field": "status",
+      "item_id": "review.AN07-FR-CREDIT-2022Q3-M1.status",
+      "reason": "Alert still New (no decision yet).",
+      "record": "AN07-FR-CREDIT-2022Q3-M1",
+      "section": "review"
+    },
+    {
+      "field": "status",
+      "item_id": "review.AN06-DE-CREDIT-2024Q2-M4.status",
+      "reason": "Alert still New (no decision yet).",
+      "record": "AN06-DE-CREDIT-2024Q2-M4",
+      "section": "review"
+    },
+    {
+      "field": "status",
+      "item_id": "review.AN04-IT-RATIO-2018Q1-M3.status",
+      "reason": "Alert still New (no decision yet).",
+      "record": "AN04-IT-RATIO-2018Q1-M3",
+      "section": "review"
+    },
+    {
+      "field": "status",
+      "item_id": "review.AN03-ES-GAP-2020Q2-M2.status",
+      "reason": "Alert still New (no decision yet).",
+      "record": "AN03-ES-GAP-2020Q2-M2",
+      "section": "review"
+    },
+    {
+      "field": "status",
+      "item_id": "review.AN02-ES-CREDIT-2016Q4-M0.status",
+      "reason": "Alert still New (no decision yet).",
+      "record": "AN02-ES-CREDIT-2016Q4-M0",
+      "section": "review"
+    },
+    {
+      "field": "status",
+      "item_id": "review.AN01-FR-RATIO-2026Q2-M0.status",
+      "reason": "Alert still New (no decision yet).",
+      "record": "AN01-FR-RATIO-2026Q2-M0",
+      "section": "review"
+    },
+    {
+      "field": "status",
+      "item_id": "review.AN03-IT-GAP-2021Q1-M0.status",
+      "reason": "Alert still New (no decision yet).",
+      "record": "AN03-IT-GAP-2021Q1-M0",
+      "section": "review"
+    },
+    {
+      "field": "status",
+      "item_id": "review.AN05-GB-RATIO-2015Q2-M1.status",
+      "reason": "Alert still New (no decision yet).",
+      "record": "AN05-GB-RATIO-2015Q2-M1",
+      "section": "review"
+    },
+    {
+      "field": "status",
+      "item_id": "review.AN01-US-GAP-2019Q3-M0.status",
+      "reason": "Alert still New (no decision yet).",
+      "record": "AN01-US-GAP-2019Q3-M0",
+      "section": "review"
+    }
+  ],
+  "missing": [],
+  "missing_count": 0,
+  "missing_required_count": 0,
+  "numerator": 153,
+  "pct": 100.0,
+  "run_id": "RUN-20261214-091830-test-8c41",
+  "sections": {
+    "alerts": {
+      "appendix_b": "Alerts",
+      "denominator": 84,
+      "excluded": 0,
+      "missing": 0,
+      "numerator": 84,
+      "pct": 100.0
+    },
+    "configuration": {
+      "appendix_b": "Configuration",
+      "denominator": 5,
+      "excluded": 0,
+      "missing": 0,
+      "numerator": 5,
+      "pct": 100.0
+    },
+    "execution": {
+      "appendix_b": "Execution",
+      "denominator": 12,
+      "excluded": 0,
+      "missing": 0,
+      "numerator": 12,
+      "pct": 100.0
+    },
+    "file_index": {
+      "appendix_b": "File index",
+      "denominator": 14,
+      "excluded": 0,
+      "missing": 0,
+      "numerator": 14,
+      "pct": 100.0
+    },
+    "input": {
+      "appendix_b": "Input",
+      "denominator": 5,
+      "excluded": 0,
+      "missing": 0,
+      "numerator": 5,
+      "pct": 100.0
+    },
+    "model": {
+      "appendix_b": "Model",
+      "denominator": 20,
+      "excluded": 0,
+      "missing": 0,
+      "numerator": 20,
+      "pct": 100.0
+    },
+    "output": {
+      "appendix_b": "Output",
+      "denominator": 3,
+      "excluded": 0,
+      "missing": 0,
+      "numerator": 3,
+      "pct": 100.0
+    },
+    "reproducibility": {
+      "appendix_b": "Reproducibility",
+      "denominator": 2,
+      "excluded": 0,
+      "missing": 0,
+      "numerator": 2,
+      "pct": 100.0
+    },
+    "review": {
+      "appendix_b": "Review",
+      "denominator": 10,
+      "excluded": 0,
+      "missing": 0,
+      "numerator": 10,
+      "pct": 100.0
+    },
+    "run_identity": {
+      "appendix_b": "Run identity",
+      "denominator": 4,
+      "excluded": 0,
+      "missing": 0,
+      "numerator": 4,
+      "pct": 100.0
+    }
+  },
+  "status": "COMPLETE",
+  "status_reason": "All required evidence is present, no blocker missing.",
+  "threshold_pct": 95,
+  "trigger": "review"
+}

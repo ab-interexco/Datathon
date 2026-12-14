@@ -1,0 +1,50 @@
+{
+  "checks": [
+    {
+      "affected": [],
+      "control_id": "LD-01",
+      "detail": "All 7 required columns are present.",
+      "name": "Schema check",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "LD-02",
+      "detail": "All periods are quarters (YYYY-Qn); all values are numbers or empty.",
+      "name": "Types and formats",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "LD-03",
+      "detail": "File fingerprint (SHA-256) matches the recorded one.",
+      "name": "Source integrity",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "LD-04",
+      "detail": "1188 rows received; 1188 expected (tolerance 2%).",
+      "name": "Row count",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "LD-05",
+      "detail": "Data downloaded 0 days before the run (limit 400 days).",
+      "name": "Data age",
+      "result": "PASS"
+    }
+  ],
+  "download_date": "2026-12-14",
+  "file_name": "test_v1.csv",
+  "load_timestamp": "2026-12-14T09:30:02+01:00",
+  "recorded_sha256": "1f49c88443646fd0df1701caa005e31ae6e563b812b3679c8cca4577d4101704",
+  "row_count": 1188,
+  "schema_version": "1.0",
+  "sha256": "1f49c88443646fd0df1701caa005e31ae6e563b812b3679c8cca4577d4101704",
+  "source_urls": [
+    "https://data.bis.org/static/bulk/WS_TC_csv_flat.zip",
+    "https://data.bis.org/static/bulk/WS_CREDIT_GAP_csv_flat.zip"
+  ]
+}

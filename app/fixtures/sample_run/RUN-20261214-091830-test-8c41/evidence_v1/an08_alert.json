@@ -1,0 +1,40 @@
+{
+  "alert_id": "AN08-RUN-EVIDENCE-V1-EV",
+  "anomaly_code": "AN08",
+  "comparison_group": null,
+  "control_id": "EV-01",
+  "country": "RUN",
+  "expected_range": null,
+  "explanation_status": "COMPLETE",
+  "group_id": "G-RUN-EVIDENCE-V1",
+  "method": "EV",
+  "method_version": "EV-01 v1.0",
+  "observed_value": null,
+  "period": "N/A",
+  "rank": null,
+  "reason_code": "EVIDENCE_GAP",
+  "reference_values": {
+    "evidence_version": 1,
+    "missing_items": [
+      "reproducibility: reproduce.md (evidence_v1/reproduce.md)"
+    ]
+  },
+  "review_status": "New",
+  "run_id": "RUN-20261214-091830-test-8c41",
+  "score": null,
+  "series": "EVIDENCE",
+  "series_id": "RUN.EVIDENCE",
+  "severity": "High",
+  "summary": "Evidence pack v1 is missing 1 required item: reproducibility: reproduce.md (evidence_v1/reproduce.md). The pack is marked incomplete until a new evidence version contains it. Nothing in the data is affected; this is a gap in the audit trail to close.",
+  "supporting_observations": [
+    {
+      "period": "N/A",
+      "series_id": "RUN.EVIDENCE",
+      "value": 1.0
+    }
+  ],
+  "threshold": null,
+  "triggering_factors": [
+    "1 required evidence item(s) missing in evidence v1"
+  ]
+}

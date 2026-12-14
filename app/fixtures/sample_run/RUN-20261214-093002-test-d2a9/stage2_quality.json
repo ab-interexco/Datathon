@@ -1,0 +1,81 @@
+{
+  "affected_rows": [
+    {
+      "period": "2019-Q3",
+      "series_id": "US.GAP"
+    },
+    {
+      "period": "2026-Q2",
+      "series_id": "FR.RATIO"
+    },
+    {
+      "period": "2016-Q4",
+      "series_id": "ES.CREDIT"
+    },
+    {
+      "period": "2021-Q1",
+      "series_id": "IT.GAP"
+    }
+  ],
+  "checks": [
+    {
+      "affected": [
+        {
+          "period": "2019-Q3",
+          "series_id": "US.GAP"
+        },
+        {
+          "period": "2026-Q2",
+          "series_id": "FR.RATIO"
+        }
+      ],
+      "control_id": "DQ-01",
+      "detail": "1 missing quarter and 1 empty value.",
+      "name": "Completeness",
+      "result": "WARN"
+    },
+    {
+      "affected": [
+        {
+          "period": "2016-Q4",
+          "series_id": "ES.CREDIT"
+        }
+      ],
+      "control_id": "DQ-02",
+      "detail": "1 duplicate row (first kept).",
+      "name": "Uniqueness",
+      "result": "WARN"
+    },
+    {
+      "affected": [
+        {
+          "period": "2021-Q1",
+          "series_id": "IT.GAP"
+        }
+      ],
+      "control_id": "DQ-03",
+      "detail": "1 value outside plausible limits (excluded from detection).",
+      "name": "Validity",
+      "result": "WARN"
+    },
+    {
+      "affected": [],
+      "control_id": "DQ-04",
+      "detail": "Every series reaches 2026-Q2.",
+      "name": "Timeliness",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "DQ-05",
+      "detail": "Rows in 1188 = excluded 3 + passed 1185.",
+      "name": "Reconciliation",
+      "result": "PASS"
+    }
+  ],
+  "counts": {
+    "rows_excluded": 3,
+    "rows_in": 1188,
+    "rows_passed": 1185
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "catalogue_version": "1.1",
+  "checklist_version": "1.0",
+  "git_commit": "no-git",
+  "note": "SAMPLE",
+  "packages": {
+    "numpy": "2.x",
+    "pandas": "3.1.2",
+    "streamlit": "1.68.0"
+  },
+  "profile_version": "1.0",
+  "python": "3.12.10",
+  "random_seeds": {
+    "profile": 42
+  }
+}
