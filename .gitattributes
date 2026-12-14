@@ -1,0 +1,8 @@
+# Keep bytes identical on every checkout (hashes are recorded for data and evidence files).
+* text=auto eol=lf
+*.bat text eol=crlf
+data/** -text
+runs/** -text
+*.png binary
+*.pdf binary
+*.zip binary
