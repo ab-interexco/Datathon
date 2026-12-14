@@ -1,0 +1,240 @@
+/**
+ * AEGIS – simple words (docs/05_UI_REDESIGN.md section 5).
+ *
+ * ONE file with every mapping "official term kept in data -> simple label shown first".
+ * The official term is still stored and exported exactly as the backend produces it;
+ * the UI shows the simple label first and the official term in small grey text.
+ *
+ * Use:  label("status", "Confirmed anomaly")   -> "Real problem"
+ *       official("status", "Confirmed anomaly") -> "Confirmed anomaly"
+ *       help("status", "Confirmed anomaly")     -> "The number is wrong and must be fixed."
+ */
+
+export interface Word {
+  /** Simple label shown first. */
+  label: string;
+  /** Official term (as stored in data / SRS), shown in small grey text. */
+  official: string;
+  /** Optional one-line help sentence. */
+  help?: string;
+}
+
+type Dict = Record<string, Word>;
+
+/* ------------------------------------------------------------------ screens */
+export const SCREENS = {
+  home: { label: "Start a check", official: "Run", path: "/", step: 1 },
+  alerts: { label: "Things to check", official: "Alerts", path: "/alerts", step: 2 },
+  decide: { label: "You decide", official: "Review", path: "/decide", step: 3 },
+  proof: { label: "Proof folder", official: "Evidence pack", path: "/proof", step: 4 },
+  practice: { label: "Practice results", official: "Evaluation", path: "/practice" },
+  checks: { label: "All past checks", official: "Runs", path: "/checks" },
+  timing: { label: "Reviewer timing test", official: "Reviewer-time test", path: "/timing-test" },
+  trends: { label: "Trends over time", official: "Monitoring", path: "/trends" },
+  settings: { label: "Settings & changes", official: "Governance", path: "/settings" },
+} as const;
+export type ScreenKey = keyof typeof SCREENS;
+
+/* ----------------------------------------------------------- dictionaries */
+const DICTS = {
+  /** Review statuses (FR-REV-01). */
+  status: {
+    New: { label: "Not decided yet", official: "New", help: "Nobody has decided on this alert yet." },
+    "Confirmed anomaly": {
+      label: "Real problem",
+      official: "Confirmed anomaly",
+      help: "The number is wrong and must be fixed.",
+    },
+    "Expected movement": {
+      label: "Normal movement",
+      official: "Expected movement",
+      help: "Unusual, but there is a good reason.",
+    },
+    "False positive": {
+      label: "False alarm",
+      official: "False positive",
+      help: "Nothing unusual here after all.",
+    },
+    Deferred: { label: "Decide later", official: "Deferred", help: "I need more information first." },
+  } as Dict,
+
+  /** Importance (severity). */
+  importance: {
+    High: { label: "Check first", official: "High" },
+    Medium: { label: "Check soon", official: "Medium" },
+    Low: { label: "For info", official: "Low" },
+  } as Dict,
+
+  /** Reason codes (technical design section 5). */
+  reason: {
+    CROSS_SERIES_INCONSISTENCY: { label: "Credit and ratio don't match", official: "CROSS_SERIES_INCONSISTENCY" },
+    POINT_SPIKE: { label: "Sudden jump", official: "POINT_SPIKE" },
+    POINT_DROP: { label: "Sudden drop", official: "POINT_DROP" },
+    PERSISTENT_SHIFT: { label: "Jumped and stayed", official: "PERSISTENT_SHIFT" },
+    PEER_DIVERGENCE: { label: "Unlike other countries", official: "PEER_DIVERGENCE" },
+    STALE_SERIES: { label: "Same value repeated", official: "STALE_SERIES" },
+    MISSING_PERIOD: { label: "A quarter is missing", official: "MISSING_PERIOD" },
+    MISSING_VALUE: { label: "A value is empty", official: "MISSING_VALUE" },
+    DUPLICATE: { label: "Same row twice", official: "DUPLICATE" },
+    OUT_OF_LIMITS: { label: "Impossible value", official: "OUT_OF_LIMITS" },
+    EVIDENCE_GAP: { label: "Something missing in the proof", official: "EVIDENCE_GAP" },
+  } as Dict,
+
+  /** Series codes (profile BIS-CREDIT). */
+  series: {
+    CREDIT: { label: "Credit", official: "CREDIT" },
+    RATIO: { label: "Credit ÷ GDP", official: "RATIO" },
+    GAP: { label: "Credit gap", official: "GAP" },
+    EVIDENCE: { label: "Proof folder", official: "EVIDENCE" },
+  } as Dict,
+
+  /** Countries by full name (profile list). */
+  country: {
+    FR: { label: "France", official: "FR" },
+    DE: { label: "Germany", official: "DE" },
+    IT: { label: "Italy", official: "IT" },
+    ES: { label: "Spain", official: "ES" },
+    GB: { label: "United Kingdom", official: "GB" },
+    US: { label: "United States", official: "US" },
+    RUN: { label: "Whole check", official: "RUN" },
+  } as Dict,
+
+  /** Feedback labels for a False alarm (profile review.feedback_labels). */
+  feedback: {
+    threshold_too_low: { label: "Limit too strict", official: "threshold_too_low" },
+    genuine_economic_event: { label: "Real economic event", official: "genuine_economic_event" },
+    data_revision: { label: "Data was revised", official: "data_revision" },
+    method_limitation: { label: "Method limit", official: "method_limitation" },
+    other: { label: "Other", official: "other" },
+  } as Dict,
+
+  /** Datasets. */
+  dataset: {
+    reference: {
+      label: "Original data",
+      official: "Reference dataset",
+      help: "The real BIS numbers, untouched.",
+    },
+    test: {
+      label: "Practice data",
+      official: "Test dataset",
+      help: "A copy with mistakes hidden on purpose, to test if AEGIS finds them.",
+    },
+  } as Dict,
+
+  /** Detection methods ("Found by"). */
+  method: {
+    M0: { label: "Quality rules", official: "M0 Data-quality rules" },
+    M1: { label: "Rule checks", official: "M1 Rule checks" },
+    M2: { label: "Sudden jump or drop", official: "M2 Robust z-score" },
+    M3: { label: "Jumped and stayed", official: "M3 Change-point (PELT)" },
+    M4: { label: "Unlike other countries", official: "M4 Peer divergence" },
+    M5: { label: "Pattern model", official: "M5 Isolation forest" },
+    EV: { label: "Proof checks", official: "EV Evidence checks" },
+  } as Dict,
+
+  /** Run statuses. */
+  runStatus: {
+    RUNNING: { label: "Running", official: "RUNNING" },
+    COMPLETED: { label: "Finished", official: "COMPLETED" },
+    FAILED_LOAD: { label: "Stopped: the file could not be opened", official: "FAILED_LOAD" },
+    FAILED_QUALITY: { label: "Stopped: the quality check failed", official: "FAILED_QUALITY" },
+    FAILED_DETECT: { label: "Stopped while looking for unusual values", official: "FAILED_DETECT" },
+    FAILED_EXPLAIN: { label: "Stopped while writing explanations", official: "FAILED_EXPLAIN" },
+    FAILED_EVIDENCE: { label: "Stopped while saving the proof", official: "FAILED_EVIDENCE" },
+    UNKNOWN: { label: "Unknown – the check folder could not be read", official: "UNKNOWN" },
+  } as Dict,
+
+  /** Status of one of the 6 steps (GET /api/runs/{run_id} -> stages[].status). */
+  stageStatus: {
+    done: { label: "Done", official: "done" },
+    failed: { label: "Stopped here", official: "failed" },
+    running: { label: "In progress", official: "running" },
+    waiting: { label: "Waiting for you", official: "waiting" },
+    not_needed: { label: "Nothing to decide", official: "not_needed" },
+    not_run: { label: "Not started", official: "not_run" },
+  } as Dict,
+
+  /** Evidence pack status. */
+  evidenceStatus: {
+    COMPLETE: { label: "Complete", official: "COMPLETE", help: "Nothing missing." },
+    INCOMPLETE: { label: "Incomplete", official: "INCOMPLETE", help: "Something required is missing." },
+  } as Dict,
+
+  /** The 6 steps of a check, shown live on Start a check. */
+  stage: {
+    load: { label: "Open the file", official: "load" },
+    quality: { label: "Check quality", official: "quality" },
+    detect: { label: "Find unusual values", official: "detect" },
+    explain: { label: "Explain", official: "explain" },
+    review: { label: "You decide", official: "review" },
+    evidence: { label: "Save the proof", official: "evidence" },
+  } as Dict,
+
+  /** Other technical terms (small grey text, tooltips). */
+  term: {
+    run: { label: "Check", official: "Run" },
+    alert: { label: "Thing to check", official: "Alert" },
+    evidence: { label: "Proof folder", official: "Evidence pack" },
+    hash: { label: "Fingerprint", official: "SHA-256 hash" },
+    verify: { label: "Check nothing was changed", official: "Verify integrity (EV-03)" },
+    replay: { label: "Run it again and compare", official: "Replay (EV-04)" },
+    freeze: { label: "Lock the answers", official: "Freeze" },
+    recall: { label: "Hidden mistakes found", official: "Recall" },
+    precision: { label: "Alerts that pointed at a hidden mistake", official: "Precision" },
+    evaluation: { label: "Practice results", official: "Evaluation" },
+    governance: { label: "Settings & changes", official: "Governance" },
+    monitoring: { label: "Trends over time", official: "Monitoring" },
+    runs: { label: "All past checks", official: "Runs" },
+  } as Dict,
+} satisfies Record<string, Dict>;
+
+export type WordKind = keyof typeof DICTS;
+
+/** Simple label for a code; falls back to the code itself (never blank). */
+export function label(kind: WordKind, code: string | null | undefined): string {
+  if (code == null || code === "") return "—";
+  return DICTS[kind][code]?.label ?? code;
+}
+
+/** Official term for a code (small grey text); falls back to the code itself. */
+export function official(kind: WordKind, code: string | null | undefined): string {
+  if (code == null || code === "") return "";
+  return DICTS[kind][code]?.official ?? code;
+}
+
+/** Optional help sentence. */
+export function help(kind: WordKind, code: string | null | undefined): string {
+  if (code == null) return "";
+  return DICTS[kind][code]?.help ?? "";
+}
+
+/** All entries of one kind, in the order defined above (for dropdowns and legends). */
+export function entries(kind: WordKind): Array<{ code: string } & Word> {
+  return Object.entries(DICTS[kind]).map(([code, w]) => ({ code, ...w }));
+}
+
+/** Countries of the profile, in profile order (FR, DE, IT, ES, GB, US). */
+export const PROFILE_COUNTRIES = ["FR", "DE", "IT", "ES", "GB", "US"] as const;
+
+/** The 4 decisions a reviewer can choose (New is the starting state, not a choice). */
+export const DECISIONS = ["Confirmed anomaly", "Expected movement", "False positive", "Deferred"] as const;
+
+/** User roles (FR-UI-11). Only the Reviewer can save decisions. */
+export const ROLES = [
+  { code: "reviewer", label: "Reviewer", official: "Reviewer" },
+  { code: "production_analyst", label: "Production analyst", official: "Production analyst" },
+  { code: "control_owner", label: "Control owner", official: "Control owner" },
+  { code: "auditor", label: "Auditor", official: "Auditor" },
+  { code: "data_specialist", label: "Data specialist", official: "Data specialist" },
+] as const;
+export type RoleCode = (typeof ROLES)[number]["code"];
+
+/** Fixed sentences used on several screens. */
+export const TEXT = {
+  tagline: "Find it · Explain it · Prove it",
+  alertReminder: "An alert is something unusual to look at. It is never a proven mistake: a person decides.",
+  auditorPrefix: "Technical detail for auditors:",
+  genericError: "Something went wrong. Please try again in a moment.",
+  serverDown: "AEGIS is not answering. Make sure the app was started with run_app.bat, then refresh this page.",
+} as const;

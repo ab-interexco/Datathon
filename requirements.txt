@@ -12,3 +12,7 @@ streamlit==1.68.0
 plotly==7.2.0
 pytest==9.2.0
 tzdata==2026.6
+# Web API for the React interface (docs/05_UI_REDESIGN.md §3, decision D-041)
+fastapi==0.168.0
+uvicorn==0.57.0
+httpx==0.29.0

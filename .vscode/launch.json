@@ -2,11 +2,21 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "AEGIS app (React + API)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["api.main:app", "--host", "127.0.0.1", "--port", "8501"],
+      "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "justMyCode": true
+    },
+    {
       "name": "AEGIS app (Streamlit)",
       "type": "debugpy",
       "request": "launch",
       "module": "streamlit",
-      "args": ["run", "app/Home.py"],
+      "args": ["run", "app/Home.py", "--server.port", "8502"],
       "cwd": "${workspaceFolder}",
       "python": "${workspaceFolder}/.venv/Scripts/python.exe",
       "justMyCode": true

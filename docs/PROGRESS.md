@@ -42,3 +42,18 @@ Deadline: Wed 16 Dec 2026, 12:00 Paris. Target: done and verified Tue 15 Dec eve
 1. Real reviewer-time test with humans (page 6, label "real"), then fill docs/REVIEWER_TIME_TEST.md §6.
 2. Rehearse the demo (docs/DEMO_SCRIPT.md); confirm slot length (brief §6.4 says 12 min + 8 min questions).
 3. Submit before Wed 16 Dec 2026, 12:00 Paris (docs/SUBMISSION_CHECKLIST.md).
+
+---
+# UI redesign mission (React) – branch v1
+
+Plan: docs/05_UI_REDESIGN.md. Chosen design: docs/design/D_*.dc.html. Business logic in aegis/ frozen.
+
+| Batch | Content | Owners | Status | Gate | Updated |
+|---|---|---|---|---|---|
+| B1 | API skeleton + React shell (top bar 2 logos, side menu, routing, empty pages) | pipeline-engineer, ui-ux-designer | Delivered (229 tests pass, aegis/ unchanged) – QA in progress | – | 2026-12-14 |
+| B2 | Start a check (real runs, live progress) | pipeline-engineer, ui-ux-designer | In progress | – | 2026-12-14 |
+| B3 | Things to check (table, filters, detail, chart) | | Not started | | |
+| B4 | You decide (forms, API errors, history, close review → v2) | | Not started | | |
+| B5 | Proof folder (verify, replay, report, downloads) | | Not started | | |
+| B6 | Practice, past checks, timing test, trends, settings | | Not started | | |
+| B7 | Polish + QA + screenshots + docs | | Not started | | |

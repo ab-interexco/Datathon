@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-page text-ink font-sans antialiased;
+    margin: 0;
+  }
+  h1, h2, h3 {
+    @apply font-title;
+  }
+  a {
+    @apply text-ink underline underline-offset-[3px];
+  }
+  a:hover {
+    @apply text-accent;
+  }
+  /* Visible keyboard focus everywhere (accessibility, FR-UI). */
+  :focus-visible {
+    outline: 3px solid #C8102E;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  /* The page content receives focus after navigation; no ring needed there. */
+  main[tabindex="-1"]:focus,
+  main[tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-card border border-line rounded-card;
+  }
+  .panel {
+    @apply bg-card border border-line rounded-panel p-7;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-xl bg-ink text-white font-semibold text-base no-underline cursor-pointer border-0;
+  }
+  .btn-primary:hover {
+    @apply bg-black text-white;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-xl bg-card text-ink font-semibold text-base no-underline cursor-pointer border border-field;
+  }
+  .btn-secondary:hover {
+    @apply border-ink text-ink;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-semibold;
+  }
+  .auditor {
+    @apply text-xs text-ink-muted;
+  }
+  .mono {
+    @apply font-mono text-xs;
+  }
+}

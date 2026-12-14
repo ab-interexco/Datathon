@@ -33,7 +33,7 @@ if errorlevel 1 (
 )
 echo.
 echo Checking the installation ...
-".venv\Scripts\python.exe" -c "import aegis, pandas, scipy.stats, streamlit, ruptures, plotly; print('AEGIS', aegis.__version__, 'is ready.')"
+".venv\Scripts\python.exe" -c "import aegis, pandas, scipy.stats, streamlit, ruptures, plotly, fastapi, uvicorn, api.main; print('AEGIS', aegis.__version__, 'is ready.')"
 if errorlevel 1 (
     echo.
     echo WARNING: a library could not be loaded. See the message above.
@@ -44,10 +44,36 @@ REM scikit-learn is only used by the optional Isolation Forest method (M5, off b
 if errorlevel 1 (
     echo Note: scikit-learn could not be loaded on this PC; only the optional method M5 needs it.
 )
+call :web_tools
 echo.
-echo Setup finished. Start the application with run_app.bat
-echo or use the command line:  .venv\Scripts\python -m aegis --help
+echo Setup finished. Start the application with run_app.bat  (http://localhost:8501)
+echo Classic interface: run_app_classic.bat  (http://localhost:8502)
+echo Command line:  .venv\Scripts\python -m aegis --help
 :end
 echo.
 pause
 endlocal
+goto :eof
+
+REM Optional, for developers only: install the tools that rebuild the interface (web\dist is
+REM already built and committed, so Node.js is NOT needed to use AEGIS). Failures are warnings.
+:web_tools
+where npm >nul 2>nul
+if errorlevel 1 goto :no_node
+if not exist "web\package.json" goto :eof
+echo.
+echo Node.js found - installing the interface development tools in web - optional ...
+pushd web
+if exist "package-lock.json" goto :npm_ci
+call npm install
+goto :npm_done
+:npm_ci
+call npm ci
+:npm_done
+if errorlevel 1 echo WARNING: npm could not install the interface tools. AEGIS still works with the built interface in web\dist.
+popd
+goto :eof
+:no_node
+echo.
+echo Node.js is not installed - that is fine: the interface is already built in web\dist.
+goto :eof
