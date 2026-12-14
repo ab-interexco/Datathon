@@ -1,0 +1,127 @@
+{
+  "alerts": {
+    "by_anomaly_code": {
+      "AN01": 2,
+      "AN02": 1,
+      "AN03": 41,
+      "AN04": 6,
+      "AN05": 2,
+      "AN06": 26,
+      "AN07": 4,
+      "AN08": 0
+    },
+    "by_method": {
+      "EV": 0,
+      "M0": 3,
+      "M1": 6,
+      "M2": 41,
+      "M3": 6,
+      "M4": 26,
+      "M5": 0
+    },
+    "by_reason_code": {
+      "CROSS_SERIES_INCONSISTENCY": 4,
+      "DUPLICATE": 1,
+      "EVIDENCE_GAP": 0,
+      "MISSING_PERIOD": 1,
+      "MISSING_VALUE": 1,
+      "OUT_OF_LIMITS": 0,
+      "PEER_DIVERGENCE": 26,
+      "PERSISTENT_SHIFT": 6,
+      "POINT_DROP": 14,
+      "POINT_SPIKE": 27,
+      "STALE_SERIES": 2
+    },
+    "by_review_status": {
+      "Confirmed anomaly": 0,
+      "Deferred": 0,
+      "Expected movement": 0,
+      "False positive": 0,
+      "New": 82
+    },
+    "by_severity": {
+      "High": 22,
+      "Low": 0,
+      "Medium": 60
+    },
+    "explanation_incomplete": 0,
+    "groups": 54,
+    "total": 82,
+    "unresolved": 82
+  },
+  "checks": {
+    "FAIL": 1,
+    "PASS": 9,
+    "WARN": 1,
+    "by_control": {
+      "DQ-01": "WARN",
+      "DQ-02": "FAIL",
+      "DQ-03": "PASS",
+      "DQ-04": "PASS",
+      "DQ-05": "PASS",
+      "EX-01": "PASS",
+      "LD-01": "PASS",
+      "LD-02": "PASS",
+      "LD-03": "PASS",
+      "LD-04": "PASS",
+      "LD-05": "PASS"
+    },
+    "total": 11
+  },
+  "dataset": "test",
+  "evidence": {
+    "blockers_missing": 0,
+    "completion_pct": 100.0,
+    "denominator": 728,
+    "evidence_gap_alerts": 0,
+    "excluded_count": 91,
+    "missing_count": 0,
+    "missing_required_count": 0,
+    "numerator": 728,
+    "status": "COMPLETE"
+  },
+  "evidence_version": 1,
+  "generated_at": "2026-12-14T15:29:24+01:00",
+  "log": {
+    "failures": 0,
+    "records": 13,
+    "warnings": 2
+  },
+  "methods": {
+    "run": [
+      "M1",
+      "M2",
+      "M3",
+      "M4"
+    ],
+    "skipped_by_method": {
+      "EV": 0,
+      "M0": 0,
+      "M1": 0,
+      "M2": 0,
+      "M3": 0,
+      "M4": 0,
+      "M5": 0
+    },
+    "skipped_count": 0
+  },
+  "retention": {
+    "until": "2031-12-14",
+    "years": 5.0
+  },
+  "reviews": {
+    "alerts_reviewed": 0,
+    "decisions_recorded": 0
+  },
+  "rows": {
+    "loaded": 1188,
+    "rows_excluded": 2,
+    "rows_in": 1188,
+    "rows_passed": 1186
+  },
+  "run_id": "RUN-20261214-152922-test-592b",
+  "run_level_alerts": {
+    "AN08": 0
+  },
+  "run_status": "COMPLETED"
+}

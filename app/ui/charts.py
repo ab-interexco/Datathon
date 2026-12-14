@@ -179,7 +179,7 @@ def alerts_by_period_chart(alerts: list[dict]) -> go.Figure:
             fig.add_trace(go.Bar(x=periods, y=sub.values, name=m, marker_color=METHOD_COLOURS.get(m, "#90A4AE")))
     fig = _layout(fig, "Alerts per quarter, by method", height=360)
     fig.update_layout(barmode="stack", hovermode="closest")
-    fig.update_yaxes(title="Alerts", dtick=1)
+    fig.update_yaxes(title="Alerts", rangemode="tozero", tickformat="d", nticks=8)
     return fig
 
 
@@ -204,15 +204,15 @@ def completion_gauge(pct: Optional[float], threshold: float) -> go.Figure:
     fig = go.Figure(go.Indicator(
         mode="gauge+number",
         value=value,
-        number=dict(suffix="%", valueformat=".1f", font=dict(size=34, color=colour)),
+        number=dict(suffix="%", valueformat=".1f", font=dict(size=28, color=colour)),
         gauge=dict(
-            axis=dict(range=[0, 100], tickwidth=1),
+            axis=dict(range=[0, 100], tickwidth=1, tickvals=[0, 25, 50, 75, 100], tickfont=dict(size=11)),
             bar=dict(color=colour, thickness=0.35),
             steps=[dict(range=[0, threshold], color="#FDECEA"), dict(range=[threshold, 100], color="#E8F5E9")],
             threshold=dict(line=dict(color="#1B2430", width=3), thickness=0.8, value=threshold),
         ),
     ))
-    fig.update_layout(height=230, margin=dict(l=20, r=20, t=20, b=0), font=FONT, paper_bgcolor="white")
+    fig.update_layout(height=210, margin=dict(l=30, r=34, t=24, b=6), font=FONT, paper_bgcolor="white")
     return fig
 
 

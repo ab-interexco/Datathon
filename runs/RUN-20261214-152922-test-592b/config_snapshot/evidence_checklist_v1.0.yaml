@@ -1,0 +1,194 @@
+# AEGIS evidence checklist (controls EV-01 and EV-02)
+# SRS: FR-EVD-03 (checklist defined before assessed runs, versioned, one item per field per record),
+#      FR-EVD-04 (completion %, exclusions with reasons, zeros written), FR-EVD-05 (EV-01 / EV-02 blockers, AN08).
+# Technical design section 6.1. Owner: evidence-engineer. Read by aegis/evidence/checklist.py.
+# A change creates a new file (v1.1, ...). This version is never edited once a run has used it.
+#
+# How items are counted (plain words):
+#   - Each section lists fields. The section is repeated for every record it applies to
+#     (every method, every log stage, every alert, every review decision, every file of the run).
+#     Each field of each record is ONE item.
+#   - An item is COMPLETE when the field is present and usable, MISSING otherwise, or EXCLUDED when it
+#     does not apply (always with a written reason). Excluded items are not counted.
+#   - Completion % = 100 x complete items / applicable items (excluded items are not applicable).
+#   - The pack is COMPLETE only when: completion % >= profile evidence.completion_threshold_pct,
+#     AND no item marked required is missing, AND no blocker (EV-02) is missing.
+#   - Otherwise it is INCOMPLETE and an AN08 EVIDENCE_GAP alert lists the missing items.
+
+checklist:
+  id: AEGIS-EVIDENCE-CHECKLIST
+  version: "1.0"
+  effective_date: "2026-12-14"
+  owner_role: Internal reviewer
+  controls: [EV-01, EV-02]
+  threshold_setting: "profile: evidence.completion_threshold_pct"
+  description: Items every evidence pack must contain, per brief Appendix B (10 components).
+
+# Settings used to decide which items apply (inapplicable items are excluded WITH the reason below).
+applicability:
+  random_methods: [M5]                    # only randomised methods need a seed
+  methods_without_history_window: [M0, M1]  # rule checks compare fixed periods, no rolling window
+  methods_without_score: [M0]             # data-quality rules are pass/fail: no score, no threshold
+  logged_stages: [load, quality, detect, explain]   # stages 1-4 (review and evidence are later)
+  required_run_status: COMPLETED
+  review_base_fields: [status, reviewer_id, decided_at, reason]
+  review_status_fields:                   # FR-REV-02 status-specific fields
+    Confirmed anomaly: [proposed_action]
+    Expected movement: [why_valid]
+    False positive: [feedback_label]
+    Deferred: [information_needed, follow_up_owner, target_review_date]
+  report_formats_available: [html]        # no PDF library installed: PDF excluded with a reason
+
+exclusion_reasons:
+  seed_not_random: "The method has no random component, so no random seed applies."
+  history_window_rule: "Rule check compares fixed periods; it uses no rolling history window."
+  score_quality_rule: "Data-quality rule (pass/fail check): it has no numeric score or threshold."
+  review_alert_new: "Alert still New: no review decision recorded yet, so review fields do not apply."
+  replay_not_done: "Not yet replayed: replay (EV-04) is run on demand, its comparison is added to a later evidence version."
+  pdf_not_available: "PDF report not produced: no PDF library is installed; the HTML report is the readable report."
+
+# Brief Appendix B component -> section. Every item below is "required: true" unless stated.
+sections:
+  - id: run_identity
+    appendix_b: Run identity
+    source: run.json
+    per: run
+    items:
+      - {field: run_id, label: Run ID}
+      - {field: started_at, label: Start time}
+      - {field: ended_at, label: End time}
+      - {field: run_by, label: Started by}
+      - {field: status, label: "Run finished (status COMPLETED)", check: run_completed}
+      - {field: retention_years, label: Retention period (from the profile), check: retention_matches_profile}
+
+  - id: input
+    appendix_b: Input
+    source: stage1_load.json
+    per: run
+    items:
+      - {field: source_urls, label: Source URL(s)}
+      - {field: download_date, label: Download date}
+      - {field: file_name, label: Input file name}
+      - {field: sha256, label: Input file SHA-256}
+      - {field: schema_version, label: Schema version}
+      - {field: input_copy, label: "Saved copy of the input file + its hash (input/)", check: input_copy, blocker: input_copy}
+
+  - id: configuration
+    appendix_b: Configuration
+    source: config_snapshot/
+    per: run
+    items:
+      - {field: profile_version, label: Profile version, check: profile_version}
+      - {field: catalogue_version, label: Control catalogue version, check: catalogue_version}
+      - {field: checklist_version, label: Evidence checklist version, check: checklist_version}
+      - {field: thresholds, label: Thresholds (profile detection and evidence settings), check: thresholds}
+      - {field: countries, label: Countries, check: countries}
+      - {field: series, label: Series, check: series}
+      - {field: config_snapshot, label: "Copies of the profile and catalogue used (config_snapshot/)", check: config_snapshot, blocker: config_snapshot}
+
+  - id: model
+    appendix_b: Model
+    source: model_evidence.json
+    per: method
+    items:
+      - {field: method, label: Method code}
+      - {field: version, label: Method version}
+      - {field: parameters, label: Parameters}
+      - {field: history_window, label: History window, exclude_if: history_window_rule}
+      - {field: seed, label: Random seed, exclude_if: seed_not_random}
+
+  - id: execution
+    appendix_b: Execution
+    source: execution_log.jsonl
+    per: run
+    items:
+      - {field: step_log, label: "Step log (start and end) per stage", per_stage: true, check: step_log}
+      - {field: row_counts_load, label: Rows loaded (stage 1), check: row_counts_load}
+      - {field: row_counts_quality, label: "Rows in / set aside / passed (stage 2)", check: row_counts_quality}
+      - {field: control_results_load, label: Load control results LD-01..05, check: control_results_load}
+      - {field: control_results_quality, label: Quality control results DQ-01..05, check: control_results_quality}
+      - {field: control_results_detect, label: Methods run and methods skipped (stage 3), check: control_results_detect}
+      - {field: control_results_explain, label: Explanation check EX-01 (stage 4), check: control_results_explain}
+      - {field: warnings_list, label: Warnings list, check: warnings_list}
+      - {field: failures_list, label: Failures list, check: failures_list}
+
+  - id: alerts
+    appendix_b: Alerts
+    source: stage4_alerts.json
+    per: alert
+    items:
+      - {field: score, label: Score, exclude_if: score_quality_rule}
+      - {field: threshold, label: Threshold, exclude_if: score_quality_rule}
+      - {field: rank, label: Rank}
+      - {field: reason_code, label: Reason code}
+      - {field: supporting_observations, label: Supporting observations}
+      - {field: summary, label: "Plain summary (<= max words, explanation COMPLETE)", check: summary}
+      - {field: severity, label: Severity}
+      - {field: triggering_factors, label: Triggering factors, required: false}
+
+  - id: review
+    appendix_b: Review
+    source: reviews.jsonl
+    per: decision          # every decision (every version) is a record; alerts still New are excluded
+    items:
+      - {field: status, label: Review status}
+      - {field: reviewer_id, label: Reviewer}
+      - {field: decided_at, label: Decision time}
+      - {field: reason, label: Reason}
+      - {field: status_specific, label: "Status-specific fields (FR-REV-02)", check: status_specific}
+
+  - id: output
+    appendix_b: Output
+    source: evidence_v<k>/
+    per: run
+    items:
+      - {field: report_html, label: Readable report (report.html), check: generated}
+      - {field: report_pdf, label: Readable report (report.pdf), check: report_pdf, required: false}
+      - {field: alerts_dataset, label: Alerts dataset (alerts_dataset.csv), check: generated}
+      - {field: summary_metrics, label: Summary metrics (summary_metrics.json), check: generated}
+
+  - id: reproducibility
+    appendix_b: Reproducibility
+    source: evidence_v<k>/
+    per: run
+    items:
+      - {field: environment, label: "Software versions (environment.json)", check: environment, blocker: environment}
+      - {field: reproduce_md, label: Replay instructions (reproduce.md), check: generated}
+      - {field: replay_comparison, label: "Replay comparison (replay_<run_id>.json)", check: replay, exclude_if: replay_not_done}
+
+  - id: file_index
+    appendix_b: File index
+    source: manifest.json
+    per: run_and_file
+    items:
+      - {field: manifest, label: "Manifest of all files with SHA-256 (manifest.json)", check: manifest, blocker: manifest}
+      - {field: all_files_hashed, label: Every expected file present and hashed, check: all_files_hashed}
+      - {field: file, label: "File present, hash computed and consistent with any recorded hash", per_file: true, check: file}
+
+# Files a finished run must contain (stages 1-4). Missing ones are missing items of the file index.
+expected_run_files:
+  - run.json
+  - stage1_load.json
+  - stage2_quality.json
+  - stage2_clean.csv
+  - stage3_detect.json
+  - model_evidence.json
+  - stage4_alerts.json
+  - stage4_alerts.csv
+  - execution_log.jsonl
+expected_run_patterns:
+  - {pattern: "input/*.sha256", label: Hash of the saved input file}
+  - {pattern: "config_snapshot/profile_*.yaml", label: Profile copy}
+  - {pattern: "config_snapshot/control_catalogue_*.yaml", label: Control catalogue copy}
+  - {pattern: "config_snapshot/evidence_checklist_*.yaml", label: Evidence checklist copy}
+
+# EV-02 blockers: if any is missing the pack is INCOMPLETE whatever the percentage.
+blockers:
+  - {id: input_copy, label: "Saved input file and its hash (input/)"}
+  - {id: config_snapshot, label: "Execution settings: profile and control catalogue (config_snapshot/)"}
+  - {id: environment, label: "Software versions (environment.json)"}
+  - {id: manifest, label: "File index with hashes (manifest.json)"}
+
+# Files appended to after they are written (append-only logs). Integrity check EV-03 accepts growth
+# when the original bytes are unchanged (prefix hash), and reports it as "appended".
+append_only_files: [execution_log.jsonl, reviews.jsonl]

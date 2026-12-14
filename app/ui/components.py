@@ -47,6 +47,12 @@ def severity_chip(sev: Optional[str]) -> str:
     return chip(sev or "–", severity_colour(sev), GLOSSARY["severity"])
 
 
+def severity_counts(alerts: list[dict]) -> str:
+    """'High 3  Medium 5  Low 0' as coloured chips (count inside the chip, so it never wraps apart)."""
+    n = {s: sum(1 for a in alerts if a.get("severity") == s) for s in ("High", "Medium", "Low")}
+    return " ".join(chip(f"{s} {k}", severity_colour(s), GLOSSARY["severity"]) for s, k in n.items())
+
+
 def status_chip(status: Optional[str]) -> str:
     return chip(status or "New", status_colour(status), "Review status of the alert")
 
@@ -67,13 +73,16 @@ def html_block(markup: str) -> None:
     st.markdown(markup, unsafe_allow_html=True)
 
 
-def kpi_card(label: str, value: Any, sub: str = "", tooltip: str = "", colour: Optional[str] = None) -> str:
+def kpi_card(label: str, value: Any, sub: str = "", tooltip: str = "", colour: Optional[str] = None,
+             small: bool = False) -> str:
+    """KPI card. ``small`` uses a smaller value font (for long values such as run IDs)."""
     t = f' title="{html.escape(tooltip)}"' if tooltip else ""
     style = f' style="color:{colour}"' if colour else ""
     val = "–" if value is None or value == "" else value
+    cls = "val small" if small else "val"
     return (
         f'<div class="aegis-card"{t}><div class="lbl">{html.escape(label)}</div>'
-        f'<div class="val"{style}>{html.escape(str(val))}</div>'
+        f'<div class="{cls}"{style}>{html.escape(str(val))}</div>'
         f'<div class="sub">{sub}</div></div>'
     )
 
@@ -159,30 +168,37 @@ def guard(body: Callable[[], None]) -> None:
 
 
 # --------------------------------------------------------------------------- sidebar
-def _on_role_change() -> None:
-    state.set_role(st.session_state["_w_role"])
+def _on_role_change(key: str) -> None:
+    state.set_role(st.session_state.get(key))
 
 
-def _on_run_change() -> None:
-    state.set_run_id(st.session_state["_w_run"])
+def _on_run_change(key: str) -> None:
+    state.set_run_id(st.session_state.get(key))
 
 
 def sidebar() -> None:
+    """Role and current run selectors.
+
+    The widget keys include the current value: on a multipage app Streamlit drops the state of a widget
+    that was not drawn in the previous page run, so a fixed key could show the default role while the
+    session holds another one. A fresh key per value always shows the value kept in the session.
+    """
     with st.sidebar:
         st.markdown("### AEGIS")
         st.caption("Anomaly detection, explanation, review and evidence on public BIS credit data.")
 
         role = state.get_role()
-        if st.session_state.get("_w_role") != role:
-            st.session_state["_w_role"] = role
+        role_key = f"_w_role::{role}"
         st.selectbox(
             "Your role",
             ROLES,
-            key="_w_role",
+            index=ROLES.index(role),
+            key=role_key,
             on_change=_on_role_change,
+            args=(role_key,),
             help="Choose the role you act in. Only a Business reviewer can record decisions on alerts.",
         )
-        st.caption(ROLE_HINTS.get(state.get_role(), ""))
+        st.caption(ROLE_HINTS.get(role, ""))
 
         try:
             rows = state.list_runs()
@@ -196,13 +212,14 @@ def sidebar() -> None:
             if cur not in ids:
                 cur = ids[0]
                 state.set_run_id(cur)
-            if st.session_state.get("_w_run") != cur:
-                st.session_state["_w_run"] = cur
+            run_key = f"_w_run::{cur}"
             st.selectbox(
                 "Current run",
                 ids,
-                key="_w_run",
+                index=ids.index(cur),
+                key=run_key,
                 on_change=_on_run_change,
+                args=(run_key,),
                 format_func=lambda rid: f"{rid}  ({by_id[rid].get('dataset') or '?'})",
                 help="Every page shows this run. Open another run here or on the Runs page.",
             )

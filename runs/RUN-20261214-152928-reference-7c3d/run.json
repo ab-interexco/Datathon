@@ -1,0 +1,17 @@
+{
+  "aegis_version": "1.0.0",
+  "catalogue_version": "1.1",
+  "checklist_version": "1.0",
+  "dataset": "reference",
+  "dataset_file": "runs/RUN-20261214-152919-reference-539c/input/reference_v1.csv",
+  "ended_at": "2026-12-14T15:29:29+01:00",
+  "profile_id": "BIS-CREDIT",
+  "profile_version": "1.0",
+  "replay_of": "RUN-20261214-152919-reference-539c",
+  "retention_until": "2031-12-14",
+  "retention_years": 5.0,
+  "run_by": "replay",
+  "run_id": "RUN-20261214-152928-reference-7c3d",
+  "started_at": "2026-12-14T15:29:28+01:00",
+  "status": "COMPLETED"
+}

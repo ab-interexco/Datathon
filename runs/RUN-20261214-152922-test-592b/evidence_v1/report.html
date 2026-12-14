@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AEGIS evidence report – RUN-20261214-152922-test-592b – version 1</title>
+<style>
+  body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #1d2733; background: #ffffff; margin: 0; }
+  header { background: #1F4E79; color: #ffffff; padding: 20px 32px; }
+  header h1 { margin: 0 0 4px 0; font-size: 22px; }
+  header p { margin: 2px 0; font-size: 14px; opacity: 0.95; }
+  main { padding: 16px 32px 40px 32px; max-width: 1200px; }
+  h2 { color: #1F4E79; border-bottom: 2px solid #F4F6F9; padding-bottom: 4px; margin-top: 32px; font-size: 18px; }
+  h3 { font-size: 15px; margin: 18px 0 6px 0; }
+  p.lead { font-size: 14px; color: #44505c; margin-top: 4px; }
+  .note { background: #F4F6F9; border-left: 4px solid #1F4E79; padding: 10px 14px; font-size: 14px; margin: 14px 0; }
+  .warn { background: #fff4e5; border-left: 4px solid #EF6C00; }
+  .bad { background: #fdecea; border-left: 4px solid #C62828; }
+  .good { background: #edf7ed; border-left: 4px solid #2E7D32; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0 12px 0; }
+  th { background: #F4F6F9; text-align: left; padding: 6px 8px; border-bottom: 1px solid #d5dbe3; }
+  td { padding: 5px 8px; border-bottom: 1px solid #eceff3; vertical-align: top; }
+  td.num { text-align: right; white-space: nowrap; }
+  code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 12px; }
+  .chip { display: inline-block; padding: 1px 8px; border-radius: 10px; color: #fff; font-size: 12px; white-space: nowrap; }
+  .High { background: #C62828; } .Medium { background: #EF6C00; } .Low { background: #757575; }
+  .PASS { color: #2E7D32; font-weight: 600; } .WARN { color: #EF6C00; font-weight: 600; } .FAIL { color: #C62828; font-weight: 600; }
+  .badge { display: inline-block; padding: 3px 12px; border-radius: 4px; font-weight: 700; font-size: 14px; }
+  .COMPLETE { background: #2E7D32; color: #fff; } .INCOMPLETE { background: #C62828; color: #fff; }
+  .kpis { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+  .kpi { background: #F4F6F9; border-radius: 6px; padding: 10px 16px; min-width: 140px; }
+  .kpi .v { font-size: 20px; font-weight: 700; color: #1F4E79; }
+  .kpi .l { font-size: 12px; color: #44505c; }
+  footer { font-size: 12px; color: #6b7682; padding: 16px 32px; border-top: 1px solid #eceff3; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AEGIS evidence report</h1>
+  <p>Run <strong>RUN-20261214-152922-test-592b</strong> · evidence version 1 · built 2026-12-14T15:29:24+01:00 (end of run)</p>
+  <p>Dataset: test · run status: COMPLETED</p>
+</header>
+<main>
+
+<div class="note">
+  <strong>How to read this report.</strong> An <em>alert</em> is a possible issue found by a check or a
+  detection method. It is never a confirmed problem: a person must review it and decide.
+  This report is generated automatically from the files of the run; the machine-readable versions are
+  the JSON and CSV files listed in section 10.
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">1,188</div><div class="l">Rows loaded</div></div>
+  <div class="kpi"><div class="v">9 / 11</div><div class="l">Checks passed</div></div>
+  <div class="kpi"><div class="v">82</div><div class="l">Alerts (possible issues)</div></div>
+  <div class="kpi"><div class="v">22 / 60 / 0</div><div class="l">High / Medium / Low</div></div>
+  <div class="kpi"><div class="v">100.00%</div><div class="l">Evidence completion</div></div>
+  <div class="kpi"><div class="v"><span class="badge COMPLETE">COMPLETE</span></div><div class="l">Evidence pack</div></div>
+</div>
+
+<h2>1. Run identity</h2>
+<p class="lead">Who ran what, when, and how long the evidence is kept.</p>
+<table>
+  <tr><th>Run ID</th><td class="mono">RUN-20261214-152922-test-592b</td><th>Started by</th><td>lead-official</td></tr>
+  <tr><th>Started</th><td>2026-12-14T15:29:22+01:00</td><th>Ended</th><td>2026-12-14T15:29:23+01:00</td></tr>
+  <tr><th>Status</th><td>COMPLETED</td><th>AEGIS version</th><td>1.0.0</td></tr>
+  <tr><th>Retention</th><td>5.0 years (until 2031-12-14), from the profile</td><th>Replay of</th><td>–</td></tr>
+</table>
+
+<h2>2. Input</h2>
+<p class="lead">The saved data file used by this run and its fingerprint (SHA-256 hash: any change to the file changes it).</p>
+<table>
+  <tr><th>File</th><td>test_v1.csv</td><th>Rows</th><td>1,188</td></tr>
+  <tr><th>SHA-256</th><td class="mono" colspan="3">b9c87598f4dc42953b3c3694f4b82b9edefc81b525cd55d7cd5bdcf0e4bafcc9</td></tr>
+  <tr><th>Recorded SHA-256</th><td class="mono" colspan="3">b9c87598f4dc42953b3c3694f4b82b9edefc81b525cd55d7cd5bdcf0e4bafcc9</td></tr>
+  <tr><th>Download date</th><td>2026-12-14</td><th>Schema version</th><td>1.0</td></tr>
+  <tr><th>Source</th><td colspan="3"><span class="mono">https://data.bis.org/static/bulk/WS_TC_csv_flat.zip</span><br><span class="mono">https://data.bis.org/static/bulk/WS_CREDIT_GAP_csv_flat.zip</span></td></tr>
+  <tr><th>Saved copy</th><td colspan="3">input/test_v1.csv</td></tr>
+</table>
+
+<h2>3. Configuration</h2>
+<p class="lead">Settings files used (copies are kept in config_snapshot/). No threshold is written in the code.</p>
+<table>
+  <tr><th>Profile</th><td>BIS-CREDIT v1.0 (config_snapshot/profile_bis_credit_v1.0.yaml)</td><th>Control catalogue</th><td>v1.1 (config_snapshot/control_catalogue_v1.1.yaml)</td></tr>
+  <tr><th>Evidence checklist</th><td>v1.0 (config_snapshot/evidence_checklist_v1.0.yaml)</td><th>Matching rule</th><td>v1.0</td></tr>
+  <tr><th>Countries</th><td>FR (France), DE (Germany), IT (Italy), ES (Spain), GB (United Kingdom), US (United States)</td><th>Series</th><td>CREDIT, RATIO, GAP</td></tr>
+</table>
+<h3>Thresholds in use</h3>
+<table>
+  <tr><th>Setting</th><th>Value</th></tr>
+<tr><td>M2 robust z-score: alert above</td><td>3.5</td></tr><tr><td>M2 robust z-score: High severity from</td><td>7</td></tr><tr><td>M2 history window / minimum</td><td>20 / 12 quarters</td></tr><tr><td>M3 change-point: penalty</td><td>8</td></tr><tr><td>M3 change-point: minimum relative shift</td><td>10%</td></tr><tr><td>M3 change-point: minimum duration</td><td>4 quarters</td></tr><tr><td>M4 peers: alert above</td><td>3.5</td></tr><tr><td>M4 peers history window / minimum</td><td>20 / 12 quarters</td></tr><tr><td>DT-02 stale series: identical values in a row</td><td>3</td></tr><tr><td>DT-03 implied GDP change: alert above</td><td>6%</td></tr><tr><td>Quality: stop if rows set aside above</td><td>20%</td></tr><tr><td>LD-04 row count tolerance</td><td>2% of 1188</td></tr><tr><td>LD-05 maximum data age</td><td>400 days</td></tr><tr><td>EV-01 evidence completion threshold</td><td>95%</td></tr><tr><td>EV-04 replay score tolerance</td><td>1e-09</td></tr><tr><td>Evidence retention</td><td>5 years</td></tr></table>
+
+<h2>4. Methods</h2>
+<p class="lead">Each detection method with its version and parameters. A seed is only needed for methods that use randomness.</p>
+<table>
+  <tr><th>Method</th><th>Name</th><th>Version</th><th>History window</th><th>Seed</th><th>Parameters</th></tr>
+  <tr><td>M0</td><td>Data-quality rules (DQ-01 to DQ-05)</td><td>DQ-01 v1.0; DQ-02 v1.0; DQ-03 v1.0; DQ-04 v1.0; DQ-05 v1.0</td><td>whole dataset (2010-Q1 to 2026-Q2)</td><td>not applicable</td><td class="mono">{&#34;limits&#34;: {&#34;CREDIT&#34;: {&#34;max&#34;: null, &#34;min&#34;: 1e-06}, &#34;GAP&#34;: {&#34;max&#34;: 150.0, &#34;min&#34;: -150.0}, &#34;RATIO&#34;: {&#34;max&#34;: 1000.0, &#34;min&#34;: 0.0}}, &#34;periods&#34;: {&#34;expected_quarters_per_series&#34;: 66, &#34;first&#34;: &#34;2010-Q1&#34;, &#34;last&#34;: &#34;2026-Q2&#34;}, &#34;...</td></tr>
+  <tr><td>M1</td><td>Rule checks (stale series, cross-series)</td><td>M1_RULES (DT-02 v1.0; DT-03 v1.0)</td><td>Not applicable (rules look only at consecutive quarters)</td><td>not applicable</td><td class="mono">{&#34;cross_series&#34;: {&#34;control_id&#34;: &#34;DT-03&#34;, &#34;credit_series&#34;: &#34;CREDIT&#34;, &#34;formula&#34;: &#34;implied GDP = credit / ratio x 100; change % quarter on quarter&#34;, &#34;max_implied_gdp_change_pct&#34;: 6.0, &#34;ratio_series&#34;: &#34;RATIO&#34;, &#34;severity&#34;:...</td></tr>
+  <tr><td>M2</td><td>Robust z-score (median and MAD)</td><td>M2_ROBUST_Z v1.0</td><td>Previous 20 quarterly changes of the same series (at least 12); data 2010-Q1 to 2026-Q2</td><td>not applicable</td><td class="mono">{&#34;change&#34;: {&#34;CREDIT&#34;: &#34;log_pct&#34;, &#34;GAP&#34;: &#34;diff&#34;, &#34;RATIO&#34;: &#34;diff&#34;}, &#34;high_if_score_at_least&#34;: 7.0, &#34;min_history&#34;: 12, &#34;one_off_merge&#34;: &#34;move back next quarter merged into the first alert&#34;, &#34;spread&#34;: &#34;1.4826 x MAD (mean ...</td></tr>
+  <tr><td>M3</td><td>Change-point (PELT) with level comparison</td><td>M3_PELT v1.0</td><td>Whole series 2010-Q1 to 2026-Q2 for the change points; levels compared over 4 quarters before and after each change point; usual trend from the changes inside those windows</td><td>not applicable</td><td class="mono">{&#34;algorithm&#34;: &#34;pelt&#34;, &#34;compare_quarters&#34;: 4, &#34;expected_level&#34;: &#34;average of the previous quarters moved forward by the median quarterly change inside both windows (change at the split left out)&#34;, &#34;hold_fraction&#34;: 0.5, ...</td></tr>
+  <tr><td>M4</td><td>Peer divergence (country vs peer median)</td><td>M4_PEERS v1.0</td><td>Previous 20 quarters of the country&#39;s deviation from the peer median (at least 12); data 2010-Q1 to 2026-Q2</td><td>not applicable</td><td class="mono">{&#34;comparison_group&#34;: &#34;the other countries of the profile, same series, same quarter&#34;, &#34;countries&#34;: [&#34;FR&#34;, &#34;DE&#34;, &#34;IT&#34;, &#34;ES&#34;, &#34;GB&#34;, &#34;US&#34;], &#34;min_history&#34;: 12, &#34;one_off_merge&#34;: &#34;move back next quarter merged into the firs...</td></tr>
+</table>
+
+<h2>5. Execution</h2>
+<p class="lead">What each stage did and the result of every control.</p>
+<table>
+  <tr><th>Stage</th><th>Started</th><th>Ended</th><th>Result</th><th>Details</th></tr>
+  <tr><td>run</td><td>2026-12-14T15:29:22+01:00</td><td>2026-12-14T15:29:23+01:00</td><td>finished</td><td>alerts 82</td></tr>
+  <tr><td>load</td><td>2026-12-14T15:29:22+01:00</td><td>2026-12-14T15:29:22+01:00</td><td>finished</td><td>rows_in 1188, rows_out 1188, duration_s 0.033</td></tr>
+  <tr><td>quality</td><td>2026-12-14T15:29:22+01:00</td><td>2026-12-14T15:29:22+01:00</td><td>finished</td><td>rows_in 1188, rows_out 1186, alerts 3, duration_s 0.078</td></tr>
+  <tr><td>detect</td><td>2026-12-14T15:29:22+01:00</td><td>2026-12-14T15:29:23+01:00</td><td>finished</td><td>rows_in 1186, alerts 79, duration_s 1.526</td></tr>
+  <tr><td>explain</td><td>2026-12-14T15:29:23+01:00</td><td>2026-12-14T15:29:23+01:00</td><td>finished</td><td>alerts 82, duration_s 0.042</td></tr>
+  <tr><td>evidence</td><td>2026-12-14T15:29:23+01:00</td><td></td><td>started</td><td></td></tr>
+</table>
+<p>Rows in 1,188 = rows set aside 2 + rows passed 1,186.
+   Warnings logged: 2 · failures logged: 0.</p>
+<h3>Control results</h3>
+<table>
+  <tr><th>Control</th><th>Name</th><th>Result</th><th>Detail</th></tr>
+  <tr><td>LD-01</td><td>Schema check</td><td class="PASS">PASS</td><td>All 7 required columns are present.</td></tr>
+  <tr><td>LD-02</td><td>Types and formats</td><td class="PASS">PASS</td><td>All 1188 periods are well formed and every value is a number or empty (1 empty value(s), checked in stage 2).</td></tr>
+  <tr><td>LD-03</td><td>Source integrity</td><td class="PASS">PASS</td><td>The file hash equals the recorded hash (b9c87598f4dc42953b3c3694f4b82b9edefc81b525cd55d7cd5bdcf0e4bafcc9).</td></tr>
+  <tr><td>LD-04</td><td>Row count</td><td class="PASS">PASS</td><td>1188 rows received, 1188 expected; difference 0.00% (tolerance 2%).</td></tr>
+  <tr><td>LD-05</td><td>Data age</td><td class="PASS">PASS</td><td>Data downloaded on 2026-12-14, 0 day(s) before the run (maximum 400).</td></tr>
+  <tr><td>DQ-01</td><td>Completeness</td><td class="WARN">WARN</td><td>18 series x 66 quarters expected: 1 missing quarter(s) (row absent), 1 empty value(s) (row present).</td></tr>
+  <tr><td>DQ-02</td><td>Uniqueness</td><td class="FAIL">FAIL</td><td>1 series-quarter(s) with more than one row; 1 extra row(s) set aside (first row kept).</td></tr>
+  <tr><td>DQ-03</td><td>Validity</td><td class="PASS">PASS</td><td>All values are within the profile limits.</td></tr>
+  <tr><td>DQ-04</td><td>Timeliness</td><td class="PASS">PASS</td><td>Every series reaches the expected last quarter 2026-Q2.</td></tr>
+  <tr><td>DQ-05</td><td>Reconciliation</td><td class="PASS">PASS</td><td>Rows in 1188 = rows set aside 2 + rows passed 1186. Set aside 0.17% (the run stops above 20%).</td></tr>
+  <tr><td>EX-01</td><td>Explanation completeness</td><td class="PASS">PASS</td><td>All 82 alert(s) have every mandatory field and a summary that quotes their score and threshold.</td></tr>
+</table>
+
+<h2>6. Alerts</h2>
+<p class="lead">82 possible issue(s) in 54 group(s) (alerts on the same series and quarter are grouped and ranked together). Each needs a human review.</p>
+<table>
+  <tr><th>Rank</th><th>Severity</th><th>Series</th><th>Quarter</th><th>Method</th><th>Reason</th><th>Score / limit</th><th>Review status</th><th>Summary</th></tr>
+  <tr>
+    <td class="num">1</td>
+    <td><span class="chip High">High</span></td>
+    <td>FR.CREDIT</td><td>2016-Q1</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">33.61 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (domestic currency, billions) for France rose in 2016-Q1: a change of +24.22% versus the previous quarter. Over the last 20 quarters changes were usually around +1.23% (typical spread 0.68). This change scores 33.61, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">1</td>
+    <td><span class="chip High">High</span></td>
+    <td>FR.CREDIT</td><td>2016-Q1</td><td>M3</td>
+    <td>PERSISTENT_SHIFT</td>
+    <td class="num">9.43 / 3.50</td>
+    <td>New</td>
+    <td>From 2016-Q1, Credit to the private non-financial sector (domestic currency, billions) for France moved to a different level: average 5566.19 over the next 4 quarters versus about 4384.01 expected from its usual trend (+27%); it averaged 4214.56 over the previous 4 quarters. The new level lasted 4 quarters. Score 9.43 against a limit of 3.5. This may be a break, a revision or a data issue and needs review. Other checks also flagged this episode.</td>
+  </tr>
+  <tr>
+    <td class="num">1</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.CREDIT</td><td>2016-Q1</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">49.60 / 3.50</td>
+    <td>New</td>
+    <td>In 2016-Q1, Credit to the private non-financial sector (domestic currency, billions) for France changed by +24.22%, while the median of 5 peer countries changed by +1.07%. The gap of +23.15 scores 49.60 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">1</td>
+    <td><span class="chip High">High</span></td>
+    <td>FR.CREDIT</td><td>2016-Q1</td><td>M1</td>
+    <td>CROSS_SERIES_INCONSISTENCY</td>
+    <td class="num">28.13 / 6.00</td>
+    <td>New</td>
+    <td>For France in 2016-Q1, FR.CREDIT moved from 4288.51 to 5463.81 and FR.RATIO from 194.70 to 193.60. Together they imply that GDP changed by +28.13% in one quarter. A change of 28.13% is above the limit of 6%, so the two series may not be consistent. This needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">2</td>
+    <td><span class="chip High">High</span></td>
+    <td>IT.CREDIT</td><td>2017-Q2</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">18.00 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (domestic currency, billions) for Italy fell in 2017-Q2: a change of -11.29% versus the previous quarter. Over the last 20 quarters changes were usually around -0.29% (typical spread 0.61). This change scores 18.00, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review. The next quarter moved back, so this may be a one-off value.</td>
+  </tr>
+  <tr>
+    <td class="num">2</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>IT.CREDIT</td><td>2017-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">23.90 / 3.50</td>
+    <td>New</td>
+    <td>In 2017-Q2, Credit to the private non-financial sector (domestic currency, billions) for Italy changed by -11.29%, while the median of 5 peer countries changed by +0.64%. The gap of -11.93 scores 23.90 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review. The next quarter moved back, so this may be a one-off value.</td>
+  </tr>
+  <tr>
+    <td class="num">2</td>
+    <td><span class="chip High">High</span></td>
+    <td>IT.CREDIT</td><td>2017-Q2</td><td>M1</td>
+    <td>CROSS_SERIES_INCONSISTENCY</td>
+    <td class="num">9.88 / 6.00</td>
+    <td>New</td>
+    <td>For Italy in 2017-Q2, IT.CREDIT moved from 1939.14 to 1732.12 and IT.RATIO from 113.20 to 112.20. Together they imply that GDP changed by -9.88% in one quarter. A change of 9.88% is above the limit of 6%, so the two series may not be consistent. This needs review. The next quarter moved back, so this may be a one-off value.</td>
+  </tr>
+  <tr>
+    <td class="num">3</td>
+    <td><span class="chip High">High</span></td>
+    <td>GB.CREDIT</td><td>2021-Q4</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">13.00 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (domestic currency, billions) for United Kingdom rose in 2021-Q4: a change of +16.26% versus the previous quarter. Over the last 20 quarters changes were usually around +0.72% (typical spread 1.20). This change scores 13.00, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">3</td>
+    <td><span class="chip High">High</span></td>
+    <td>GB.CREDIT</td><td>2021-Q4</td><td>M3</td>
+    <td>PERSISTENT_SHIFT</td>
+    <td class="num">5.91 / 3.50</td>
+    <td>New</td>
+    <td>From 2021-Q4, Credit to the private non-financial sector (domestic currency, billions) for United Kingdom moved to a different level: average 4437.79 over the next 4 quarters versus about 3796.73 expected from its usual trend (+17%); it averaged 3713.26 over the previous 4 quarters. The new level lasted 4 quarters. Score 5.91 against a limit of 3.5. This may be a break, a revision or a data issue and needs review. Other checks also flagged this episode.</td>
+  </tr>
+  <tr>
+    <td class="num">3</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>GB.CREDIT</td><td>2021-Q4</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">15.66 / 3.50</td>
+    <td>New</td>
+    <td>In 2021-Q4, Credit to the private non-financial sector (domestic currency, billions) for United Kingdom changed by +16.26%, while the median of 5 peer countries changed by +1.48%. The gap of +14.78 scores 15.66 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">3</td>
+    <td><span class="chip High">High</span></td>
+    <td>GB.CREDIT</td><td>2021-Q4</td><td>M1</td>
+    <td>CROSS_SERIES_INCONSISTENCY</td>
+    <td class="num">20.56 / 6.00</td>
+    <td>New</td>
+    <td>For United Kingdom in 2021-Q4, GB.CREDIT moved from 3761.02 to 4424.97 and GB.RATIO from 166.00 to 162.00. Together they imply that GDP changed by +20.56% in one quarter. A change of 20.56% is above the limit of 6%, so the two series may not be consistent. This needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">4</td>
+    <td><span class="chip High">High</span></td>
+    <td>FR.GAP</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">11.94 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for France rose in 2020-Q2: a change of +12.87 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.13 points (typical spread 1.07). This change scores 11.94, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">4</td>
+    <td><span class="chip High">High</span></td>
+    <td>FR.GAP</td><td>2020-Q2</td><td>M3</td>
+    <td>PERSISTENT_SHIFT</td>
+    <td class="num">5.24 / 3.50</td>
+    <td>New</td>
+    <td>From 2020-Q2, Credit-to-GDP gap (actual minus HP trend, percentage points) for France moved to a different level: average 21.39 over the next 4 quarters versus about 10.17 expected from its usual trend, a shift of +11.22 beyond that trend; it averaged 5.15 over the previous 4 quarters. The new level lasted 4 quarters. Score 5.24 against a limit of 3.5. This may be a break, a revision or a data issue and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">4</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.GAP</td><td>2020-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">8.22 / 3.50</td>
+    <td>New</td>
+    <td>In 2020-Q2, Credit-to-GDP gap (actual minus HP trend, percentage points) for France changed by +12.87 points, while the median of 5 peer countries changed by +6.02 points. The gap of +6.85 scores 8.22 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">5</td>
+    <td><span class="chip High">High</span></td>
+    <td>FR.RATIO</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">11.59 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for France rose in 2020-Q2: a change of +15.00 points versus the previous quarter. Over the last 20 quarters changes were usually around +1.25 points (typical spread 1.19). This change scores 11.59, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">5</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.RATIO</td><td>2020-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">9.98 / 3.50</td>
+    <td>New</td>
+    <td>In 2020-Q2, Credit to the private non-financial sector (% of GDP) for France changed by +15.00 points, while the median of 5 peer countries changed by +5.90 points. The gap of +9.10 scores 9.98 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">6</td>
+    <td><span class="chip High">High</span></td>
+    <td>ES.RATIO</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">10.75 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for Spain rose in 2020-Q2: a change of +11.70 points versus the previous quarter. Over the last 20 quarters changes were usually around -1.85 points (typical spread 1.26). This change scores 10.75, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">6</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>ES.RATIO</td><td>2020-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">8.89 / 3.50</td>
+    <td>New</td>
+    <td>In 2020-Q2, Credit to the private non-financial sector (% of GDP) for Spain changed by +11.70 points, while the median of 5 peer countries changed by +5.90 points. The gap of +5.80 scores 8.89 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">7</td>
+    <td><span class="chip High">High</span></td>
+    <td>IT.RATIO</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">9.74 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for Italy rose in 2020-Q2: a change of +5.90 points versus the previous quarter. Over the last 20 quarters changes were usually around -0.60 points (typical spread 0.67). This change scores 9.74, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">8</td>
+    <td><span class="chip High">High</span></td>
+    <td>US.GAP</td><td>2021-Q4</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">9.73 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for United States fell in 2021-Q4: a change of -6.62 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.47 points (typical spread 0.73). This change scores 9.73, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">9</td>
+    <td><span class="chip High">High</span></td>
+    <td>ES.GAP</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">8.69 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for Spain rose in 2020-Q2: a change of +13.28 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.34 points (typical spread 1.49). This change scores 8.69, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">9</td>
+    <td><span class="chip High">High</span></td>
+    <td>ES.GAP</td><td>2020-Q2</td><td>M3</td>
+    <td>PERSISTENT_SHIFT</td>
+    <td class="num">5.77 / 3.50</td>
+    <td>New</td>
+    <td>From 2020-Q2, Credit-to-GDP gap (actual minus HP trend, percentage points) for Spain moved to a different level: average -23.89 over the next 4 quarters versus about -35.70 expected from its usual trend, a shift of +11.81 beyond that trend; it averaged -46.18 over the previous 4 quarters. The new level lasted 5 quarters. Score 5.77 against a limit of 3.5. This may be a break, a revision or a data issue and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">9</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>ES.GAP</td><td>2020-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">4.80 / 3.50</td>
+    <td>New</td>
+    <td>In 2020-Q2, Credit-to-GDP gap (actual minus HP trend, percentage points) for Spain changed by +13.28 points, while the median of 5 peer countries changed by +6.02 points. The gap of +7.26 scores 4.80 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">10</td>
+    <td><span class="chip High">High</span></td>
+    <td>US.RATIO</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">8.47 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for United States rose in 2020-Q2: a change of +5.90 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.25 points (typical spread 0.67). This change scores 8.47, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">10</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.RATIO</td><td>2020-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">6.07 / 3.50</td>
+    <td>New</td>
+    <td>In 2020-Q2, Credit to the private non-financial sector (% of GDP) for United States changed by +5.90 points, while the median of 5 peer countries changed by +8.70 points. The gap of -2.80 scores 6.07 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">11</td>
+    <td><span class="chip High">High</span></td>
+    <td>US.GAP</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">7.95 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for United States rose in 2020-Q2: a change of +5.57 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.53 points (typical spread 0.63). This change scores 7.95, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">11</td>
+    <td><span class="chip High">High</span></td>
+    <td>US.GAP</td><td>2020-Q2</td><td>M3</td>
+    <td>PERSISTENT_SHIFT</td>
+    <td class="num">7.85 / 3.50</td>
+    <td>New</td>
+    <td>From 2020-Q2, Credit-to-GDP gap (actual minus HP trend, percentage points) for United States moved to a different level: average 4.14 over the next 4 quarters versus about -2.62 expected from its usual trend, a shift of +6.76 beyond that trend; it averaged -4.53 over the previous 4 quarters. The new level lasted 6 quarters. Score 7.85 against a limit of 3.5. This may be a break, a revision or a data issue and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">11</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.GAP</td><td>2020-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">4.16 / 3.50</td>
+    <td>New</td>
+    <td>In 2020-Q2, Credit-to-GDP gap (actual minus HP trend, percentage points) for United States changed by +5.57 points, while the median of 5 peer countries changed by +8.85 points. The gap of -3.28 scores 4.16 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">12</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>IT.GAP</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">5.93 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for Italy rose in 2020-Q2: a change of +6.02 points versus the previous quarter. Over the last 20 quarters changes were usually around -0.11 points (typical spread 1.03). This change scores 5.93, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">12</td>
+    <td><span class="chip High">High</span></td>
+    <td>IT.GAP</td><td>2020-Q2</td><td>M3</td>
+    <td>PERSISTENT_SHIFT</td>
+    <td class="num">7.26 / 3.50</td>
+    <td>New</td>
+    <td>From 2020-Q2, Credit-to-GDP gap (actual minus HP trend, percentage points) for Italy moved to a different level: average -4.97 over the next 4 quarters versus about -10.71 expected from its usual trend, a shift of +5.74 beyond that trend; it averaged -16.02 over the previous 4 quarters. The new level lasted 4 quarters. Score 7.26 against a limit of 3.5. This may be a break, a revision or a data issue and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">13</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>ES.CREDIT</td><td>2023-Q1</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">3.94 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (domestic currency, billions) for Spain rose in 2023-Q1: a change of +3.08% versus the previous quarter. Over the last 18 quarters changes were usually around +0.22% (typical spread 0.73). This change scores 3.94, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review. The next quarter moved back, so this may be a one-off value.</td>
+  </tr>
+  <tr>
+    <td class="num">13</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>ES.CREDIT</td><td>2023-Q1</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">4.91 / 3.50</td>
+    <td>New</td>
+    <td>In 2023-Q1, Credit to the private non-financial sector (domestic currency, billions) for Spain changed by +3.08%, while the median of 5 peer countries changed by +0.30%. The gap of +2.78 scores 4.91 against the usual gaps of the last 18 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">13</td>
+    <td><span class="chip High">High</span></td>
+    <td>ES.CREDIT</td><td>2023-Q1</td><td>M1</td>
+    <td>CROSS_SERIES_INCONSISTENCY</td>
+    <td class="num">6.20 / 6.00</td>
+    <td>New</td>
+    <td>For Spain in 2023-Q1, ES.CREDIT moved from 1949.89 to 2010.93 and ES.RATIO from 141.70 to 137.60. Together they imply that GDP changed by +6.20% in one quarter. A change of 6.20% is above the limit of 6%, so the two series may not be consistent. This needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">14</td>
+    <td><span class="chip High">High</span></td>
+    <td>GB.RATIO</td><td>2023-Q2</td><td>M0</td>
+    <td>DUPLICATE</td>
+    <td class="num">– / –</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for United Kingdom has 2 rows for 2023-Q2 where one is expected, with the same value. The first row was kept for detection and the others were set aside. This may be a duplicated record and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">15</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>DE.RATIO</td><td>2017-Q1</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">6.91 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for Germany rose in 2017-Q1: a change of +4.10 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.00 points (typical spread 0.59). This change scores 6.91, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review. The next quarter moved back, so this may be a one-off value.</td>
+  </tr>
+  <tr>
+    <td class="num">15</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>DE.RATIO</td><td>2017-Q1</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">5.13 / 3.50</td>
+    <td>New</td>
+    <td>In 2017-Q1, Credit to the private non-financial sector (% of GDP) for Germany changed by +4.10 points, while the median of 5 peer countries changed by +0.20 points. The gap of +3.90 scores 5.13 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review. The next quarter moved back, so this may be a one-off value.</td>
+  </tr>
+  <tr>
+    <td class="num">16</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.RATIO</td><td>2021-Q1</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">6.89 / 3.50</td>
+    <td>New</td>
+    <td>In 2021-Q1, Credit to the private non-financial sector (% of GDP) for France changed by -1.60 points, while the median of 5 peer countries changed by +1.10 points. The gap of -2.70 scores 6.89 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">17</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.GAP</td><td>2021-Q2</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">6.83 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for France fell in 2021-Q2: a change of -8.52 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.52 points (typical spread 1.32). This change scores 6.83, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">17</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.GAP</td><td>2021-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">5.53 / 3.50</td>
+    <td>New</td>
+    <td>In 2021-Q2, Credit-to-GDP gap (actual minus HP trend, percentage points) for France changed by -8.52 points, while the median of 5 peer countries changed by -3.54 points. The gap of -4.98 scores 5.53 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">18</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.CREDIT</td><td>2020-Q1</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">6.55 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (domestic currency, billions) for United States rose in 2020-Q1: a change of +2.73% versus the previous quarter. Over the last 20 quarters changes were usually around +1.12% (typical spread 0.25). This change scores 6.55, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">19</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.RATIO</td><td>2021-Q2</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">6.03 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for France fell in 2021-Q2: a change of -6.80 points versus the previous quarter. Over the last 20 quarters changes were usually around +1.70 points (typical spread 1.41). This change scores 6.03, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">19</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.RATIO</td><td>2021-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">6.45 / 3.50</td>
+    <td>New</td>
+    <td>In 2021-Q2, Credit to the private non-financial sector (% of GDP) for France changed by -6.80 points, while the median of 5 peer countries changed by -4.40 points. The gap of -2.40 scores 6.45 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">20</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.GAP</td><td>2021-Q3</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">6.44 / 3.50</td>
+    <td>New</td>
+    <td>In 2021-Q3, Credit-to-GDP gap (actual minus HP trend, percentage points) for United States changed by +3.73 points, while the median of 5 peer countries changed by -2.68 points. The gap of +6.41 scores 6.44 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review. The next quarter moved back, so this may be a one-off value.</td>
+  </tr>
+  <tr>
+    <td class="num">21</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>IT.GAP</td><td>2021-Q2</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">6.27 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for Italy fell in 2021-Q2: a change of -4.35 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.12 points (typical spread 0.71). This change scores 6.27, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">22</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.RATIO</td><td>2020-Q3</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">5.85 / 3.50</td>
+    <td>New</td>
+    <td>In 2020-Q3, Credit to the private non-financial sector (% of GDP) for United States changed by +0.90 points, while the median of 5 peer countries changed by +3.20 points. The gap of -2.30 scores 5.85 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">23</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.RATIO</td><td>2023-Q4</td><td>M1</td>
+    <td>STALE_SERIES</td>
+    <td class="num">5.00 / 3.00</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for United States shows the same value 150 for 5 quarters in a row, from 2023-Q3 to 2024-Q3. The alert limit is 3 identical quarters. A value that does not move may mean the series was not updated and needs review. Other checks also flagged this episode.</td>
+  </tr>
+  <tr>
+    <td class="num">24</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>IT.RATIO</td><td>2021-Q2</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">5.67 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for Italy fell in 2021-Q2: a change of -4.40 points versus the previous quarter. Over the last 20 quarters changes were usually around -0.20 points (typical spread 0.74). This change scores 5.67, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">25</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>DE.RATIO</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">5.45 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for Germany rose in 2020-Q2: a change of +5.40 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.15 points (typical spread 0.96). This change scores 5.45, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">25</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>DE.RATIO</td><td>2020-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">4.29 / 3.50</td>
+    <td>New</td>
+    <td>In 2020-Q2, Credit to the private non-financial sector (% of GDP) for Germany changed by +5.40 points, while the median of 5 peer countries changed by +8.70 points. The gap of -3.30 scores 4.29 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">26</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>DE.GAP</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">5.43 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for Germany rose in 2020-Q2: a change of +5.19 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.53 points (typical spread 0.86). This change scores 5.43, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">26</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>DE.GAP</td><td>2020-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">4.89 / 3.50</td>
+    <td>New</td>
+    <td>In 2020-Q2, Credit-to-GDP gap (actual minus HP trend, percentage points) for Germany changed by +5.19 points, while the median of 5 peer countries changed by +8.85 points. The gap of -3.66 scores 4.89 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">27</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>DE.GAP</td><td>2014-Q4</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">4.64 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for Germany fell in 2014-Q4: a change of -3.50 points versus the previous quarter. Over the last 18 quarters changes were usually around +0.00 points (typical spread 0.76). This change scores 4.64, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">27</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>DE.GAP</td><td>2014-Q4</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">5.35 / 3.50</td>
+    <td>New</td>
+    <td>In 2014-Q4, Credit-to-GDP gap (actual minus HP trend, percentage points) for Germany changed by -3.50 points, while the median of 5 peer countries changed by -0.78 points. The gap of -2.72 scores 5.35 against the usual gaps of the last 18 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">28</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>DE.CREDIT</td><td>2014-Q4</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">5.33 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (domestic currency, billions) for Germany fell in 2014-Q4: a change of -2.04% versus the previous quarter. Over the last 18 quarters changes were usually around +0.64% (typical spread 0.50). This change scores 5.33, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">29</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.GAP</td><td>2021-Q1</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">5.11 / 3.50</td>
+    <td>New</td>
+    <td>In 2021-Q1, Credit-to-GDP gap (actual minus HP trend, percentage points) for France changed by -3.90 points, while the median of 5 peer countries changed by +0.73 points. The gap of -4.62 scores 5.11 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">30</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>ES.RATIO</td><td>2020-Q4</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">4.88 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for Spain rose in 2020-Q4: a change of +4.40 points versus the previous quarter. Over the last 20 quarters changes were usually around -1.75 points (typical spread 1.26). This change scores 4.88, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">30</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>ES.RATIO</td><td>2020-Q4</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">4.99 / 3.50</td>
+    <td>New</td>
+    <td>In 2020-Q4, Credit to the private non-financial sector (% of GDP) for Spain changed by +4.40 points, while the median of 5 peer countries changed by +2.10 points. The gap of +2.30 scores 4.99 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">31</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>ES.CREDIT</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">4.84 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (domestic currency, billions) for Spain rose in 2020-Q2: a change of +2.02% versus the previous quarter. Over the last 18 quarters changes were usually around -0.30% (typical spread 0.48). This change scores 4.84, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">32</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.GAP</td><td>2023-Q3</td><td>M1</td>
+    <td>STALE_SERIES</td>
+    <td class="num">4.00 / 3.00</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for France shows the same value -9.166 for 4 quarters in a row, from 2023-Q2 to 2024-Q1. The alert limit is 3 identical quarters. A value that does not move may mean the series was not updated and needs review. Other checks also flagged this episode.</td>
+  </tr>
+  <tr>
+    <td class="num">33</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.RATIO</td><td>2020-Q4</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">4.64 / 3.50</td>
+    <td>New</td>
+    <td>In 2020-Q4, Credit to the private non-financial sector (% of GDP) for United States changed by +1.10 points, while the median of 5 peer countries changed by +3.60 points. The gap of -2.50 scores 4.64 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">34</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>DE.RATIO</td><td>2014-Q4</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">4.60 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for Germany fell in 2014-Q4: a change of -4.10 points versus the previous quarter. Over the last 18 quarters changes were usually around -0.35 points (typical spread 0.82). This change scores 4.60, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">35</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>DE.GAP</td><td>2021-Q2</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">4.59 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for Germany fell in 2021-Q2: a change of -3.04 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.97 points (typical spread 0.87). This change scores 4.59, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">36</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.GAP</td><td>2023-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">4.57 / 3.50</td>
+    <td>New</td>
+    <td>In 2023-Q2, Credit-to-GDP gap (actual minus HP trend, percentage points) for France changed by -3.96 points, while the median of 5 peer countries changed by -1.18 points. The gap of -2.77 scores 4.57 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">37</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.CREDIT</td><td>2021-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">4.56 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (domestic currency, billions) for United States rose in 2021-Q2: a change of +2.73% versus the previous quarter. Over the last 20 quarters changes were usually around +1.14% (typical spread 0.35). This change scores 4.56, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">38</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>GB.RATIO</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">4.48 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for United Kingdom rose in 2020-Q2: a change of +8.70 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.40 points (typical spread 1.85). This change scores 4.48, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">39</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>IT.RATIO</td><td>2020-Q3</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">4.48 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for Italy rose in 2020-Q3: a change of +3.20 points versus the previous quarter. Over the last 20 quarters changes were usually around -0.45 points (typical spread 0.82). This change scores 4.48, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">40</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>GB.GAP</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">4.46 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for United Kingdom rose in 2020-Q2: a change of +8.85 points versus the previous quarter. Over the last 20 quarters changes were usually around +1.05 points (typical spread 1.75). This change scores 4.46, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">41</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.GAP</td><td>2021-Q2</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">4.39 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for United States fell in 2021-Q2: a change of -2.24 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.53 points (typical spread 0.63). This change scores 4.39, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review. The next quarter moved back, so this may be a one-off value.</td>
+  </tr>
+  <tr>
+    <td class="num">42</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>GB.CREDIT</td><td>2025-Q1</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">4.36 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (domestic currency, billions) for United Kingdom fell in 2025-Q1: a change of -2.26% versus the previous quarter. Over the last 20 quarters changes were usually around +0.71% (typical spread 0.68). This change scores 4.36, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">42</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>GB.CREDIT</td><td>2025-Q1</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">3.74 / 3.50</td>
+    <td>New</td>
+    <td>In 2025-Q1, Credit to the private non-financial sector (domestic currency, billions) for United Kingdom changed by -2.26%, while the median of 5 peer countries changed by +0.68%. The gap of -2.93 scores 3.74 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">43</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>IT.RATIO</td><td>2022-Q1</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">4.05 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for Italy fell in 2022-Q1: a change of -3.00 points versus the previous quarter. Over the last 20 quarters changes were usually around -0.30 points (typical spread 0.67). This change scores 4.05, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">44</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.CREDIT</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">3.91 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (domestic currency, billions) for France rose in 2020-Q2: a change of +3.48% versus the previous quarter. Over the last 20 quarters changes were usually around +1.12% (typical spread 0.60). This change scores 3.91, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">45</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.RATIO</td><td>2020-Q1</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">3.91 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for United States rose in 2020-Q1: a change of +3.10 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.20 points (typical spread 0.74). This change scores 3.91, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">46</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>FR.GAP</td><td>2016-Q1</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">3.85 / 3.50</td>
+    <td>New</td>
+    <td>In 2016-Q1, Credit-to-GDP gap (actual minus HP trend, percentage points) for France changed by -2.10 points, while the median of 5 peer countries changed by +1.07 points. The gap of -3.16 scores 3.85 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">47</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.RATIO</td><td>2021-Q2</td><td>M4</td>
+    <td>PEER_DIVERGENCE</td>
+    <td class="num">3.84 / 3.50</td>
+    <td>New</td>
+    <td>In 2021-Q2, Credit to the private non-financial sector (% of GDP) for United States changed by -2.00 points, while the median of 5 peer countries changed by -4.90 points. The gap of +2.90 scores 3.84 against the usual gaps of the last 20 quarters, above the alert limit of 3.5. This may be a country-specific data issue or a genuine local movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">48</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.GAP</td><td>2020-Q1</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">3.67 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for United States rose in 2020-Q1: a change of +3.14 points versus the previous quarter. Over the last 20 quarters changes were usually around +0.47 points (typical spread 0.73). This change scores 3.67, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">49</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>ES.GAP</td><td>2016-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">3.60 / 3.50</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for Spain rose in 2016-Q2: a change of +0.78 points versus the previous quarter. Over the last 20 quarters changes were usually around -2.85 points (typical spread 1.01). This change scores 3.60, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">50</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>IT.RATIO</td><td>2015-Q4</td><td>M2</td>
+    <td>POINT_DROP</td>
+    <td class="num">3.57 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for Italy fell in 2015-Q4: a change of -2.10 points versus the previous quarter. Over the last 20 quarters changes were usually around -0.25 points (typical spread 0.52). This change scores 3.57, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">51</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>ES.RATIO</td><td>2018-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">3.52 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (% of GDP) for Spain fell in 2018-Q2: a change of -0.20 points versus the previous quarter. Over the last 20 quarters changes were usually around -2.55 points (typical spread 0.67). This change scores 3.52, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">52</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>US.CREDIT</td><td>2020-Q2</td><td>M2</td>
+    <td>POINT_SPIKE</td>
+    <td class="num">3.50 / 3.50</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (domestic currency, billions) for United States rose in 2020-Q2: a change of +1.99% versus the previous quarter. Over the last 20 quarters changes were usually around +1.12% (typical spread 0.25). This change scores 3.50, above the alert limit of 3.5. It may be a data issue or a genuine movement and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">53</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>ES.CREDIT</td><td>2019-Q4</td><td>M0</td>
+    <td>MISSING_PERIOD</td>
+    <td class="num">– / –</td>
+    <td>New</td>
+    <td>Credit to the private non-financial sector (domestic currency, billions) for Spain has no row for 2019-Q4: the quarter is absent from the file (65 of 66 expected quarters present). Detection could not check this quarter. This may be a gap in the extract and needs review.</td>
+  </tr>
+  <tr>
+    <td class="num">54</td>
+    <td><span class="chip Medium">Medium</span></td>
+    <td>GB.GAP</td><td>2024-Q4</td><td>M0</td>
+    <td>MISSING_VALUE</td>
+    <td class="num">– / –</td>
+    <td>New</td>
+    <td>Credit-to-GDP gap (actual minus HP trend, percentage points) for United Kingdom has a row for 2024-Q4 but its value is empty. The empty value was set aside, so detection could not check this quarter. This may be a gap in the source or the extract and needs review.</td>
+  </tr>
+</table>
+
+<h2>7. Review decisions</h2>
+<p class="lead">Decisions recorded by reviewers (latest version per alert). Earlier versions are kept in reviews.jsonl.</p>
+<p>No review decision recorded yet: every alert is still New.</p>
+<p>Alerts by review status:
+New 82 · Confirmed anomaly 0 · Expected movement 0 · False positive 0 · Deferred 0.</p>
+
+<h2>8. Evidence completeness</h2>
+<p class="lead">Every field of every record is one checklist item (checklist 1.0). Completion = complete items ÷ applicable items. Items that do not apply are excluded with a reason.</p>
+<div class="note good">
+  <span class="badge COMPLETE">COMPLETE</span>
+  728 of 728 items complete = <strong>100.00%</strong>
+  (threshold 95%). All required evidence is present: 728 of 728 applicable items complete (100.00%), no blocker missing.
+</div>
+<table>
+  <tr><th>Component (brief App. B)</th><th>Complete</th><th>Applicable</th><th>%</th><th>Excluded</th><th>Missing</th></tr>
+  <tr><td>Run identity</td><td class="num">6</td><td class="num">6</td><td class="num">100.00</td><td class="num">0</td><td class="num">0</td></tr>
+  <tr><td>Input</td><td class="num">6</td><td class="num">6</td><td class="num">100.00</td><td class="num">0</td><td class="num">0</td></tr>
+  <tr><td>Configuration</td><td class="num">7</td><td class="num">7</td><td class="num">100.00</td><td class="num">0</td><td class="num">0</td></tr>
+  <tr><td>Model</td><td class="num">24</td><td class="num">24</td><td class="num">100.00</td><td class="num">1</td><td class="num">0</td></tr>
+  <tr><td>Execution</td><td class="num">12</td><td class="num">12</td><td class="num">100.00</td><td class="num">0</td><td class="num">0</td></tr>
+  <tr><td>Alerts</td><td class="num">650</td><td class="num">650</td><td class="num">100.00</td><td class="num">6</td><td class="num">0</td></tr>
+  <tr><td>Review</td><td class="num">0</td><td class="num">0</td><td class="num">0.00</td><td class="num">82</td><td class="num">0</td></tr>
+  <tr><td>Output</td><td class="num">3</td><td class="num">3</td><td class="num">100.00</td><td class="num">1</td><td class="num">0</td></tr>
+  <tr><td>Reproducibility</td><td class="num">2</td><td class="num">2</td><td class="num">100.00</td><td class="num">1</td><td class="num">0</td></tr>
+  <tr><td>File index</td><td class="num">18</td><td class="num">18</td><td class="num">100.00</td><td class="num">0</td><td class="num">0</td></tr>
+</table>
+<h3>Evidence controls</h3>
+<table>
+  <tr><th>Control</th><th>Result</th><th>Detail</th></tr>
+  <tr><td>EV-01</td><td class="PASS">PASS</td><td>100.00% complete (threshold 95%), 0 required item(s) missing</td></tr>
+  <tr><td>EV-02</td><td class="PASS">PASS</td><td>All 4 blockers present</td></tr>
+  <tr><td>EV-03</td><td class="NOT_RUN">not run</td><td>No earlier evidence version to re-check.</td></tr>
+  <tr><td>EV-04</td><td class="NOT_RUN">not run</td><td>Not yet replayed.</td></tr>
+</table>
+<h3>Blockers (EV-02)</h3>
+<table>
+  <tr><th>Blocker</th><th>Present</th><th>Detail</th></tr>
+  <tr><td>Saved input file and its hash (input/)</td><td class="PASS">Yes</td><td>present</td></tr>
+  <tr><td>Execution settings: profile and control catalogue (config_snapshot/)</td><td class="PASS">Yes</td><td>present</td></tr>
+  <tr><td>Software versions (environment.json)</td><td class="PASS">Yes</td><td>present</td></tr>
+  <tr><td>File index with hashes (manifest.json)</td><td class="PASS">Yes</td><td>present</td></tr>
+</table>
+<h3>Missing items (0)</h3>
+<p>None.</p>
+<h3>Exclusions (91)</h3>
+<table>
+  <tr><th>Reason</th><th>Items</th></tr>
+<tr><td>Alert still New: no review decision recorded yet, so review fields do not apply.</td><td class="num">82</td></tr><tr><td>Data-quality rule (pass/fail check): it has no numeric score or threshold.</td><td class="num">6</td></tr><tr><td>Not yet replayed: replay (EV-04) is run on demand, its comparison is added to a later evidence version.</td><td class="num">1</td></tr><tr><td>PDF report not produced: no PDF library is installed; the HTML report is the readable report.</td><td class="num">1</td></tr><tr><td>The method has no random component, so no random seed applies.</td><td class="num">1</td></tr></table>
+
+<h2>9. Reproducibility</h2>
+<p class="lead">Software used and how to replay this run with the same input and settings.</p>
+<table>
+  <tr><th>Python</th><td>3.12.10</td><th>Platform</th><td>Windows-11-10.0.26300-SP0</td></tr>
+  <tr><th>Git commit</th><td class="mono">52019d8a54044c0aa8e956e2f9de97bea4c17ee3</td><th>Installed packages</th><td>54 (full list in environment.json)</td></tr>
+  <tr><th>Random seed</th><td>42</td><th>Replay tolerance</th><td>1e-09</td></tr>
+</table>
+<p>Commands (from the project folder, see reproduce.md):</p>
+<pre class="mono">.venv\Scripts\python -m aegis verify RUN-20261214-152922-test-592b
+.venv\Scripts\python -m aegis replay RUN-20261214-152922-test-592b
+</pre>
+
+<h2>10. File index</h2>
+<p class="lead">Files of the run covered by this evidence version, with their SHA-256 hash. The full index, including the files of this evidence folder, is manifest.json; "python -m aegis verify RUN-20261214-152922-test-592b" re-checks every hash.</p>
+<table>
+  <tr><th>File</th><th>Component</th><th>Format</th><th>Size (bytes)</th><th>SHA-256 (first 16)</th><th>Status</th></tr>
+  <tr><td class="mono">config_snapshot/control_catalogue_v1.1.yaml</td><td>Configuration</td><td>yaml</td><td class="num">14,351</td><td class="mono">ccfa2843a2add4b1</td><td>OK</td></tr>
+  <tr><td class="mono">config_snapshot/evidence_checklist_v1.0.yaml</td><td>Configuration</td><td>yaml</td><td class="num">10,167</td><td class="mono">0881ccfefd6c94ed</td><td>OK</td></tr>
+  <tr><td class="mono">config_snapshot/matching_rule_v1.0.yaml</td><td>Configuration</td><td>yaml</td><td class="num">2,449</td><td class="mono">6f4f1a696135618b</td><td>OK</td></tr>
+  <tr><td class="mono">config_snapshot/profile_bis_credit_v1.0.yaml</td><td>Configuration</td><td>yaml</td><td class="num">4,161</td><td class="mono">f0fde5e184db7fd6</td><td>OK</td></tr>
+  <tr><td class="mono">execution_log.jsonl</td><td>Execution</td><td>jsonl</td><td class="num">3,028</td><td class="mono">2619fc10a8de6de8</td><td>OK</td></tr>
+  <tr><td class="mono">input/test_v1.csv</td><td>Input</td><td>csv</td><td class="num">58,244</td><td class="mono">b9c87598f4dc4295</td><td>OK</td></tr>
+  <tr><td class="mono">input/test_v1.csv.sha256</td><td>Input</td><td>sha256</td><td class="num">78</td><td class="mono">1d4fa9761e65a985</td><td>OK</td></tr>
+  <tr><td class="mono">input/test_v1.meta.json</td><td>Input</td><td>json</td><td class="num">5,367</td><td class="mono">66f242db30c7a20a</td><td>OK</td></tr>
+  <tr><td class="mono">model_evidence.json</td><td>Model</td><td>json</td><td class="num">4,363</td><td class="mono">49dbaef1398ae9e6</td><td>OK</td></tr>
+  <tr><td class="mono">run.json</td><td>Run identity</td><td>json</td><td class="num">482</td><td class="mono">5ff1b34a8b711f0e</td><td>OK</td></tr>
+  <tr><td class="mono">stage1_load.json</td><td>Input</td><td>json</td><td class="num">2,665</td><td class="mono">a246379be08f4313</td><td>OK</td></tr>
+  <tr><td class="mono">stage2_clean.csv</td><td>Execution</td><td>csv</td><td class="num">58,258</td><td class="mono">a40349ba0fd8bdb2</td><td>OK</td></tr>
+  <tr><td class="mono">stage2_quality.json</td><td>Execution</td><td>json</td><td class="num">11,898</td><td class="mono">7aa1838b3cc0effa</td><td>OK</td></tr>
+  <tr><td class="mono">stage3_detect.json</td><td>Model</td><td>json</td><td class="num">199,877</td><td class="mono">a2f16ec31d38df14</td><td>OK</td></tr>
+  <tr><td class="mono">stage4_alerts.csv</td><td>Alerts</td><td>csv</td><td class="num">159,852</td><td class="mono">76a43529b1d90904</td><td>OK</td></tr>
+  <tr><td class="mono">stage4_alerts.json</td><td>Alerts</td><td>json</td><td class="num">274,937</td><td class="mono">2bd177ecc1111024</td><td>OK</td></tr>
+</table>
+<p>Generated in this evidence folder: environment.json, summary_metrics.json, alerts_dataset.csv, reproduce.md, completeness.json, report.html, manifest.json.</p>
+
+</main>
+<footer>
+  Generated by AEGIS 1.0.0 from public BIS data only. Evidence versions are never overwritten: a new review or correction creates a new version.
+</footer>
+</body>
+</html>

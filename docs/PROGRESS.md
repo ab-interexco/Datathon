@@ -30,5 +30,5 @@ Deadline: Wed 16 Dec 2026, 12:00 Paris. Target: done and verified Tue 15 Dec eve
 
 | Run | run_id | Status | Notes |
 |---|---|---|---|
-| Reference | – | – | |
-| Test | – | – | |
+| Reference | RUN-20261214-152919-reference-539c | COMPLETED, evidence v1 100% COMPLETE | 1,188 rows, 11/11 checks PASS, 61 alerts (High 11, Medium 50) in groups; replayed as RUN-20261214-152928-reference-7c3d: 61/61 IDs identical, max score diff 0; verify: 22/22 files intact |
+| Test | RUN-20261214-152922-test-592b | COMPLETED, evidence v1 100% COMPLETE; frozen (alert ids sha 8b570c59…) then evaluated | 82 alerts (High 22, Medium 60). **Found 11/11 (recall 100%)**, precision 23/82 = 28.0% (groups 12/54 = 22.2%). All 59 unmatched alerts have the same alert_id as an alert on the untouched reference (genuine movements); all 22 alerts new in the test set match a deliberate error. Register hash matches. |

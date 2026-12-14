@@ -6,3 +6,8 @@ runs/*
 !runs/.gitkeep
 data/raw/*.csv
 .streamlit/secrets.toml
+_scratch_runs_archive/
+# Official runs are kept in git (technical design §3: "git-ignored except demo runs")
+!runs/RUN-20261214-152919-reference-539c/
+!runs/RUN-20261214-152922-test-592b/
+!runs/RUN-20261214-152928-reference-7c3d/

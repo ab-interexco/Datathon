@@ -1,0 +1,11 @@
+{
+  "alert_count": 82,
+  "alert_ids_sha256": "8b570c598b4f24a8709198b4c88e0763796677b81c3d364768ab4a7891a12c7f",
+  "dataset": "test",
+  "file": "stage4_alerts.json",
+  "frozen_at": "2026-12-14T15:29:31+01:00",
+  "frozen_by": "cli",
+  "note": "Alerts locked before any comparison with the error register (FR-EVAL-01).",
+  "run_id": "RUN-20261214-152922-test-592b",
+  "sha256": "2bd177ecc11110245a6e072f087253ea50ec428b436737b9c425c8f51b4fed4b"
+}

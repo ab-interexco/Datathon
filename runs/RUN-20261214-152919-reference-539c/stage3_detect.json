@@ -1,0 +1,5692 @@
+{
+  "alerts": [
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "DE",
+      "expected_range": [
+        3993.204126614459,
+        4136.026935826058
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 3956.632,
+      "period": "2014-Q4",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -2.035636155938642,
+        "change_kind": "log_pct",
+        "median": 0.6415278912060043,
+        "previous_period": "2014-Q3",
+        "previous_value": 4038.0,
+        "spread": 0.5020243117912659,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "%",
+        "window_used": 18
+      },
+      "score": 5.332737846086167,
+      "series": "CREDIT",
+      "series_id": "DE.CREDIT",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2013-Q4",
+          "series_id": "DE.CREDIT",
+          "value": 3978.091
+        },
+        {
+          "period": "2014-Q1",
+          "series_id": "DE.CREDIT",
+          "value": 4003.99
+        },
+        {
+          "period": "2014-Q2",
+          "series_id": "DE.CREDIT",
+          "value": 4043.018
+        },
+        {
+          "period": "2014-Q3",
+          "series_id": "DE.CREDIT",
+          "value": 4038.0
+        },
+        {
+          "period": "2014-Q4",
+          "series_id": "DE.CREDIT",
+          "value": 3956.632
+        },
+        {
+          "period": "2015-Q1",
+          "series_id": "DE.CREDIT",
+          "value": 4004.537
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -2.04% vs typical +0.64% (typical spread 0.50%)",
+        "Score 5.3 is above the alert limit of 3.5",
+        "Value 3956.632 is outside the expected range 3993.204 to 4136.027"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "DE",
+      "expected_range": [
+        -12.138924815,
+        -6.849675185000002
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": -12.9976,
+      "period": "2014-Q4",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -3.5029000000000003,
+        "change_kind": "diff",
+        "median": 0.00039999999999906777,
+        "previous_period": "2014-Q3",
+        "previous_value": -9.4947,
+        "spread": 0.7556070899999995,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 18
+      },
+      "score": 4.636404351367325,
+      "series": "GAP",
+      "series_id": "DE.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2013-Q4",
+          "series_id": "DE.GAP",
+          "value": -8.585
+        },
+        {
+          "period": "2014-Q1",
+          "series_id": "DE.GAP",
+          "value": -8.914
+        },
+        {
+          "period": "2014-Q2",
+          "series_id": "DE.GAP",
+          "value": -8.5389
+        },
+        {
+          "period": "2014-Q3",
+          "series_id": "DE.GAP",
+          "value": -9.4947
+        },
+        {
+          "period": "2014-Q4",
+          "series_id": "DE.GAP",
+          "value": -12.9976
+        },
+        {
+          "period": "2015-Q1",
+          "series_id": "DE.GAP",
+          "value": -11.7431
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -3.50 pp vs typical +0.00 pp (typical spread 0.76 pp)",
+        "Score 4.6 is above the alert limit of 3.5",
+        "Value -12.9976 is outside the expected range -12.1389 to -6.8497"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "ES.GAP",
+        "FR.GAP",
+        "GB.GAP",
+        "IT.GAP",
+        "US.GAP"
+      ],
+      "control_id": "DT-04",
+      "country": "DE",
+      "expected_range": [
+        -11.727903299999998,
+        -6.922796700000003
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": -12.9976,
+      "period": "2014-Q4",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": -3.5029000000000003,
+        "change_kind": "diff",
+        "deviation": -2.7223000000000006,
+        "peer_median": -0.7805999999999997,
+        "peer_values": {
+          "ES": -4.758600000000001,
+          "FR": -0.001100000000000101,
+          "GB": -0.7805999999999997,
+          "IT": -1.7280999999999995,
+          "US": 0.7797999999999998
+        },
+        "previous_value": -9.4947,
+        "spread": 0.6864437999999993,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 0.9499499999999995,
+        "unit_label": "pp",
+        "window_used": 18
+      },
+      "score": 5.349673199757946,
+      "series": "GAP",
+      "series_id": "DE.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2013-Q4",
+          "series_id": "DE.GAP",
+          "value": -8.585
+        },
+        {
+          "period": "2014-Q1",
+          "series_id": "DE.GAP",
+          "value": -8.914
+        },
+        {
+          "period": "2014-Q2",
+          "series_id": "DE.GAP",
+          "value": -8.5389
+        },
+        {
+          "period": "2014-Q3",
+          "series_id": "DE.GAP",
+          "value": -9.4947
+        },
+        {
+          "period": "2014-Q4",
+          "series_id": "DE.GAP",
+          "value": -12.9976
+        },
+        {
+          "period": "2015-Q1",
+          "series_id": "DE.GAP",
+          "value": -11.7431
+        },
+        {
+          "period": "2014-Q3",
+          "series_id": "ES.GAP",
+          "value": -38.407
+        },
+        {
+          "period": "2014-Q4",
+          "series_id": "ES.GAP",
+          "value": -43.1656
+        },
+        {
+          "period": "2014-Q3",
+          "series_id": "FR.GAP",
+          "value": 4.2196
+        },
+        {
+          "period": "2014-Q4",
+          "series_id": "FR.GAP",
+          "value": 4.2185
+        },
+        {
+          "period": "2014-Q3",
+          "series_id": "GB.GAP",
+          "value": -26.5315
+        },
+        {
+          "period": "2014-Q4",
+          "series_id": "GB.GAP",
+          "value": -27.3121
+        },
+        {
+          "period": "2014-Q3",
+          "series_id": "IT.GAP",
+          "value": -6.3574
+        },
+        {
+          "period": "2014-Q4",
+          "series_id": "IT.GAP",
+          "value": -8.0855
+        },
+        {
+          "period": "2014-Q3",
+          "series_id": "US.GAP",
+          "value": -15.6958
+        },
+        {
+          "period": "2014-Q4",
+          "series_id": "US.GAP",
+          "value": -14.916
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -3.50 pp vs peer median -0.78 pp (difference -2.72 pp, usual difference +0.95 pp)",
+        "Score 5.3 is above the alert limit of 3.5",
+        "Peers: ES -4.76 pp, FR -0.00 pp, GB -0.78 pp, IT -1.73 pp, US +0.78 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "DE",
+      "expected_range": [
+        -1.5898430700000006,
+        4.40564307
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 6.0611,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 5.188,
+        "change_kind": "diff",
+        "median": 0.5347999999999997,
+        "previous_period": "2020-Q1",
+        "previous_value": 0.8731,
+        "spread": 0.8564980200000001,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 5.4328204985225765,
+      "series": "GAP",
+      "series_id": "DE.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "DE.GAP",
+          "value": -1.1044
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "DE.GAP",
+          "value": -0.7926
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "DE.GAP",
+          "value": -0.4475
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "DE.GAP",
+          "value": 0.8731
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.GAP",
+          "value": 6.0611
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "DE.GAP",
+          "value": 8.1588
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +5.19 pp vs typical +0.53 pp (typical spread 0.86 pp)",
+        "Score 5.4 is above the alert limit of 3.5",
+        "Value 6.0611 is outside the expected range -1.5898 to 4.4056"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "ES.GAP",
+        "FR.GAP",
+        "GB.GAP",
+        "IT.GAP",
+        "US.GAP"
+      ],
+      "control_id": "DT-04",
+      "country": "DE",
+      "expected_range": [
+        7.259039794999995,
+        13.304860205
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 6.0611,
+      "period": "2020-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 5.188,
+        "change_kind": "diff",
+        "deviation": -3.657099999999999,
+        "peer_median": 8.845099999999999,
+        "peer_values": {
+          "ES": 13.276700000000002,
+          "FR": 12.868199999999998,
+          "GB": 8.845099999999999,
+          "IT": 6.016399999999999,
+          "US": 5.567
+        },
+        "previous_value": 0.8731,
+        "spread": 0.8636886300000005,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 0.5637499999999995,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.887004243647385,
+      "series": "GAP",
+      "series_id": "DE.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "DE.GAP",
+          "value": -1.1044
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "DE.GAP",
+          "value": -0.7926
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "DE.GAP",
+          "value": -0.4475
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "DE.GAP",
+          "value": 0.8731
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.GAP",
+          "value": 6.0611
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "DE.GAP",
+          "value": 8.1588
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.GAP",
+          "value": -43.4007
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.GAP",
+          "value": -30.124
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.GAP",
+          "value": 6.9114
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.GAP",
+          "value": 19.7796
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "GB.GAP",
+          "value": -12.3242
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "GB.GAP",
+          "value": -3.4791
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "IT.GAP",
+          "value": -14.2519
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.GAP",
+          "value": -8.2355
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.GAP",
+          "value": -2.2047
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.GAP",
+          "value": 3.3623
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +5.19 pp vs peer median +8.85 pp (difference -3.66 pp, usual difference +0.56 pp)",
+        "Score 4.9 is above the alert limit of 3.5",
+        "Peers: ES +13.28 pp, FR +12.87 pp, GB +8.85 pp, IT +6.02 pp, US +5.57 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "DE",
+      "expected_range": [
+        9.02572683,
+        15.13537317
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 8.0748,
+      "period": "2021-Q2",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -3.0352999999999994,
+        "change_kind": "diff",
+        "median": 0.97045,
+        "previous_period": "2021-Q1",
+        "previous_value": 11.1101,
+        "spread": 0.87280662,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.589504602978377,
+      "series": "GAP",
+      "series_id": "DE.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.GAP",
+          "value": 6.0611
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "DE.GAP",
+          "value": 8.1588
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "DE.GAP",
+          "value": 9.3126
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "DE.GAP",
+          "value": 11.1101
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "DE.GAP",
+          "value": 8.0748
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "DE.GAP",
+          "value": 7.0038
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -3.04 pp vs typical +0.97 pp (typical spread 0.87 pp)",
+        "Score 4.6 is above the alert limit of 3.5",
+        "Value 8.0748 is outside the expected range 9.0257 to 15.1354"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "DE",
+      "expected_range": [
+        133.0959950000002,
+        138.80400499999988
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 132.2,
+      "period": "2014-Q4",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -4.100000000000023,
+        "change_kind": "diff",
+        "median": -0.3499999999999801,
+        "previous_period": "2014-Q3",
+        "previous_value": 136.3,
+        "spread": 0.8154299999999536,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 18
+      },
+      "score": 4.598800632795281,
+      "series": "RATIO",
+      "series_id": "DE.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2013-Q4",
+          "series_id": "DE.RATIO",
+          "value": 138.4
+        },
+        {
+          "period": "2014-Q1",
+          "series_id": "DE.RATIO",
+          "value": 137.7
+        },
+        {
+          "period": "2014-Q2",
+          "series_id": "DE.RATIO",
+          "value": 137.7
+        },
+        {
+          "period": "2014-Q3",
+          "series_id": "DE.RATIO",
+          "value": 136.3
+        },
+        {
+          "period": "2014-Q4",
+          "series_id": "DE.RATIO",
+          "value": 132.2
+        },
+        {
+          "period": "2015-Q1",
+          "series_id": "DE.RATIO",
+          "value": 132.9
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -4.10 pp vs typical -0.35 pp (typical spread 0.82 pp)",
+        "Score 4.6 is above the alert limit of 3.5",
+        "Value 132.2 is outside the expected range 133.1 to 138.8"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "DE",
+      "expected_range": [
+        135.13653999999997,
+        141.36346000000003
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 143.5,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 5.400000000000006,
+        "change_kind": "diff",
+        "median": 0.15000000000000568,
+        "previous_period": "2020-Q1",
+        "previous_value": 138.1,
+        "spread": 0.8895600000000126,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 5.901794145420125,
+      "series": "RATIO",
+      "series_id": "DE.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "DE.RATIO",
+          "value": 136.5
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "DE.RATIO",
+          "value": 136.6
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "DE.RATIO",
+          "value": 136.8
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "DE.RATIO",
+          "value": 138.1
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.RATIO",
+          "value": 143.5
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "DE.RATIO",
+          "value": 146.0
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +5.40 pp vs typical +0.15 pp (typical spread 0.89 pp)",
+        "Score 5.9 is above the alert limit of 3.5",
+        "Value 143.5 is outside the expected range 135.1 to 141.4"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "ES.RATIO",
+        "FR.RATIO",
+        "GB.RATIO",
+        "IT.RATIO",
+        "US.RATIO"
+      ],
+      "control_id": "DT-04",
+      "country": "DE",
+      "expected_range": [
+        144.24599499999997,
+        149.954005
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 143.5,
+      "period": "2020-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 5.400000000000006,
+        "change_kind": "diff",
+        "deviation": -3.299999999999983,
+        "peer_median": 8.699999999999989,
+        "peer_values": {
+          "ES": 11.699999999999989,
+          "FR": 15.0,
+          "GB": 8.699999999999989,
+          "IT": 5.8999999999999915,
+          "US": 5.900000000000006
+        },
+        "previous_value": 138.1,
+        "spread": 0.8154300000000063,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 0.29999999999999716,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.41484860748311,
+      "series": "RATIO",
+      "series_id": "DE.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "DE.RATIO",
+          "value": 136.5
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "DE.RATIO",
+          "value": 136.6
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "DE.RATIO",
+          "value": 136.8
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "DE.RATIO",
+          "value": 138.1
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.RATIO",
+          "value": 143.5
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "DE.RATIO",
+          "value": 146.0
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.RATIO",
+          "value": 152.4
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.RATIO",
+          "value": 164.1
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.RATIO",
+          "value": 216.1
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.1
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "GB.RATIO",
+          "value": 156.9
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "GB.RATIO",
+          "value": 165.6
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "IT.RATIO",
+          "value": 109.9
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.RATIO",
+          "value": 115.8
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.RATIO",
+          "value": 156.5
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.RATIO",
+          "value": 162.4
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +5.40 pp vs peer median +8.70 pp (difference -3.30 pp, usual difference +0.30 pp)",
+        "Score 4.4 is above the alert limit of 3.5",
+        "Peers: ES +11.70 pp, FR +15.00 pp, GB +8.70 pp, IT +5.90 pp, US +5.90 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "ES",
+      "expected_range": [
+        1866.0380441095685,
+        1915.5226981881588
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 1935.153,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 2.01958207898261,
+        "change_kind": "log_pct",
+        "median": -0.30865597805367373,
+        "previous_period": "2020-Q1",
+        "previous_value": 1896.463,
+        "spread": 0.373900636606436,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "%",
+        "window_used": 20
+      },
+      "score": 6.226889791276188,
+      "series": "CREDIT",
+      "series_id": "ES.CREDIT",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "ES.CREDIT",
+          "value": 1913.454
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "ES.CREDIT",
+          "value": 1912.547
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "ES.CREDIT",
+          "value": 1903.963
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.CREDIT",
+          "value": 1896.463
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.CREDIT",
+          "value": 1935.153
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "ES.CREDIT",
+          "value": 1921.056
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +2.02% vs typical -0.31% (typical spread 0.37%)",
+        "Score 6.2 is above the alert limit of 3.5",
+        "Value 1935.153 is outside the expected range 1866.038 to 1915.523"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "ES",
+      "expected_range": [
+        -59.84349617499998,
+        -52.794103825000015
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": -52.6937,
+      "period": "2016-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 0.7790999999999997,
+        "change_kind": "diff",
+        "median": -2.8459999999999965,
+        "previous_period": "2016-Q1",
+        "previous_value": -53.4728,
+        "spread": 1.0070560499999943,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 3.599700334455085,
+      "series": "GAP",
+      "series_id": "ES.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2015-Q2",
+          "series_id": "ES.GAP",
+          "value": -47.4578
+        },
+        {
+          "period": "2015-Q3",
+          "series_id": "ES.GAP",
+          "value": -50.5533
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "ES.GAP",
+          "value": -52.5275
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "ES.GAP",
+          "value": -53.4728
+        },
+        {
+          "period": "2016-Q2",
+          "series_id": "ES.GAP",
+          "value": -52.6937
+        },
+        {
+          "period": "2016-Q3",
+          "series_id": "ES.GAP",
+          "value": -53.8559
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +0.78 pp vs typical -2.85 pp (typical spread 1.01 pp)",
+        "Score 3.6 is above the alert limit of 3.5",
+        "Value -52.6937 is outside the expected range -59.8435 to -52.7941"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "ES",
+      "expected_range": [
+        -48.27957659000002,
+        -37.85052340999999
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": -30.124,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 13.276700000000002,
+        "change_kind": "diff",
+        "median": 0.33564999999999756,
+        "previous_period": "2020-Q1",
+        "previous_value": -43.4007,
+        "spread": 1.489864740000004,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 8.686056963801942,
+      "series": "GAP",
+      "series_id": "ES.GAP",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "ES.GAP",
+          "value": -48.1157
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "ES.GAP",
+          "value": -46.8702
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "ES.GAP",
+          "value": -46.3156
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.GAP",
+          "value": -43.4007
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.GAP",
+          "value": -30.124
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "ES.GAP",
+          "value": -26.273
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +13.28 pp vs typical +0.34 pp (typical spread 1.49 pp)",
+        "Score 8.7 is above the alert limit of 3.5",
+        "Value -30.1240 is outside the expected range -48.2796 to -37.8505"
+      ]
+    },
+    {
+      "anomaly_code": "AN04",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "ES",
+      "expected_range": null,
+      "method": "M3",
+      "method_version": "M3_PELT v1.0",
+      "observed_value": -30.124,
+      "period": "2020-Q2",
+      "reason_code": "PERSISTENT_SHIFT",
+      "reference_values": {
+        "after_mean": -23.892325,
+        "after_periods": [
+          "2020-Q2",
+          "2020-Q3",
+          "2020-Q4",
+          "2021-Q1"
+        ],
+        "before_mean": -46.175549999999994,
+        "before_periods": [
+          "2019-Q2",
+          "2019-Q3",
+          "2019-Q4",
+          "2020-Q1"
+        ],
+        "change_kind": "diff",
+        "change_period": "2020-Q2",
+        "direction": 1,
+        "duration_quarters": 5,
+        "expected_after_mean": -35.70274999999999,
+        "level_move_spread": 2.0548094700000066,
+        "min_duration_quarters": 4,
+        "min_relative_shift": 0.1,
+        "pelt_quarter": "2020-Q2",
+        "relative_shift": null,
+        "shift": 11.810424999999988,
+        "shift_measure": "standardised",
+        "signed_relative_shift": null,
+        "standardised_shift": 5.769926688142017,
+        "typical_change": 2.6182000000000016,
+        "typical_level_move": -0.0456750000000028
+      },
+      "score": 5.769926688142017,
+      "series": "GAP",
+      "series_id": "ES.GAP",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "ES.GAP",
+          "value": -48.1157
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "ES.GAP",
+          "value": -46.8702
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "ES.GAP",
+          "value": -46.3156
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.GAP",
+          "value": -43.4007
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.GAP",
+          "value": -30.124
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "ES.GAP",
+          "value": -26.273
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "ES.GAP",
+          "value": -20.7469
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "ES.GAP",
+          "value": -18.4254
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Average level -23.8923 from 2020-Q2 vs -46.1755 over the previous 4 quarters; about -35.7027 was expected from the usual trend (+2.62 pp per quarter)",
+        "Shift of +11.81 pp is 5.8 times the usual spread of 4-quarter level moves (2.05 pp), at or above the alert limit of 3.5",
+        "The new level held for 5 quarters (minimum 4)"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.GAP",
+        "FR.GAP",
+        "GB.GAP",
+        "IT.GAP",
+        "US.GAP"
+      ],
+      "control_id": "DT-04",
+      "country": "ES",
+      "expected_range": [
+        -42.227627125000005,
+        -32.018072874999994
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": -30.124,
+      "period": "2020-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 13.276700000000002,
+        "change_kind": "diff",
+        "deviation": 7.260300000000003,
+        "peer_median": 6.016399999999999,
+        "peer_values": {
+          "DE": 5.188,
+          "FR": 12.868199999999998,
+          "GB": 8.845099999999999,
+          "IT": 6.016399999999999,
+          "US": 5.567
+        },
+        "previous_value": -43.4007,
+        "spread": 1.4585077500000014,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 0.2614499999999995,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.7986375115250475,
+      "series": "GAP",
+      "series_id": "ES.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "ES.GAP",
+          "value": -48.1157
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "ES.GAP",
+          "value": -46.8702
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "ES.GAP",
+          "value": -46.3156
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.GAP",
+          "value": -43.4007
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.GAP",
+          "value": -30.124
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "ES.GAP",
+          "value": -26.273
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "DE.GAP",
+          "value": 0.8731
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.GAP",
+          "value": 6.0611
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.GAP",
+          "value": 6.9114
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.GAP",
+          "value": 19.7796
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "GB.GAP",
+          "value": -12.3242
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "GB.GAP",
+          "value": -3.4791
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "IT.GAP",
+          "value": -14.2519
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.GAP",
+          "value": -8.2355
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.GAP",
+          "value": -2.2047
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.GAP",
+          "value": 3.3623
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +13.28 pp vs peer median +6.02 pp (difference +7.26 pp, usual difference +0.26 pp)",
+        "Score 4.8 is above the alert limit of 3.5",
+        "Peers: DE +5.19 pp, FR +12.87 pp, GB +8.85 pp, IT +6.02 pp, US +5.57 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "ES",
+      "expected_range": [
+        155.11490499999996,
+        159.785095
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 159.8,
+      "period": "2018-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": -0.19999999999998863,
+        "change_kind": "diff",
+        "median": -2.5500000000000114,
+        "previous_period": "2018-Q1",
+        "previous_value": 160.0,
+        "spread": 0.6671700000000041,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 3.5223406328222313,
+      "series": "RATIO",
+      "series_id": "ES.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2017-Q2",
+          "series_id": "ES.RATIO",
+          "value": 167.8
+        },
+        {
+          "period": "2017-Q3",
+          "series_id": "ES.RATIO",
+          "value": 164.4
+        },
+        {
+          "period": "2017-Q4",
+          "series_id": "ES.RATIO",
+          "value": 161.7
+        },
+        {
+          "period": "2018-Q1",
+          "series_id": "ES.RATIO",
+          "value": 160.0
+        },
+        {
+          "period": "2018-Q2",
+          "series_id": "ES.RATIO",
+          "value": 159.8
+        },
+        {
+          "period": "2018-Q3",
+          "series_id": "ES.RATIO",
+          "value": 157.9
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -0.20 pp vs typical -2.55 pp (typical spread 0.67 pp)",
+        "Score 3.5 is above the alert limit of 3.5",
+        "Value 159.8 is outside the expected range 155.1 to 159.8"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "ES",
+      "expected_range": [
+        146.13926499999997,
+        154.96073500000003
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 164.1,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 11.699999999999989,
+        "change_kind": "diff",
+        "median": -1.8500000000000085,
+        "previous_period": "2020-Q1",
+        "previous_value": 152.4,
+        "spread": 1.2602100000000125,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 10.75217622459738,
+      "series": "RATIO",
+      "series_id": "ES.RATIO",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "ES.RATIO",
+          "value": 154.9
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "ES.RATIO",
+          "value": 153.7
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "ES.RATIO",
+          "value": 151.9
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.RATIO",
+          "value": 152.4
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.RATIO",
+          "value": 164.1
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "ES.RATIO",
+          "value": 166.4
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +11.70 pp vs typical -1.85 pp (typical spread 1.26 pp)",
+        "Score 10.8 is above the alert limit of 3.5",
+        "Value 164.1 is outside the expected range 146.1 to 155.0"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.RATIO",
+        "FR.RATIO",
+        "GB.RATIO",
+        "IT.RATIO",
+        "US.RATIO"
+      ],
+      "control_id": "DT-04",
+      "country": "ES",
+      "expected_range": [
+        152.75817500000014,
+        160.5418249999999
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 164.1,
+      "period": "2020-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 11.699999999999989,
+        "change_kind": "diff",
+        "deviation": 5.799999999999983,
+        "peer_median": 5.900000000000006,
+        "peer_values": {
+          "DE": 5.400000000000006,
+          "FR": 15.0,
+          "GB": 8.699999999999989,
+          "IT": 5.8999999999999915,
+          "US": 5.900000000000006
+        },
+        "previous_value": 152.4,
+        "spread": 1.1119499999999682,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": -1.6499999999999844,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 6.699941544134341,
+      "series": "RATIO",
+      "series_id": "ES.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "ES.RATIO",
+          "value": 154.9
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "ES.RATIO",
+          "value": 153.7
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "ES.RATIO",
+          "value": 151.9
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.RATIO",
+          "value": 152.4
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.RATIO",
+          "value": 164.1
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "ES.RATIO",
+          "value": 166.4
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "DE.RATIO",
+          "value": 138.1
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.RATIO",
+          "value": 143.5
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.RATIO",
+          "value": 216.1
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.1
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "GB.RATIO",
+          "value": 156.9
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "GB.RATIO",
+          "value": 165.6
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "IT.RATIO",
+          "value": 109.9
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.RATIO",
+          "value": 115.8
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.RATIO",
+          "value": 156.5
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.RATIO",
+          "value": 162.4
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +11.70 pp vs peer median +5.90 pp (difference +5.80 pp, usual difference -1.65 pp)",
+        "Score 6.7 is above the alert limit of 3.5",
+        "Peers: DE +5.40 pp, FR +15.00 pp, GB +8.70 pp, IT +5.90 pp, US +5.90 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "ES",
+      "expected_range": [
+        160.23926500000005,
+        169.060735
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 170.8,
+      "period": "2020-Q4",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 4.400000000000006,
+        "change_kind": "diff",
+        "median": -1.7499999999999858,
+        "previous_period": "2020-Q3",
+        "previous_value": 166.4,
+        "spread": 1.2602099999999914,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.880139024448333,
+      "series": "RATIO",
+      "series_id": "ES.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q4",
+          "series_id": "ES.RATIO",
+          "value": 151.9
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.RATIO",
+          "value": 152.4
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.RATIO",
+          "value": 164.1
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "ES.RATIO",
+          "value": 166.4
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "ES.RATIO",
+          "value": 170.8
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "ES.RATIO",
+          "value": 172.0
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +4.40 pp vs typical -1.75 pp (typical spread 1.26 pp)",
+        "Score 4.9 is above the alert limit of 3.5",
+        "Value 170.8 is outside the expected range 160.2 to 169.1"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.RATIO",
+        "FR.RATIO",
+        "GB.RATIO",
+        "IT.RATIO",
+        "US.RATIO"
+      ],
+      "control_id": "DT-04",
+      "country": "ES",
+      "expected_range": [
+        164.50544999999983,
+        169.6945500000001
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 170.8,
+      "period": "2020-Q4",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 4.400000000000006,
+        "change_kind": "diff",
+        "deviation": 2.3000000000000114,
+        "peer_median": 2.0999999999999943,
+        "peer_values": {
+          "DE": 1.5999999999999943,
+          "FR": 4.0,
+          "GB": 3.5999999999999943,
+          "IT": 2.0999999999999943,
+          "US": 1.0999999999999943
+        },
+        "previous_value": 166.4,
+        "spread": 0.7413000000000421,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": -1.400000000000034,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.991231620126582,
+      "series": "RATIO",
+      "series_id": "ES.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q4",
+          "series_id": "ES.RATIO",
+          "value": 151.9
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.RATIO",
+          "value": 152.4
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.RATIO",
+          "value": 164.1
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "ES.RATIO",
+          "value": 166.4
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "ES.RATIO",
+          "value": 170.8
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "ES.RATIO",
+          "value": 172.0
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "DE.RATIO",
+          "value": 146.0
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "DE.RATIO",
+          "value": 147.6
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.RATIO",
+          "value": 235.7
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "FR.RATIO",
+          "value": 239.7
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "GB.RATIO",
+          "value": 169.0
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "GB.RATIO",
+          "value": 172.6
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "IT.RATIO",
+          "value": 119.0
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "IT.RATIO",
+          "value": 121.1
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.RATIO",
+          "value": 163.3
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "US.RATIO",
+          "value": 164.4
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +4.40 pp vs peer median +2.10 pp (difference +2.30 pp, usual difference -1.40 pp)",
+        "Score 5.0 is above the alert limit of 3.5",
+        "Peers: DE +1.60 pp, FR +4.00 pp, GB +3.60 pp, IT +2.10 pp, US +1.10 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.CREDIT",
+        "ES.CREDIT",
+        "GB.CREDIT",
+        "IT.CREDIT",
+        "US.CREDIT"
+      ],
+      "control_id": "DT-04",
+      "country": "FR",
+      "expected_range": [
+        4314.090651415994,
+        4450.565717428446
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 4286.346,
+      "period": "2016-Q1",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": -0.05047315187430593,
+        "change_kind": "log_pct",
+        "deviation": -1.1253942031595874,
+        "peer_median": 1.0749210512852814,
+        "peer_values": {
+          "DE": 1.5354452078618546,
+          "ES": -0.5517974783947562,
+          "GB": 1.2042893477376038,
+          "IT": -0.39886794486633426,
+          "US": 1.0749210512852814
+        },
+        "previous_value": 4288.51,
+        "spread": 0.4449236364961324,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 1.0770324556652056,
+        "unit_label": "%",
+        "window_used": 20
+      },
+      "score": 4.9501228484271325,
+      "series": "CREDIT",
+      "series_id": "FR.CREDIT",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2015-Q1",
+          "series_id": "FR.CREDIT",
+          "value": 4158.741
+        },
+        {
+          "period": "2015-Q2",
+          "series_id": "FR.CREDIT",
+          "value": 4187.701
+        },
+        {
+          "period": "2015-Q3",
+          "series_id": "FR.CREDIT",
+          "value": 4223.296
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "FR.CREDIT",
+          "value": 4288.51
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "FR.CREDIT",
+          "value": 4286.346
+        },
+        {
+          "period": "2016-Q2",
+          "series_id": "FR.CREDIT",
+          "value": 4352.463
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "DE.CREDIT",
+          "value": 4092.371
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "DE.CREDIT",
+          "value": 4155.692
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "ES.CREDIT",
+          "value": 1957.193
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "ES.CREDIT",
+          "value": 1946.423
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "GB.CREDIT",
+          "value": 3001.147
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "GB.CREDIT",
+          "value": 3037.508
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "IT.CREDIT",
+          "value": 1948.635
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "IT.CREDIT",
+          "value": 1940.878
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "US.CREDIT",
+          "value": 27533.427
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "US.CREDIT",
+          "value": 27830.986
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -0.05% vs peer median +1.07% (difference -1.13%, usual difference +1.08%)",
+        "Score 5.0 is above the alert limit of 3.5",
+        "Peers: DE +1.54%, ES -0.55%, GB +1.20%, IT -0.40%, US +1.07%"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "FR",
+      "expected_range": [
+        5189.169469461283,
+        5384.009421948944
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 5412.129,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 3.483661357646524,
+        "change_kind": "log_pct",
+        "median": 1.1197568407742566,
+        "previous_period": "2020-Q1",
+        "previous_value": 5226.835,
+        "spread": 0.5265669015853532,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "%",
+        "window_used": 20
+      },
+      "score": 4.4892766897333996,
+      "series": "CREDIT",
+      "series_id": "FR.CREDIT",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "FR.CREDIT",
+          "value": 5037.816
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "FR.CREDIT",
+          "value": 5130.522
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "FR.CREDIT",
+          "value": 5163.486
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.CREDIT",
+          "value": 5226.835
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.CREDIT",
+          "value": 5412.129
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.CREDIT",
+          "value": 5483.222
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +3.48% vs typical +1.12% (typical spread 0.53%)",
+        "Score 4.5 is above the alert limit of 3.5",
+        "Value 5412.129 is outside the expected range 5189.169 to 5384.009"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.GAP",
+        "ES.GAP",
+        "GB.GAP",
+        "IT.GAP",
+        "US.GAP"
+      ],
+      "control_id": "DT-04",
+      "country": "FR",
+      "expected_range": [
+        3.397479005000002,
+        11.175420994999996
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 3.0058,
+      "period": "2016-Q1",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": -2.096,
+        "change_kind": "diff",
+        "deviation": -3.1647999999999996,
+        "peer_median": 1.0687999999999995,
+        "peer_values": {
+          "DE": 1.248099999999999,
+          "ES": -0.945299999999996,
+          "GB": 1.579900000000002,
+          "IT": -1.2025000000000006,
+          "US": 1.0687999999999995
+        },
+        "previous_value": 5.1018,
+        "spread": 1.1111345699999993,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 1.1158500000000002,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 3.8525036620901845,
+      "series": "GAP",
+      "series_id": "FR.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2015-Q1",
+          "series_id": "FR.GAP",
+          "value": 5.5811
+        },
+        {
+          "period": "2015-Q2",
+          "series_id": "FR.GAP",
+          "value": 4.8351
+        },
+        {
+          "period": "2015-Q3",
+          "series_id": "FR.GAP",
+          "value": 4.4191
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "FR.GAP",
+          "value": 5.1018
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "FR.GAP",
+          "value": 3.0058
+        },
+        {
+          "period": "2016-Q2",
+          "series_id": "FR.GAP",
+          "value": 4.2975
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "DE.GAP",
+          "value": -10.4864
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "DE.GAP",
+          "value": -9.2383
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "ES.GAP",
+          "value": -52.5275
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "ES.GAP",
+          "value": -53.4728
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "GB.GAP",
+          "value": -25.7097
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "GB.GAP",
+          "value": -24.1298
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "IT.GAP",
+          "value": -12.9679
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "IT.GAP",
+          "value": -14.1704
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "US.GAP",
+          "value": -12.5979
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "US.GAP",
+          "value": -11.5291
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -2.10 pp vs peer median +1.07 pp (difference -3.16 pp, usual difference +1.12 pp)",
+        "Score 3.9 is above the alert limit of 3.5",
+        "Peers: DE +1.25 pp, ES -0.95 pp, GB +1.58 pp, IT -1.20 pp, US +1.07 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "FR",
+      "expected_range": [
+        3.3150276450000007,
+        10.777472355
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 19.7796,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 12.868199999999998,
+        "change_kind": "diff",
+        "median": 0.13484999999999991,
+        "previous_period": "2020-Q1",
+        "previous_value": 6.9114,
+        "spread": 1.0660635299999999,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 11.944269400154791,
+      "series": "GAP",
+      "series_id": "FR.GAP",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "FR.GAP",
+          "value": 4.3207
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "FR.GAP",
+          "value": 5.1646
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "FR.GAP",
+          "value": 4.2093
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.GAP",
+          "value": 6.9114
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.GAP",
+          "value": 19.7796
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.GAP",
+          "value": 22.1128
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +12.87 pp vs typical +0.13 pp (typical spread 1.07 pp)",
+        "Score 11.9 is above the alert limit of 3.5",
+        "Value 19.7796 is outside the expected range 3.3150 to 10.7775"
+      ]
+    },
+    {
+      "anomaly_code": "AN04",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "FR",
+      "expected_range": null,
+      "method": "M3",
+      "method_version": "M3_PELT v1.0",
+      "observed_value": 19.7796,
+      "period": "2020-Q2",
+      "reason_code": "PERSISTENT_SHIFT",
+      "reference_values": {
+        "after_mean": 21.3866,
+        "after_periods": [
+          "2020-Q2",
+          "2020-Q3",
+          "2020-Q4",
+          "2021-Q1"
+        ],
+        "before_mean": 5.1515,
+        "before_periods": [
+          "2019-Q2",
+          "2019-Q3",
+          "2019-Q4",
+          "2020-Q1"
+        ],
+        "change_kind": "diff",
+        "change_period": "2020-Q2",
+        "direction": 1,
+        "duration_quarters": 4,
+        "expected_after_mean": 10.166899999999996,
+        "level_move_spread": 2.0058095399999987,
+        "min_duration_quarters": 4,
+        "min_relative_shift": 0.1,
+        "pelt_quarter": "2020-Q1",
+        "relative_shift": null,
+        "shift": 11.219700000000005,
+        "shift_measure": "standardised",
+        "signed_relative_shift": null,
+        "standardised_shift": 5.622218747648399,
+        "typical_change": 1.253849999999999,
+        "typical_level_move": -0.05740000000000034
+      },
+      "score": 5.622218747648399,
+      "series": "GAP",
+      "series_id": "FR.GAP",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "FR.GAP",
+          "value": 4.3207
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "FR.GAP",
+          "value": 5.1646
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "FR.GAP",
+          "value": 4.2093
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.GAP",
+          "value": 6.9114
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.GAP",
+          "value": 19.7796
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.GAP",
+          "value": 22.1128
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "FR.GAP",
+          "value": 23.7766
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "FR.GAP",
+          "value": 19.8774
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Average level 21.3866 from 2020-Q2 vs 5.1515 over the previous 4 quarters; about 10.1669 was expected from the usual trend (+1.25 pp per quarter)",
+        "Shift of +11.22 pp is 5.6 times the usual spread of 4-quarter level moves (2.01 pp), at or above the alert limit of 3.5",
+        "The new level held for 4 quarters (minimum 4)"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.GAP",
+        "ES.GAP",
+        "GB.GAP",
+        "IT.GAP",
+        "US.GAP"
+      ],
+      "control_id": "DT-04",
+      "country": "FR",
+      "expected_range": [
+        9.708694914999985,
+        15.721305085000012
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 19.7796,
+      "period": "2020-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 12.868199999999998,
+        "change_kind": "diff",
+        "deviation": 6.851799999999999,
+        "peer_median": 6.016399999999999,
+        "peer_values": {
+          "DE": 5.188,
+          "ES": 13.276700000000002,
+          "GB": 8.845099999999999,
+          "IT": 6.016399999999999,
+          "US": 5.567
+        },
+        "previous_value": 6.9114,
+        "spread": 0.8589443100000036,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": -0.2128000000000012,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 8.22474742279854,
+      "series": "GAP",
+      "series_id": "FR.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "FR.GAP",
+          "value": 4.3207
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "FR.GAP",
+          "value": 5.1646
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "FR.GAP",
+          "value": 4.2093
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.GAP",
+          "value": 6.9114
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.GAP",
+          "value": 19.7796
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.GAP",
+          "value": 22.1128
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "DE.GAP",
+          "value": 0.8731
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.GAP",
+          "value": 6.0611
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.GAP",
+          "value": -43.4007
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.GAP",
+          "value": -30.124
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "GB.GAP",
+          "value": -12.3242
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "GB.GAP",
+          "value": -3.4791
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "IT.GAP",
+          "value": -14.2519
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.GAP",
+          "value": -8.2355
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.GAP",
+          "value": -2.2047
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.GAP",
+          "value": 3.3623
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +12.87 pp vs peer median +6.02 pp (difference +6.85 pp, usual difference -0.21 pp)",
+        "Score 8.2 is above the alert limit of 3.5",
+        "Peers: DE +5.19 pp, ES +13.28 pp, GB +8.85 pp, IT +6.02 pp, US +5.57 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.GAP",
+        "ES.GAP",
+        "GB.GAP",
+        "IT.GAP",
+        "US.GAP"
+      ],
+      "control_id": "DT-04",
+      "country": "FR",
+      "expected_range": [
+        21.245403874999987,
+        27.199896125000006
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 19.8774,
+      "period": "2021-Q1",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": -3.899199999999997,
+        "change_kind": "diff",
+        "deviation": -4.624499999999997,
+        "peer_median": 0.7252999999999998,
+        "peer_values": {
+          "DE": 1.7974999999999994,
+          "ES": 2.3215000000000003,
+          "GB": 0.7252999999999998,
+          "IT": -0.2004999999999999,
+          "US": -0.23360000000000003
+        },
+        "previous_value": 23.7766,
+        "spread": 0.8506417500000025,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": -0.2792500000000018,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 5.108202130920545,
+      "series": "GAP",
+      "series_id": "FR.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.GAP",
+          "value": 6.9114
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.GAP",
+          "value": 19.7796
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.GAP",
+          "value": 22.1128
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "FR.GAP",
+          "value": 23.7766
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "FR.GAP",
+          "value": 19.8774
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "FR.GAP",
+          "value": 11.3563
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "DE.GAP",
+          "value": 9.3126
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "DE.GAP",
+          "value": 11.1101
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "ES.GAP",
+          "value": -20.7469
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "ES.GAP",
+          "value": -18.4254
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "GB.GAP",
+          "value": 3.2908
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "GB.GAP",
+          "value": 4.0161
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "IT.GAP",
+          "value": -3.1423
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "IT.GAP",
+          "value": -3.3428
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "US.GAP",
+          "value": 4.7335
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "US.GAP",
+          "value": 4.4999
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -3.90 pp vs peer median +0.73 pp (difference -4.62 pp, usual difference -0.28 pp)",
+        "Score 5.1 is above the alert limit of 3.5",
+        "Peers: DE +1.80 pp, ES +2.32 pp, GB +0.73 pp, IT -0.20 pp, US -0.23 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "FR",
+      "expected_range": [
+        15.764874245,
+        25.033125755
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 11.3563,
+      "period": "2021-Q2",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -8.521100000000002,
+        "change_kind": "diff",
+        "median": 0.5215999999999996,
+        "previous_period": "2021-Q1",
+        "previous_value": 19.8774,
+        "spread": 1.3240359300000004,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 6.829648497529821,
+      "series": "GAP",
+      "series_id": "FR.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.GAP",
+          "value": 19.7796
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.GAP",
+          "value": 22.1128
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "FR.GAP",
+          "value": 23.7766
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "FR.GAP",
+          "value": 19.8774
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "FR.GAP",
+          "value": 11.3563
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "FR.GAP",
+          "value": 7.5669
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -8.52 pp vs typical +0.52 pp (typical spread 1.32 pp)",
+        "Score 6.8 is above the alert limit of 3.5",
+        "Value 11.3563 is outside the expected range 15.7649 to 25.0331"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.GAP",
+        "ES.GAP",
+        "GB.GAP",
+        "IT.GAP",
+        "US.GAP"
+      ],
+      "control_id": "DT-04",
+      "country": "FR",
+      "expected_range": [
+        13.080903874999992,
+        19.03539612500001
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 11.3563,
+      "period": "2021-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": -8.521100000000002,
+        "change_kind": "diff",
+        "deviation": -4.981100000000003,
+        "peer_median": -3.539999999999999,
+        "peer_values": {
+          "DE": -3.0352999999999994,
+          "ES": -3.539999999999999,
+          "GB": -4.8594,
+          "IT": -4.3454999999999995,
+          "US": -2.2439000000000004
+        },
+        "previous_value": 19.8774,
+        "spread": 0.8506417500000025,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": -0.2792500000000018,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 5.527415036941212,
+      "series": "GAP",
+      "series_id": "FR.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.GAP",
+          "value": 19.7796
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.GAP",
+          "value": 22.1128
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "FR.GAP",
+          "value": 23.7766
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "FR.GAP",
+          "value": 19.8774
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "FR.GAP",
+          "value": 11.3563
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "FR.GAP",
+          "value": 7.5669
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "DE.GAP",
+          "value": 11.1101
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "DE.GAP",
+          "value": 8.0748
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "ES.GAP",
+          "value": -18.4254
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "ES.GAP",
+          "value": -21.9654
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "GB.GAP",
+          "value": 4.0161
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "GB.GAP",
+          "value": -0.8433
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "IT.GAP",
+          "value": -3.3428
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "IT.GAP",
+          "value": -7.6883
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "US.GAP",
+          "value": 4.4999
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "US.GAP",
+          "value": 2.256
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -8.52 pp vs peer median -3.54 pp (difference -4.98 pp, usual difference -0.28 pp)",
+        "Score 5.5 is above the alert limit of 3.5",
+        "Peers: DE -3.04 pp, ES -3.54 pp, GB -4.86 pp, IT -4.35 pp, US -2.24 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.GAP",
+        "ES.GAP",
+        "GB.GAP",
+        "IT.GAP",
+        "US.GAP"
+      ],
+      "control_id": "DT-04",
+      "country": "FR",
+      "expected_range": [
+        -8.856107835000003,
+        -4.8931921649999985
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": -9.166,
+      "period": "2023-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": -3.9567000000000005,
+        "change_kind": "diff",
+        "deviation": -2.7729,
+        "peer_median": -1.1838000000000006,
+        "peer_values": {
+          "DE": -1.6267,
+          "ES": 0.3406999999999982,
+          "GB": -1.933399999999999,
+          "IT": -0.9832000000000001,
+          "US": -1.1838000000000006
+        },
+        "previous_value": -5.2093,
+        "spread": 0.5661308100000007,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": -0.4815499999999999,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.047386150914481,
+      "series": "GAP",
+      "series_id": "FR.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2022-Q2",
+          "series_id": "FR.GAP",
+          "value": -0.0897
+        },
+        {
+          "period": "2022-Q3",
+          "series_id": "FR.GAP",
+          "value": -0.4987
+        },
+        {
+          "period": "2022-Q4",
+          "series_id": "FR.GAP",
+          "value": -2.5716
+        },
+        {
+          "period": "2023-Q1",
+          "series_id": "FR.GAP",
+          "value": -5.2093
+        },
+        {
+          "period": "2023-Q2",
+          "series_id": "FR.GAP",
+          "value": -9.166
+        },
+        {
+          "period": "2023-Q3",
+          "series_id": "FR.GAP",
+          "value": -12.298
+        },
+        {
+          "period": "2023-Q1",
+          "series_id": "DE.GAP",
+          "value": 2.1137
+        },
+        {
+          "period": "2023-Q2",
+          "series_id": "DE.GAP",
+          "value": 0.487
+        },
+        {
+          "period": "2023-Q1",
+          "series_id": "ES.GAP",
+          "value": -37.15
+        },
+        {
+          "period": "2023-Q2",
+          "series_id": "ES.GAP",
+          "value": -36.8093
+        },
+        {
+          "period": "2023-Q1",
+          "series_id": "GB.GAP",
+          "value": -19.9846
+        },
+        {
+          "period": "2023-Q2",
+          "series_id": "GB.GAP",
+          "value": -21.918
+        },
+        {
+          "period": "2023-Q1",
+          "series_id": "IT.GAP",
+          "value": -17.1303
+        },
+        {
+          "period": "2023-Q2",
+          "series_id": "IT.GAP",
+          "value": -18.1135
+        },
+        {
+          "period": "2023-Q1",
+          "series_id": "US.GAP",
+          "value": -6.5767
+        },
+        {
+          "period": "2023-Q2",
+          "series_id": "US.GAP",
+          "value": -7.7605
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -3.96 pp vs peer median -1.18 pp (difference -2.77 pp, usual difference -0.48 pp)",
+        "Score 4.0 is above the alert limit of 3.5",
+        "Peers: DE -1.63 pp, ES +0.34 pp, GB -1.93 pp, IT -0.98 pp, US -1.18 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "FR",
+      "expected_range": [
+        213.19872,
+        221.50127999999998
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 231.1,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 15.0,
+        "change_kind": "diff",
+        "median": 1.25,
+        "previous_period": "2020-Q1",
+        "previous_value": 216.1,
+        "spread": 1.1860799999999958,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 11.592809928504021,
+      "series": "RATIO",
+      "series_id": "FR.RATIO",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "FR.RATIO",
+          "value": 209.7
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "FR.RATIO",
+          "value": 211.8
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "FR.RATIO",
+          "value": 212.0
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.RATIO",
+          "value": 216.1
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.1
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.RATIO",
+          "value": 235.7
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +15.00 pp vs typical +1.25 pp (typical spread 1.19 pp)",
+        "Score 11.6 is above the alert limit of 3.5",
+        "Value 231.1 is outside the expected range 213.2 to 221.5"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.RATIO",
+        "ES.RATIO",
+        "GB.RATIO",
+        "IT.RATIO",
+        "US.RATIO"
+      ],
+      "control_id": "DT-04",
+      "country": "FR",
+      "expected_range": [
+        220.12708500000005,
+        226.87291499999995
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 231.1,
+      "period": "2020-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 15.0,
+        "change_kind": "diff",
+        "deviation": 9.099999999999994,
+        "peer_median": 5.900000000000006,
+        "peer_values": {
+          "DE": 5.400000000000006,
+          "ES": 11.699999999999989,
+          "GB": 8.699999999999989,
+          "IT": 5.8999999999999915,
+          "US": 5.900000000000006
+        },
+        "previous_value": 216.1,
+        "spread": 0.9636899999999873,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 1.5,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 7.886353495418749,
+      "series": "RATIO",
+      "series_id": "FR.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "FR.RATIO",
+          "value": 209.7
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "FR.RATIO",
+          "value": 211.8
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "FR.RATIO",
+          "value": 212.0
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.RATIO",
+          "value": 216.1
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.1
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.RATIO",
+          "value": 235.7
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "DE.RATIO",
+          "value": 138.1
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.RATIO",
+          "value": 143.5
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.RATIO",
+          "value": 152.4
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.RATIO",
+          "value": 164.1
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "GB.RATIO",
+          "value": 156.9
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "GB.RATIO",
+          "value": 165.6
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "IT.RATIO",
+          "value": 109.9
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.RATIO",
+          "value": 115.8
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.RATIO",
+          "value": 156.5
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.RATIO",
+          "value": 162.4
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +15.00 pp vs peer median +5.90 pp (difference +9.10 pp, usual difference +1.50 pp)",
+        "Score 7.9 is above the alert limit of 3.5",
+        "Peers: DE +5.40 pp, ES +11.70 pp, GB +8.70 pp, IT +5.90 pp, US +5.90 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.RATIO",
+        "ES.RATIO",
+        "GB.RATIO",
+        "IT.RATIO",
+        "US.RATIO"
+      ],
+      "control_id": "DT-04",
+      "country": "FR",
+      "expected_range": [
+        240.05545,
+        245.24454999999995
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 238.1,
+      "period": "2021-Q1",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": -1.5999999999999943,
+        "change_kind": "diff",
+        "deviation": -2.6999999999999886,
+        "peer_median": 1.0999999999999943,
+        "peer_values": {
+          "DE": 2.4000000000000057,
+          "ES": 1.1999999999999886,
+          "GB": 1.0999999999999943,
+          "IT": -0.09999999999999432,
+          "US": 0.09999999999999432
+        },
+        "previous_value": 239.7,
+        "spread": 0.7412999999999894,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 1.8500000000000014,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 6.13786591123709,
+      "series": "RATIO",
+      "series_id": "FR.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.RATIO",
+          "value": 216.1
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.1
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.RATIO",
+          "value": 235.7
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "FR.RATIO",
+          "value": 239.7
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "FR.RATIO",
+          "value": 238.1
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.3
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "DE.RATIO",
+          "value": 147.6
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "DE.RATIO",
+          "value": 150.0
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "ES.RATIO",
+          "value": 170.8
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "ES.RATIO",
+          "value": 172.0
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "GB.RATIO",
+          "value": 172.6
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "GB.RATIO",
+          "value": 173.7
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "IT.RATIO",
+          "value": 121.1
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "IT.RATIO",
+          "value": 121.0
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "US.RATIO",
+          "value": 164.4
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "US.RATIO",
+          "value": 164.5
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -1.60 pp vs peer median +1.10 pp (difference -2.70 pp, usual difference +1.85 pp)",
+        "Score 6.1 is above the alert limit of 3.5",
+        "Peers: DE +2.40 pp, ES +1.20 pp, GB +1.10 pp, IT -0.10 pp, US +0.10 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "FR",
+      "expected_range": [
+        234.870355,
+        244.729645
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 231.3,
+      "period": "2021-Q2",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -6.799999999999983,
+        "change_kind": "diff",
+        "median": 1.7000000000000028,
+        "previous_period": "2021-Q1",
+        "previous_value": 238.1,
+        "spread": 1.408470000000004,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 6.034917321632666,
+      "series": "RATIO",
+      "series_id": "FR.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.1
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.RATIO",
+          "value": 235.7
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "FR.RATIO",
+          "value": 239.7
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "FR.RATIO",
+          "value": 238.1
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.3
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "FR.RATIO",
+          "value": 229.1
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -6.80 pp vs typical +1.70 pp (typical spread 1.41 pp)",
+        "Score 6.0 is above the alert limit of 3.5",
+        "Value 231.3 is outside the expected range 234.9 to 244.7"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.RATIO",
+        "ES.RATIO",
+        "GB.RATIO",
+        "IT.RATIO",
+        "US.RATIO"
+      ],
+      "control_id": "DT-04",
+      "country": "FR",
+      "expected_range": [
+        232.95545000000004,
+        238.14454999999995
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 231.3,
+      "period": "2021-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": -6.799999999999983,
+        "change_kind": "diff",
+        "deviation": -2.3999999999999773,
+        "peer_median": -4.400000000000006,
+        "peer_values": {
+          "DE": -2.6999999999999886,
+          "ES": -4.900000000000006,
+          "GB": -4.899999999999977,
+          "IT": -4.400000000000006,
+          "US": -2.0
+        },
+        "previous_value": 238.1,
+        "spread": 0.7412999999999894,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 1.8500000000000014,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 5.733171455551112,
+      "series": "RATIO",
+      "series_id": "FR.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.1
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.RATIO",
+          "value": 235.7
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "FR.RATIO",
+          "value": 239.7
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "FR.RATIO",
+          "value": 238.1
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.3
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "FR.RATIO",
+          "value": 229.1
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "DE.RATIO",
+          "value": 150.0
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "DE.RATIO",
+          "value": 147.3
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "ES.RATIO",
+          "value": 172.0
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "ES.RATIO",
+          "value": 167.1
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "GB.RATIO",
+          "value": 173.7
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "GB.RATIO",
+          "value": 168.8
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "IT.RATIO",
+          "value": 121.0
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "IT.RATIO",
+          "value": 116.6
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "US.RATIO",
+          "value": 164.5
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "US.RATIO",
+          "value": 162.5
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -6.80 pp vs peer median -4.40 pp (difference -2.40 pp, usual difference +1.85 pp)",
+        "Score 5.7 is above the alert limit of 3.5",
+        "Peers: DE -2.70 pp, ES -4.90 pp, GB -4.90 pp, IT -4.40 pp, US -2.00 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "GB",
+      "expected_range": [
+        3925.2708857394673,
+        4072.638135966488
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 3886.232,
+      "period": "2025-Q1",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -2.257186716958595,
+        "change_kind": "log_pct",
+        "median": 0.5851254391076505,
+        "previous_period": "2024-Q4",
+        "previous_value": 3974.949,
+        "spread": 0.5265087970985153,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "%",
+        "window_used": 20
+      },
+      "score": 5.398413420116928,
+      "series": "CREDIT",
+      "series_id": "GB.CREDIT",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2024-Q1",
+          "series_id": "GB.CREDIT",
+          "value": 3887.834
+        },
+        {
+          "period": "2024-Q2",
+          "series_id": "GB.CREDIT",
+          "value": 3920.971
+        },
+        {
+          "period": "2024-Q3",
+          "series_id": "GB.CREDIT",
+          "value": 3957.125
+        },
+        {
+          "period": "2024-Q4",
+          "series_id": "GB.CREDIT",
+          "value": 3974.949
+        },
+        {
+          "period": "2025-Q1",
+          "series_id": "GB.CREDIT",
+          "value": 3886.232
+        },
+        {
+          "period": "2025-Q2",
+          "series_id": "GB.CREDIT",
+          "value": 3883.978
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -2.26% vs typical +0.59% (typical spread 0.53%)",
+        "Score 5.4 is above the alert limit of 3.5",
+        "Value 3886.232 is outside the expected range 3925.271 to 4072.638"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.CREDIT",
+        "ES.CREDIT",
+        "FR.CREDIT",
+        "IT.CREDIT",
+        "US.CREDIT"
+      ],
+      "control_id": "DT-04",
+      "country": "GB",
+      "expected_range": [
+        3912.2450298061117,
+        4080.7930132552046
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 3886.232,
+      "period": "2025-Q1",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": -2.257186716958595,
+        "change_kind": "log_pct",
+        "deviation": -2.9335811430104424,
+        "peer_median": 0.6763944260518472,
+        "peer_values": {
+          "DE": 1.2685827770299989,
+          "ES": 0.47497752799610216,
+          "FR": 1.106796451625921,
+          "IT": 0.3727364205522331,
+          "US": 0.6763944260518472
+        },
+        "previous_value": 3974.949,
+        "spread": 0.6025707125900863,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": -0.15745015131094375,
+        "unit_label": "%",
+        "window_used": 20
+      },
+      "score": 4.607145574278899,
+      "series": "CREDIT",
+      "series_id": "GB.CREDIT",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2024-Q1",
+          "series_id": "GB.CREDIT",
+          "value": 3887.834
+        },
+        {
+          "period": "2024-Q2",
+          "series_id": "GB.CREDIT",
+          "value": 3920.971
+        },
+        {
+          "period": "2024-Q3",
+          "series_id": "GB.CREDIT",
+          "value": 3957.125
+        },
+        {
+          "period": "2024-Q4",
+          "series_id": "GB.CREDIT",
+          "value": 3974.949
+        },
+        {
+          "period": "2025-Q1",
+          "series_id": "GB.CREDIT",
+          "value": 3886.232
+        },
+        {
+          "period": "2025-Q2",
+          "series_id": "GB.CREDIT",
+          "value": 3883.978
+        },
+        {
+          "period": "2024-Q4",
+          "series_id": "DE.CREDIT",
+          "value": 5960.694
+        },
+        {
+          "period": "2025-Q1",
+          "series_id": "DE.CREDIT",
+          "value": 6036.792
+        },
+        {
+          "period": "2024-Q4",
+          "series_id": "ES.CREDIT",
+          "value": 1981.696
+        },
+        {
+          "period": "2025-Q1",
+          "series_id": "ES.CREDIT",
+          "value": 1991.131
+        },
+        {
+          "period": "2024-Q4",
+          "series_id": "FR.CREDIT",
+          "value": 6264.196
+        },
+        {
+          "period": "2025-Q1",
+          "series_id": "FR.CREDIT",
+          "value": 6333.913
+        },
+        {
+          "period": "2024-Q4",
+          "series_id": "IT.CREDIT",
+          "value": 2092.483
+        },
+        {
+          "period": "2025-Q1",
+          "series_id": "IT.CREDIT",
+          "value": 2100.297
+        },
+        {
+          "period": "2024-Q4",
+          "series_id": "US.CREDIT",
+          "value": 42584.57
+        },
+        {
+          "period": "2025-Q1",
+          "series_id": "US.CREDIT",
+          "value": 42873.586
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -2.26% vs peer median +0.68% (difference -2.93%, usual difference -0.16%)",
+        "Score 4.6 is above the alert limit of 3.5",
+        "Peers: DE +1.27%, ES +0.47%, FR +1.11%, IT +0.37%, US +0.68%"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "GB",
+      "expected_range": [
+        -17.388482715000002,
+        -5.156217285
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": -3.4791,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 8.845099999999999,
+        "change_kind": "diff",
+        "median": 1.051849999999999,
+        "previous_period": "2020-Q1",
+        "previous_value": -12.3242,
+        "spread": 1.74746649,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.459742172223285,
+      "series": "GAP",
+      "series_id": "GB.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "GB.GAP",
+          "value": -17.6437
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "GB.GAP",
+          "value": -15.4956
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "GB.GAP",
+          "value": -16.427
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "GB.GAP",
+          "value": -12.3242
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "GB.GAP",
+          "value": -3.4791
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "GB.GAP",
+          "value": -0.1302
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +8.85 pp vs typical +1.05 pp (typical spread 1.75 pp)",
+        "Score 4.5 is above the alert limit of 3.5",
+        "Value -3.4791 is outside the expected range -17.3885 to -5.1562"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "GB",
+      "expected_range": [
+        150.813625,
+        163.786375
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 165.6,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 8.699999999999989,
+        "change_kind": "diff",
+        "median": 0.3999999999999915,
+        "previous_period": "2020-Q1",
+        "previous_value": 156.9,
+        "spread": 1.8532499999999998,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.478618642924591,
+      "series": "RATIO",
+      "series_id": "GB.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "GB.RATIO",
+          "value": 153.8
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "GB.RATIO",
+          "value": 155.2
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "GB.RATIO",
+          "value": 153.4
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "GB.RATIO",
+          "value": 156.9
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "GB.RATIO",
+          "value": 165.6
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "GB.RATIO",
+          "value": 169.0
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +8.70 pp vs typical +0.40 pp (typical spread 1.85 pp)",
+        "Score 4.5 is above the alert limit of 3.5",
+        "Value 165.6 is outside the expected range 150.8 to 163.8"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.CREDIT",
+        "ES.CREDIT",
+        "FR.CREDIT",
+        "GB.CREDIT",
+        "US.CREDIT"
+      ],
+      "control_id": "DT-04",
+      "country": "IT",
+      "expected_range": [
+        2020.5153579012028,
+        2075.2686266889714
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 2084.558,
+      "period": "2021-Q4",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 2.022612566238287,
+        "change_kind": "log_pct",
+        "deviation": 0.8898361401148929,
+        "peer_median": 1.1327764261233941,
+        "peer_values": {
+          "DE": 1.4800830931716984,
+          "ES": 0.3316395998539854,
+          "FR": 1.1327764261233941,
+          "GB": 0.46305589795872626,
+          "US": 2.29845935872514
+        },
+        "previous_value": 2042.819,
+        "spread": 0.38197139144937536,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": -0.8936875720625761,
+        "unit_label": "%",
+        "window_used": 20
+      },
+      "score": 4.669259929153225,
+      "series": "CREDIT",
+      "series_id": "IT.CREDIT",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q4",
+          "series_id": "IT.CREDIT",
+          "value": 2016.605
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "IT.CREDIT",
+          "value": 2030.044
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "IT.CREDIT",
+          "value": 2042.371
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "IT.CREDIT",
+          "value": 2042.819
+        },
+        {
+          "period": "2021-Q4",
+          "series_id": "IT.CREDIT",
+          "value": 2084.558
+        },
+        {
+          "period": "2022-Q1",
+          "series_id": "IT.CREDIT",
+          "value": 2082.73
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "DE.CREDIT",
+          "value": 5338.777
+        },
+        {
+          "period": "2021-Q4",
+          "series_id": "DE.CREDIT",
+          "value": 5418.383
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "ES.CREDIT",
+          "value": 1959.119
+        },
+        {
+          "period": "2021-Q4",
+          "series_id": "ES.CREDIT",
+          "value": 1965.627
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "FR.CREDIT",
+          "value": 5641.596
+        },
+        {
+          "period": "2021-Q4",
+          "series_id": "FR.CREDIT",
+          "value": 5705.866
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "GB.CREDIT",
+          "value": 3761.018
+        },
+        {
+          "period": "2021-Q4",
+          "series_id": "GB.CREDIT",
+          "value": 3778.474
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "US.CREDIT",
+          "value": 37081.732
+        },
+        {
+          "period": "2021-Q4",
+          "series_id": "US.CREDIT",
+          "value": 37943.911
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +2.02% vs peer median +1.13% (difference +0.89%, usual difference -0.89%)",
+        "Score 4.7 is above the alert limit of 3.5",
+        "Peers: DE +1.48%, ES +0.33%, FR +1.13%, GB +0.46%, US +2.30%"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "IT",
+      "expected_range": [
+        -17.97958651500001,
+        -10.74961348499999
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": -8.2355,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 6.016399999999999,
+        "change_kind": "diff",
+        "median": -0.11270000000000024,
+        "previous_period": "2020-Q1",
+        "previous_value": -14.2519,
+        "spread": 1.0328532900000025,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 5.934143851156232,
+      "series": "GAP",
+      "series_id": "IT.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "IT.GAP",
+          "value": -17.0967
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "IT.GAP",
+          "value": -16.4492
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "IT.GAP",
+          "value": -16.2916
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "IT.GAP",
+          "value": -14.2519
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.GAP",
+          "value": -8.2355
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "IT.GAP",
+          "value": -5.1518
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +6.02 pp vs typical -0.11 pp (typical spread 1.03 pp)",
+        "Score 5.9 is above the alert limit of 3.5",
+        "Value -8.2355 is outside the expected range -17.9796 to -10.7496"
+      ]
+    },
+    {
+      "anomaly_code": "AN04",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "IT",
+      "expected_range": null,
+      "method": "M3",
+      "method_version": "M3_PELT v1.0",
+      "observed_value": -8.2355,
+      "period": "2020-Q2",
+      "reason_code": "PERSISTENT_SHIFT",
+      "reference_values": {
+        "after_mean": -4.9681,
+        "after_periods": [
+          "2020-Q2",
+          "2020-Q3",
+          "2020-Q4",
+          "2021-Q1"
+        ],
+        "before_mean": -16.022350000000003,
+        "before_periods": [
+          "2019-Q2",
+          "2019-Q3",
+          "2019-Q4",
+          "2020-Q1"
+        ],
+        "change_kind": "diff",
+        "change_period": "2020-Q2",
+        "direction": 1,
+        "duration_quarters": 4,
+        "expected_after_mean": -10.70835000000001,
+        "level_move_spread": 0.7938952349999998,
+        "min_duration_quarters": 4,
+        "min_relative_shift": 0.1,
+        "pelt_quarter": "2020-Q1",
+        "relative_shift": null,
+        "shift": 5.74025000000001,
+        "shift_measure": "standardised",
+        "signed_relative_shift": null,
+        "standardised_shift": 7.264843956394338,
+        "typical_change": 1.3284999999999985,
+        "typical_level_move": -0.02727500000000127
+      },
+      "score": 7.264843956394338,
+      "series": "GAP",
+      "series_id": "IT.GAP",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "IT.GAP",
+          "value": -17.0967
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "IT.GAP",
+          "value": -16.4492
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "IT.GAP",
+          "value": -16.2916
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "IT.GAP",
+          "value": -14.2519
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.GAP",
+          "value": -8.2355
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "IT.GAP",
+          "value": -5.1518
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "IT.GAP",
+          "value": -3.1423
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "IT.GAP",
+          "value": -3.3428
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Average level -4.9681 from 2020-Q2 vs -16.0224 over the previous 4 quarters; about -10.7084 was expected from the usual trend (+1.33 pp per quarter)",
+        "Shift of +5.74 pp is 7.3 times the usual spread of 4-quarter level moves (0.79 pp), at or above the alert limit of 3.5",
+        "The new level held for 4 quarters (minimum 4)"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "IT",
+      "expected_range": [
+        -5.717250369999992,
+        -0.7284496300000054
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": -7.6883,
+      "period": "2021-Q2",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -4.3454999999999995,
+        "change_kind": "diff",
+        "median": 0.11995000000000111,
+        "previous_period": "2021-Q1",
+        "previous_value": -3.3428,
+        "spread": 0.7126858199999981,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 6.26566416040102,
+      "series": "GAP",
+      "series_id": "IT.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.GAP",
+          "value": -8.2355
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "IT.GAP",
+          "value": -5.1518
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "IT.GAP",
+          "value": -3.1423
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "IT.GAP",
+          "value": -3.3428
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "IT.GAP",
+          "value": -7.6883
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "IT.GAP",
+          "value": -9.934
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -4.35 pp vs typical +0.12 pp (typical spread 0.71 pp)",
+        "Score 6.3 is above the alert limit of 3.5",
+        "Value -7.6883 is outside the expected range -5.7173 to -0.7284"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "IT",
+      "expected_range": [
+        117.43381499999995,
+        121.06618500000005
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 117.4,
+      "period": "2015-Q4",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -2.0999999999999943,
+        "change_kind": "diff",
+        "median": -0.25,
+        "previous_period": "2015-Q3",
+        "previous_value": 119.5,
+        "spread": 0.5189100000000126,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 3.5651654429476194,
+      "series": "RATIO",
+      "series_id": "IT.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2014-Q4",
+          "series_id": "IT.RATIO",
+          "value": 121.2
+        },
+        {
+          "period": "2015-Q1",
+          "series_id": "IT.RATIO",
+          "value": 121.2
+        },
+        {
+          "period": "2015-Q2",
+          "series_id": "IT.RATIO",
+          "value": 120.4
+        },
+        {
+          "period": "2015-Q3",
+          "series_id": "IT.RATIO",
+          "value": 119.5
+        },
+        {
+          "period": "2015-Q4",
+          "series_id": "IT.RATIO",
+          "value": 117.4
+        },
+        {
+          "period": "2016-Q1",
+          "series_id": "IT.RATIO",
+          "value": 116.1
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -2.10 pp vs typical -0.25 pp (typical spread 0.52 pp)",
+        "Score 3.6 is above the alert limit of 3.5",
+        "Value 117.4 is outside the expected range 117.4 to 121.1"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "IT",
+      "expected_range": [
+        106.96490500000003,
+        111.63509499999998
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 115.8,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 5.8999999999999915,
+        "change_kind": "diff",
+        "median": -0.6000000000000014,
+        "previous_period": "2020-Q1",
+        "previous_value": 109.9,
+        "spread": 0.6671699999999936,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 9.742644303550902,
+      "series": "RATIO",
+      "series_id": "IT.RATIO",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "IT.RATIO",
+          "value": 108.6
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "IT.RATIO",
+          "value": 108.7
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "IT.RATIO",
+          "value": 108.4
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "IT.RATIO",
+          "value": 109.9
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.RATIO",
+          "value": 115.8
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "IT.RATIO",
+          "value": 119.0
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +5.90 pp vs typical -0.60 pp (typical spread 0.67 pp)",
+        "Score 9.7 is above the alert limit of 3.5",
+        "Value 115.8 is outside the expected range 107.0 to 111.6"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "IT",
+      "expected_range": [
+        112.49599499999998,
+        118.20400500000002
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 119.0,
+      "period": "2020-Q3",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 3.200000000000003,
+        "change_kind": "diff",
+        "median": -0.44999999999999574,
+        "previous_period": "2020-Q2",
+        "previous_value": 115.8,
+        "spread": 0.8154300000000063,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.476165949253732,
+      "series": "RATIO",
+      "series_id": "IT.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q3",
+          "series_id": "IT.RATIO",
+          "value": 108.7
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "IT.RATIO",
+          "value": 108.4
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "IT.RATIO",
+          "value": 109.9
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.RATIO",
+          "value": 115.8
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "IT.RATIO",
+          "value": 119.0
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "IT.RATIO",
+          "value": 121.1
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +3.20 pp vs typical -0.45 pp (typical spread 0.82 pp)",
+        "Score 4.5 is above the alert limit of 3.5",
+        "Value 119.0 is outside the expected range 112.5 to 118.2"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "IT",
+      "expected_range": [
+        118.20545,
+        123.39455
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 116.6,
+      "period": "2021-Q2",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -4.400000000000006,
+        "change_kind": "diff",
+        "median": -0.20000000000000284,
+        "previous_period": "2021-Q1",
+        "previous_value": 121.0,
+        "spread": 0.7413,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 5.6657223796034035,
+      "series": "RATIO",
+      "series_id": "IT.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.RATIO",
+          "value": 115.8
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "IT.RATIO",
+          "value": 119.0
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "IT.RATIO",
+          "value": 121.1
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "IT.RATIO",
+          "value": 121.0
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "IT.RATIO",
+          "value": 116.6
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "IT.RATIO",
+          "value": 114.1
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -4.40 pp vs typical -0.20 pp (typical spread 0.74 pp)",
+        "Score 5.7 is above the alert limit of 3.5",
+        "Value 116.6 is outside the expected range 118.2 to 123.4"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "IT",
+      "expected_range": [
+        110.96490499999999,
+        115.635095
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 110.6,
+      "period": "2022-Q1",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -3.0,
+        "change_kind": "diff",
+        "median": -0.29999999999999716,
+        "previous_period": "2021-Q4",
+        "previous_value": 113.6,
+        "spread": 0.6671700000000041,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.04694455685955,
+      "series": "RATIO",
+      "series_id": "IT.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2021-Q1",
+          "series_id": "IT.RATIO",
+          "value": 121.0
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "IT.RATIO",
+          "value": 116.6
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "IT.RATIO",
+          "value": 114.1
+        },
+        {
+          "period": "2021-Q4",
+          "series_id": "IT.RATIO",
+          "value": 113.6
+        },
+        {
+          "period": "2022-Q1",
+          "series_id": "IT.RATIO",
+          "value": 110.6
+        },
+        {
+          "period": "2022-Q2",
+          "series_id": "IT.RATIO",
+          "value": 108.8
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -3.00 pp vs typical -0.30 pp (typical spread 0.67 pp)",
+        "Score 4.0 is above the alert limit of 3.5",
+        "Value 110.6 is outside the expected range 111.0 to 115.6"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "US",
+      "expected_range": [
+        33132.30412437378,
+        33709.71969921042
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 33964.514,
+      "period": "2020-Q1",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 2.7326024073811253,
+        "change_kind": "log_pct",
+        "median": 1.1157238387881048,
+        "previous_period": "2019-Q4",
+        "previous_value": 33048.965,
+        "spread": 0.2468207468659791,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "%",
+        "window_used": 20
+      },
+      "score": 6.550821149046143,
+      "series": "CREDIT",
+      "series_id": "US.CREDIT",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q1",
+          "series_id": "US.CREDIT",
+          "value": 32013.455
+        },
+        {
+          "period": "2019-Q2",
+          "series_id": "US.CREDIT",
+          "value": 32372.902
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "US.CREDIT",
+          "value": 32758.781
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "US.CREDIT",
+          "value": 33048.965
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.CREDIT",
+          "value": 33964.514
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.CREDIT",
+          "value": 34645.772
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +2.73% vs typical +1.12% (typical spread 0.25%)",
+        "Score 6.6 is above the alert limit of 3.5",
+        "Value 33964.514 is outside the expected range 33132.304 to 33709.720"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "US",
+      "expected_range": [
+        34052.10986010731,
+        34645.55541449632
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 34645.772,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 1.985942429527145,
+        "change_kind": "log_pct",
+        "median": 1.1214446708734798,
+        "previous_period": "2020-Q1",
+        "previous_value": 33964.514,
+        "spread": 0.2468207468659791,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "%",
+        "window_used": 20
+      },
+      "score": 3.5025327879875428,
+      "series": "CREDIT",
+      "series_id": "US.CREDIT",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "US.CREDIT",
+          "value": 32372.902
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "US.CREDIT",
+          "value": 32758.781
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "US.CREDIT",
+          "value": 33048.965
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.CREDIT",
+          "value": 33964.514
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.CREDIT",
+          "value": 34645.772
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.CREDIT",
+          "value": 34833.392
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +1.99% vs typical +1.12% (typical spread 0.25%)",
+        "Score 3.5 is above the alert limit of 3.5",
+        "Value 34645.772 is outside the expected range 34052.110 to 34645.555"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "US",
+      "expected_range": [
+        35525.23756646164,
+        36404.79493617505
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 36540.067,
+      "period": "2021-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 2.7337816406399225,
+        "change_kind": "log_pct",
+        "median": 1.1400359974927419,
+        "previous_period": "2021-Q1",
+        "previous_value": 35554.672,
+        "spread": 0.3493876245506941,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "%",
+        "window_used": 20
+      },
+      "score": 4.561540052246291,
+      "series": "CREDIT",
+      "series_id": "US.CREDIT",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q2",
+          "series_id": "US.CREDIT",
+          "value": 34645.772
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.CREDIT",
+          "value": 34833.392
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "US.CREDIT",
+          "value": 35137.559
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "US.CREDIT",
+          "value": 35554.672
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "US.CREDIT",
+          "value": 36540.067
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "US.CREDIT",
+          "value": 37081.732
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +2.73% vs typical +1.14% (typical spread 0.35%)",
+        "Score 4.6 is above the alert limit of 3.5",
+        "Value 36540.067 is outside the expected range 35525.238 to 36404.795"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "US",
+      "expected_range": [
+        -7.4261548300000015,
+        -2.327345169999998
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": -2.2047,
+      "period": "2020-Q1",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 3.1418999999999997,
+        "change_kind": "diff",
+        "median": 0.4698500000000001,
+        "previous_period": "2019-Q4",
+        "previous_value": -5.3466,
+        "spread": 0.7284013800000004,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 3.6683758067564316,
+      "series": "GAP",
+      "series_id": "US.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q1",
+          "series_id": "US.GAP",
+          "value": -5.8994
+        },
+        {
+          "period": "2019-Q2",
+          "series_id": "US.GAP",
+          "value": -5.4654
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "US.GAP",
+          "value": -5.1068
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "US.GAP",
+          "value": -5.3466
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.GAP",
+          "value": -2.2047
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.GAP",
+          "value": 3.3623
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +3.14 pp vs typical +0.47 pp (typical spread 0.73 pp)",
+        "Score 3.7 is above the alert limit of 3.5",
+        "Value -2.2047 is outside the expected range -7.4262 to -2.3273"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "US",
+      "expected_range": [
+        -3.8847484250000006,
+        0.5441484250000013
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 3.3623,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 5.567,
+        "change_kind": "diff",
+        "median": 0.5344000000000002,
+        "previous_period": "2020-Q1",
+        "previous_value": -2.2047,
+        "spread": 0.6326995500000002,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 7.954170348311451,
+      "series": "GAP",
+      "series_id": "US.GAP",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "US.GAP",
+          "value": -5.4654
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "US.GAP",
+          "value": -5.1068
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "US.GAP",
+          "value": -5.3466
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.GAP",
+          "value": -2.2047
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.GAP",
+          "value": 3.3623
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.GAP",
+          "value": 3.9609
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +5.57 pp vs typical +0.53 pp (typical spread 0.63 pp)",
+        "Score 8.0 is above the alert limit of 3.5",
+        "Value 3.3623 is outside the expected range -3.8847 to 0.5441"
+      ]
+    },
+    {
+      "anomaly_code": "AN04",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "US",
+      "expected_range": null,
+      "method": "M3",
+      "method_version": "M3_PELT v1.0",
+      "observed_value": 3.3623,
+      "period": "2020-Q2",
+      "reason_code": "PERSISTENT_SHIFT",
+      "reference_values": {
+        "after_mean": 4.13915,
+        "after_periods": [
+          "2020-Q2",
+          "2020-Q3",
+          "2020-Q4",
+          "2021-Q1"
+        ],
+        "before_mean": -4.530874999999999,
+        "before_periods": [
+          "2019-Q2",
+          "2019-Q3",
+          "2019-Q4",
+          "2020-Q1"
+        ],
+        "change_kind": "diff",
+        "change_period": "2020-Q2",
+        "direction": 1,
+        "duration_quarters": 5,
+        "expected_after_mean": -2.6164749999999986,
+        "level_move_spread": 0.7233976050000022,
+        "min_duration_quarters": 4,
+        "min_relative_shift": 0.1,
+        "pelt_quarter": "2020-Q1",
+        "relative_shift": null,
+        "shift": 6.755624999999998,
+        "shift_measure": "standardised",
+        "signed_relative_shift": null,
+        "standardised_shift": 9.335806413127367,
+        "typical_change": 0.47860000000000014,
+        "typical_level_move": 0.0021250000000003766
+      },
+      "score": 9.335806413127367,
+      "series": "GAP",
+      "series_id": "US.GAP",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "US.GAP",
+          "value": -5.4654
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "US.GAP",
+          "value": -5.1068
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "US.GAP",
+          "value": -5.3466
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.GAP",
+          "value": -2.2047
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.GAP",
+          "value": 3.3623
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.GAP",
+          "value": 3.9609
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "US.GAP",
+          "value": 4.7335
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "US.GAP",
+          "value": 4.4999
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Average level 4.1391 from 2020-Q2 vs -4.5309 over the previous 4 quarters; about -2.6165 was expected from the usual trend (+0.48 pp per quarter)",
+        "Shift of +6.76 pp is 9.3 times the usual spread of 4-quarter level moves (0.72 pp), at or above the alert limit of 3.5",
+        "The new level held for 5 quarters (minimum 4)"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.GAP",
+        "ES.GAP",
+        "FR.GAP",
+        "GB.GAP",
+        "IT.GAP"
+      ],
+      "control_id": "DT-04",
+      "country": "US",
+      "expected_range": [
+        3.9046007799999956,
+        9.656199220000005
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 3.3623,
+      "period": "2020-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 5.567,
+        "change_kind": "diff",
+        "deviation": -3.2780999999999985,
+        "peer_median": 8.845099999999999,
+        "peer_values": {
+          "DE": 5.188,
+          "ES": 13.276700000000002,
+          "FR": 12.868199999999998,
+          "GB": 8.845099999999999,
+          "IT": 6.016399999999999
+        },
+        "previous_value": -2.2047,
+        "spread": 0.821656920000001,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 0.13999999999999968,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.160008778359701,
+      "series": "GAP",
+      "series_id": "US.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "US.GAP",
+          "value": -5.4654
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "US.GAP",
+          "value": -5.1068
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "US.GAP",
+          "value": -5.3466
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.GAP",
+          "value": -2.2047
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.GAP",
+          "value": 3.3623
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.GAP",
+          "value": 3.9609
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "DE.GAP",
+          "value": 0.8731
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.GAP",
+          "value": 6.0611
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.GAP",
+          "value": -43.4007
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.GAP",
+          "value": -30.124
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.GAP",
+          "value": 6.9114
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.GAP",
+          "value": 19.7796
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "GB.GAP",
+          "value": -12.3242
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "GB.GAP",
+          "value": -3.4791
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "IT.GAP",
+          "value": -14.2519
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.GAP",
+          "value": -8.2355
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +5.57 pp vs peer median +8.85 pp (difference -3.28 pp, usual difference +0.14 pp)",
+        "Score 4.2 is above the alert limit of 3.5",
+        "Peers: DE +5.19 pp, ES +13.28 pp, FR +12.87 pp, GB +8.85 pp, IT +6.02 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "US",
+      "expected_range": [
+        2.8198515749999995,
+        7.248748425000001
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 2.256,
+      "period": "2021-Q2",
+      "reason_code": "POINT_DROP",
+      "reference_values": {
+        "change": -2.2439000000000004,
+        "change_kind": "diff",
+        "median": 0.5344000000000002,
+        "previous_period": "2021-Q1",
+        "previous_value": 4.4999,
+        "spread": 0.6326995500000002,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.391183777513355,
+      "series": "GAP",
+      "series_id": "US.GAP",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q2",
+          "series_id": "US.GAP",
+          "value": 3.3623
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.GAP",
+          "value": 3.9609
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "US.GAP",
+          "value": 4.7335
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "US.GAP",
+          "value": 4.4999
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "US.GAP",
+          "value": 2.256
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "US.GAP",
+          "value": 0.437
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -2.24 pp vs typical +0.53 pp (typical spread 0.63 pp)",
+        "Score 4.4 is above the alert limit of 3.5",
+        "Value 2.2560 is outside the expected range 2.8199 to 7.2487"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "US",
+      "expected_range": [
+        151.00545000000008,
+        156.19454999999994
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 156.5,
+      "period": "2020-Q1",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 3.0999999999999943,
+        "change_kind": "diff",
+        "median": 0.20000000000000284,
+        "previous_period": "2019-Q4",
+        "previous_value": 153.4,
+        "spread": 0.7412999999999789,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 3.912046404964352,
+      "series": "RATIO",
+      "series_id": "US.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q1",
+          "series_id": "US.RATIO",
+          "value": 153.5
+        },
+        {
+          "period": "2019-Q2",
+          "series_id": "US.RATIO",
+          "value": 153.7
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "US.RATIO",
+          "value": 153.9
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "US.RATIO",
+          "value": 153.4
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.RATIO",
+          "value": 156.5
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.RATIO",
+          "value": 162.4
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +3.10 pp vs typical +0.20 pp (typical spread 0.74 pp)",
+        "Score 3.9 is above the alert limit of 3.5",
+        "Value 156.5 is outside the expected range 151.0 to 156.2"
+      ]
+    },
+    {
+      "anomaly_code": "AN03",
+      "comparison_group": null,
+      "control_id": "DT-01",
+      "country": "US",
+      "expected_range": [
+        154.41490500000006,
+        159.08509499999994
+      ],
+      "method": "M2",
+      "method_version": "M2_ROBUST_Z v1.0",
+      "observed_value": 162.4,
+      "period": "2020-Q2",
+      "reason_code": "POINT_SPIKE",
+      "reference_values": {
+        "change": 5.900000000000006,
+        "change_kind": "diff",
+        "median": 0.25,
+        "previous_period": "2020-Q1",
+        "previous_value": 156.5,
+        "spread": 0.667169999999983,
+        "spread_method": "1.4826 x MAD",
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 8.468606202317474,
+      "series": "RATIO",
+      "series_id": "US.RATIO",
+      "severity": "High",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "US.RATIO",
+          "value": 153.7
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "US.RATIO",
+          "value": 153.9
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "US.RATIO",
+          "value": 153.4
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.RATIO",
+          "value": 156.5
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.RATIO",
+          "value": 162.4
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.RATIO",
+          "value": 163.3
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +5.90 pp vs typical +0.25 pp (typical spread 0.67 pp)",
+        "Score 8.5 is above the alert limit of 3.5",
+        "Value 162.4 is outside the expected range 154.4 to 159.1"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.RATIO",
+        "ES.RATIO",
+        "FR.RATIO",
+        "GB.RATIO",
+        "IT.RATIO"
+      ],
+      "control_id": "DT-04",
+      "country": "US",
+      "expected_range": [
+        163.73381499999988,
+        167.36618500000012
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 162.4,
+      "period": "2020-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 5.900000000000006,
+        "change_kind": "diff",
+        "deviation": -2.799999999999983,
+        "peer_median": 8.699999999999989,
+        "peer_values": {
+          "DE": 5.400000000000006,
+          "ES": 11.699999999999989,
+          "FR": 15.0,
+          "GB": 8.699999999999989,
+          "IT": 5.8999999999999915
+        },
+        "previous_value": 156.5,
+        "spread": 0.5189100000000337,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 0.3500000000000085,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 6.070416835288945,
+      "series": "RATIO",
+      "series_id": "US.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q2",
+          "series_id": "US.RATIO",
+          "value": 153.7
+        },
+        {
+          "period": "2019-Q3",
+          "series_id": "US.RATIO",
+          "value": 153.9
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "US.RATIO",
+          "value": 153.4
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.RATIO",
+          "value": 156.5
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.RATIO",
+          "value": 162.4
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.RATIO",
+          "value": 163.3
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "DE.RATIO",
+          "value": 138.1
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.RATIO",
+          "value": 143.5
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "ES.RATIO",
+          "value": 152.4
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.RATIO",
+          "value": 164.1
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "FR.RATIO",
+          "value": 216.1
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.1
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "GB.RATIO",
+          "value": 156.9
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "GB.RATIO",
+          "value": 165.6
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "IT.RATIO",
+          "value": 109.9
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.RATIO",
+          "value": 115.8
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +5.90 pp vs peer median +8.70 pp (difference -2.80 pp, usual difference +0.35 pp)",
+        "Score 6.1 is above the alert limit of 3.5",
+        "Peers: DE +5.40 pp, ES +11.70 pp, FR +15.00 pp, GB +8.70 pp, IT +5.90 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.RATIO",
+        "ES.RATIO",
+        "FR.RATIO",
+        "GB.RATIO",
+        "IT.RATIO"
+      ],
+      "control_id": "DT-04",
+      "country": "US",
+      "expected_range": [
+        164.34326999999988,
+        167.45673000000016
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 163.3,
+      "period": "2020-Q3",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 0.9000000000000057,
+        "change_kind": "diff",
+        "deviation": -2.299999999999997,
+        "peer_median": 3.200000000000003,
+        "peer_values": {
+          "DE": 2.5,
+          "ES": 2.3000000000000114,
+          "FR": 4.599999999999994,
+          "GB": 3.4000000000000057,
+          "IT": 3.200000000000003
+        },
+        "previous_value": 162.4,
+        "spread": 0.4447800000000379,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 0.30000000000001137,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 5.845586582130013,
+      "series": "RATIO",
+      "series_id": "US.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q3",
+          "series_id": "US.RATIO",
+          "value": 153.9
+        },
+        {
+          "period": "2019-Q4",
+          "series_id": "US.RATIO",
+          "value": 153.4
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.RATIO",
+          "value": 156.5
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.RATIO",
+          "value": 162.4
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.RATIO",
+          "value": 163.3
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "US.RATIO",
+          "value": 164.4
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "DE.RATIO",
+          "value": 143.5
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "DE.RATIO",
+          "value": 146.0
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "ES.RATIO",
+          "value": 164.1
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "ES.RATIO",
+          "value": 166.4
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.1
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.RATIO",
+          "value": 235.7
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "GB.RATIO",
+          "value": 165.6
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "GB.RATIO",
+          "value": 169.0
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "IT.RATIO",
+          "value": 115.8
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "IT.RATIO",
+          "value": 119.0
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +0.90 pp vs peer median +3.20 pp (difference -2.30 pp, usual difference +0.30 pp)",
+        "Score 5.8 is above the alert limit of 3.5",
+        "Peers: DE +2.50 pp, ES +2.30 pp, FR +4.60 pp, GB +3.40 pp, IT +3.20 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.RATIO",
+        "ES.RATIO",
+        "FR.RATIO",
+        "GB.RATIO",
+        "IT.RATIO"
+      ],
+      "control_id": "DT-04",
+      "country": "US",
+      "expected_range": [
+        165.07435999999998,
+        169.22564000000006
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 164.4,
+      "period": "2020-Q4",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": 1.0999999999999943,
+        "change_kind": "diff",
+        "deviation": -2.5,
+        "peer_median": 3.5999999999999943,
+        "peer_values": {
+          "DE": 1.5999999999999943,
+          "ES": 4.400000000000006,
+          "FR": 4.0,
+          "GB": 3.5999999999999943,
+          "IT": 2.0999999999999943
+        },
+        "previous_value": 163.3,
+        "spread": 0.5930400000000084,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 0.2500000000000142,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 4.637123971401549,
+      "series": "RATIO",
+      "series_id": "US.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2019-Q4",
+          "series_id": "US.RATIO",
+          "value": 153.4
+        },
+        {
+          "period": "2020-Q1",
+          "series_id": "US.RATIO",
+          "value": 156.5
+        },
+        {
+          "period": "2020-Q2",
+          "series_id": "US.RATIO",
+          "value": 162.4
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.RATIO",
+          "value": 163.3
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "US.RATIO",
+          "value": 164.4
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "US.RATIO",
+          "value": 164.5
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "DE.RATIO",
+          "value": 146.0
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "DE.RATIO",
+          "value": 147.6
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "ES.RATIO",
+          "value": 166.4
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "ES.RATIO",
+          "value": 170.8
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "FR.RATIO",
+          "value": 235.7
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "FR.RATIO",
+          "value": 239.7
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "GB.RATIO",
+          "value": 169.0
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "GB.RATIO",
+          "value": 172.6
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "IT.RATIO",
+          "value": 119.0
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "IT.RATIO",
+          "value": 121.1
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of +1.10 pp vs peer median +3.60 pp (difference -2.50 pp, usual difference +0.25 pp)",
+        "Score 4.6 is above the alert limit of 3.5",
+        "Peers: DE +1.60 pp, ES +4.40 pp, FR +4.00 pp, GB +3.60 pp, IT +2.10 pp"
+      ]
+    },
+    {
+      "anomaly_code": "AN06",
+      "comparison_group": [
+        "DE.RATIO",
+        "ES.RATIO",
+        "FR.RATIO",
+        "GB.RATIO",
+        "IT.RATIO"
+      ],
+      "control_id": "DT-04",
+      "country": "US",
+      "expected_range": [
+        157.05544999999998,
+        162.24455000000006
+      ],
+      "method": "M4",
+      "method_version": "M4_PEERS v1.0",
+      "observed_value": 162.5,
+      "period": "2021-Q2",
+      "reason_code": "PEER_DIVERGENCE",
+      "reference_values": {
+        "change": -2.0,
+        "change_kind": "diff",
+        "deviation": 2.8999999999999773,
+        "peer_median": -4.899999999999977,
+        "peer_values": {
+          "DE": -2.6999999999999886,
+          "ES": -4.900000000000006,
+          "FR": -6.799999999999983,
+          "GB": -4.899999999999977,
+          "IT": -4.400000000000006
+        },
+        "previous_value": 164.5,
+        "spread": 0.7413000000000105,
+        "spread_method": "1.4826 x MAD",
+        "typical_deviation": 0.05000000000000426,
+        "unit_label": "pp",
+        "window_used": 20
+      },
+      "score": 3.8445973290165014,
+      "series": "RATIO",
+      "series_id": "US.RATIO",
+      "severity": "Medium",
+      "supporting_observations": [
+        {
+          "period": "2020-Q2",
+          "series_id": "US.RATIO",
+          "value": 162.4
+        },
+        {
+          "period": "2020-Q3",
+          "series_id": "US.RATIO",
+          "value": 163.3
+        },
+        {
+          "period": "2020-Q4",
+          "series_id": "US.RATIO",
+          "value": 164.4
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "US.RATIO",
+          "value": 164.5
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "US.RATIO",
+          "value": 162.5
+        },
+        {
+          "period": "2021-Q3",
+          "series_id": "US.RATIO",
+          "value": 160.8
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "DE.RATIO",
+          "value": 150.0
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "DE.RATIO",
+          "value": 147.3
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "ES.RATIO",
+          "value": 172.0
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "ES.RATIO",
+          "value": 167.1
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "FR.RATIO",
+          "value": 238.1
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "FR.RATIO",
+          "value": 231.3
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "GB.RATIO",
+          "value": 173.7
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "GB.RATIO",
+          "value": 168.8
+        },
+        {
+          "period": "2021-Q1",
+          "series_id": "IT.RATIO",
+          "value": 121.0
+        },
+        {
+          "period": "2021-Q2",
+          "series_id": "IT.RATIO",
+          "value": 116.6
+        }
+      ],
+      "threshold": 3.5,
+      "triggering_factors": [
+        "Change of -2.00 pp vs peer median -4.90 pp (difference +2.90 pp, usual difference +0.05 pp)",
+        "Score 3.8 is above the alert limit of 3.5",
+        "Peers: DE -2.70 pp, ES -4.90 pp, FR -6.80 pp, GB -4.90 pp, IT -4.40 pp"
+      ]
+    }
+  ],
+  "counts": {
+    "alerts": 61,
+    "by_method": {
+      "M2": 35,
+      "M3": 4,
+      "M4": 22
+    },
+    "skipped": 0
+  },
+  "detection_available": true,
+  "method_skipped": [],
+  "methods_run": [
+    "M1",
+    "M2",
+    "M3",
+    "M4"
+  ],
+  "rows_in": 1188,
+  "run_id": "RUN-20261214-152919-reference-539c",
+  "stage": "detect"
+}

@@ -1,0 +1,217 @@
+{
+  "append_only_files": [
+    "execution_log.jsonl",
+    "reviews.jsonl"
+  ],
+  "checklist_version": "1.0",
+  "completion_pct": 100.0,
+  "created_at": "2026-12-14T15:29:20+01:00",
+  "evidence_status": "COMPLETE",
+  "evidence_version": 1,
+  "file_count": 22,
+  "files": [
+    {
+      "component": "Configuration",
+      "created_at": "2026-12-14T14:37:11+01:00",
+      "format": "yaml",
+      "path": "config_snapshot/control_catalogue_v1.1.yaml",
+      "sha256": "ccfa2843a2add4b13d68e30a4f955dfddb85c8d2fd9d30a1a93ca0351b470247",
+      "size_bytes": 14351,
+      "status": "OK"
+    },
+    {
+      "component": "Configuration",
+      "created_at": "2026-12-14T14:54:40+01:00",
+      "format": "yaml",
+      "path": "config_snapshot/evidence_checklist_v1.0.yaml",
+      "sha256": "0881ccfefd6c94eda220d2e5804abeceeff0be52e0c43715d5dc782cb3786802",
+      "size_bytes": 10167,
+      "status": "OK"
+    },
+    {
+      "component": "Configuration",
+      "created_at": "2026-12-14T14:54:49+01:00",
+      "format": "yaml",
+      "path": "config_snapshot/matching_rule_v1.0.yaml",
+      "sha256": "6f4f1a696135618b1008d45e3c86e7f6f129e0654e8dd2dfd4c82e3e7c4bffd7",
+      "size_bytes": 2449,
+      "status": "OK"
+    },
+    {
+      "component": "Configuration",
+      "created_at": "2026-12-14T14:25:19+01:00",
+      "format": "yaml",
+      "path": "config_snapshot/profile_bis_credit_v1.0.yaml",
+      "sha256": "f0fde5e184db7fd68697b9026b521ea11ad6409dbe05ac8c5cc4de808270fb23",
+      "size_bytes": 4161,
+      "status": "OK"
+    },
+    {
+      "component": "Execution",
+      "created_at": "2026-12-14T15:29:20+01:00",
+      "format": "jsonl",
+      "path": "execution_log.jsonl",
+      "sha256": "582398c119241e1c9eca4eb4af504957f8d4e4b40920e4346e213180a4e02162",
+      "size_bytes": 2581,
+      "status": "OK"
+    },
+    {
+      "component": "Input",
+      "created_at": "2026-12-14T14:53:27+01:00",
+      "format": "csv",
+      "path": "input/reference_v1.csv",
+      "sha256": "b70be2084b4a7138c509305ac0e7f7565c0878400fc755bc323ad4d404e31603",
+      "size_bytes": 58267,
+      "status": "OK"
+    },
+    {
+      "component": "Input",
+      "created_at": "2026-12-14T15:29:19+01:00",
+      "format": "sha256",
+      "path": "input/reference_v1.csv.sha256",
+      "sha256": "6f8d38ee6d375d0fbd75ef8f92edfea824773cf1d414ca5a7db189e486f9f60c",
+      "size_bytes": 83,
+      "status": "OK"
+    },
+    {
+      "component": "Input",
+      "created_at": "2026-12-14T14:53:27+01:00",
+      "format": "json",
+      "path": "input/reference_v1.meta.json",
+      "sha256": "c45b7bd29837503001422c7f9e428876b06215ac3e2aee19cf5993fcc67f9d83",
+      "size_bytes": 5456,
+      "status": "OK"
+    },
+    {
+      "component": "Model",
+      "created_at": "2026-12-14T15:29:20+01:00",
+      "format": "json",
+      "path": "model_evidence.json",
+      "sha256": "357d09094a444de45fa2f21e5c7b8233500551578ea3428314ee6b34088bc922",
+      "size_bytes": 4368,
+      "status": "OK"
+    },
+    {
+      "component": "Run identity",
+      "created_at": "2026-12-14T15:29:20+01:00",
+      "format": "json",
+      "path": "run.json",
+      "sha256": "d2ca6c3556a71063f4abf0cc29cc663bb11666757d822e79b545c6f656ee91b5",
+      "size_bytes": 502,
+      "status": "OK"
+    },
+    {
+      "component": "Input",
+      "created_at": "2026-12-14T15:29:19+01:00",
+      "format": "json",
+      "path": "stage1_load.json",
+      "sha256": "12fcf0799cd081aefa8cb696cfb2677a7cc71c97118c29e2b7c5fb954b2b07de",
+      "size_bytes": 2695,
+      "status": "OK"
+    },
+    {
+      "component": "Execution",
+      "created_at": "2026-12-14T15:29:19+01:00",
+      "format": "csv",
+      "path": "stage2_clean.csv",
+      "sha256": "6eec490d34aad76de5a3b906c6f2a6d9ef3e71231fe39017c6bfa283e15cc749",
+      "size_bytes": 58363,
+      "status": "OK"
+    },
+    {
+      "component": "Execution",
+      "created_at": "2026-12-14T15:29:19+01:00",
+      "format": "json",
+      "path": "stage2_quality.json",
+      "sha256": "903119462350726e0175409482b38301dc7745a358c00e2318ec2d7a9d37225c",
+      "size_bytes": 6165,
+      "status": "OK"
+    },
+    {
+      "component": "Model",
+      "created_at": "2026-12-14T15:29:20+01:00",
+      "format": "json",
+      "path": "stage3_detect.json",
+      "sha256": "a714602f1c1490ebe6d2d807f32ab84b804e1be7c2a87a5bc9d9b45bc8e62bab",
+      "size_bytes": 148538,
+      "status": "OK"
+    },
+    {
+      "component": "Alerts",
+      "created_at": "2026-12-14T15:29:20+01:00",
+      "format": "csv",
+      "path": "stage4_alerts.csv",
+      "sha256": "8b51a3d8f2581caf19742589fad0cde744208a99464239738f81d6b1981b128c",
+      "size_bytes": 116188,
+      "status": "OK"
+    },
+    {
+      "component": "Alerts",
+      "created_at": "2026-12-14T15:29:20+01:00",
+      "format": "json",
+      "path": "stage4_alerts.json",
+      "sha256": "08db668501bd460b649d7d6554a1cc35e23c30abe3f49a1faf7a51453bf80888",
+      "size_bytes": 202227,
+      "status": "OK"
+    },
+    {
+      "component": "Reproducibility",
+      "created_at": "2026-12-14T15:29:21+01:00",
+      "format": "json",
+      "path": "evidence_v1/environment.json",
+      "sha256": "4c0d500ed510e804b1784b89edea049ac438dc40dc749afe1128d4376c39a834",
+      "size_bytes": 7097,
+      "status": "OK"
+    },
+    {
+      "component": "Output",
+      "created_at": "2026-12-14T15:29:21+01:00",
+      "format": "json",
+      "path": "evidence_v1/summary_metrics.json",
+      "sha256": "3e2fab5a5f662bbeae96dd86b8eba96d2e41787e5fefba511325719d07f4b382",
+      "size_bytes": 2384,
+      "status": "OK"
+    },
+    {
+      "component": "Output",
+      "created_at": "2026-12-14T15:29:21+01:00",
+      "format": "csv",
+      "path": "evidence_v1/alerts_dataset.csv",
+      "sha256": "e1dc99d666ffdb2f72a661468a0256ee3b233a35c91992bf076f89a7c49a1043",
+      "size_bytes": 37510,
+      "status": "OK"
+    },
+    {
+      "component": "Reproducibility",
+      "created_at": "2026-12-14T15:29:21+01:00",
+      "format": "markdown",
+      "path": "evidence_v1/reproduce.md",
+      "sha256": "28bab333aa8ec1500399af0bcaa6818dbb9ce3c41def802d569f1a6d5ced3337",
+      "size_bytes": 2498,
+      "status": "OK"
+    },
+    {
+      "component": "File index",
+      "created_at": "2026-12-14T15:29:21+01:00",
+      "format": "json",
+      "path": "evidence_v1/completeness.json",
+      "sha256": "5ac35f2cef171626e90370aaadea76d86b4c769ff3790d6442f9dff1b89c3a5e",
+      "size_bytes": 214392,
+      "status": "OK"
+    },
+    {
+      "component": "Output",
+      "created_at": "2026-12-14T15:29:21+01:00",
+      "format": "html",
+      "path": "evidence_v1/report.html",
+      "sha256": "55422a5d2262236b6b5c37c6f63e2eb8f5a07f1eb7fd11894e7b1d4aa1886979",
+      "size_bytes": 57969,
+      "status": "OK"
+    }
+  ],
+  "hash_algorithm": "sha256",
+  "missing_count": 0,
+  "note": "manifest.json itself is not listed; the next evidence version records its hash.",
+  "run_id": "RUN-20261214-152919-reference-539c",
+  "trigger": "run"
+}

@@ -1,0 +1,341 @@
+{
+  "aegis_source_sha256": "26b5ed5cc34fc16f88a06b91d1e1b7ef713125f6eebea606faa4c950ed5d8f2e",
+  "aegis_version": "1.0.0",
+  "config_files": [
+    {
+      "kind": "profile",
+      "path": "config_snapshot/profile_bis_credit_v1.0.yaml",
+      "sha256": "f0fde5e184db7fd68697b9026b521ea11ad6409dbe05ac8c5cc4de808270fb23"
+    },
+    {
+      "kind": "catalogue",
+      "path": "config_snapshot/control_catalogue_v1.1.yaml",
+      "sha256": "ccfa2843a2add4b13d68e30a4f955dfddb85c8d2fd9d30a1a93ca0351b470247"
+    },
+    {
+      "kind": "checklist",
+      "path": "config_snapshot/evidence_checklist_v1.0.yaml",
+      "sha256": "0881ccfefd6c94eda220d2e5804abeceeff0be52e0c43715d5dc782cb3786802"
+    },
+    {
+      "kind": "matching_rule",
+      "path": "config_snapshot/matching_rule_v1.0.yaml",
+      "sha256": "6f4f1a696135618b1008d45e3c86e7f6f129e0654e8dd2dfd4c82e3e7c4bffd7"
+    }
+  ],
+  "evidence_version": 1,
+  "generated_at": "2026-12-14T15:29:24+01:00",
+  "git_commit": "52019d8a54044c0aa8e956e2f9de97bea4c17ee3",
+  "git_note": "Branch master.",
+  "machine": "AMD64",
+  "packages": [
+    {
+      "name": "altair",
+      "version": "6.4.0"
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0"
+    },
+    {
+      "name": "anyio",
+      "version": "4.16.0"
+    },
+    {
+      "name": "attrs",
+      "version": "26.1.0"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.11.20"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.3"
+    },
+    {
+      "name": "click",
+      "version": "8.5.1"
+    },
+    {
+      "name": "cloudpickle",
+      "version": "3.1.3"
+    },
+    {
+      "name": "colorama",
+      "version": "0.4.6"
+    },
+    {
+      "name": "greenlet",
+      "version": "3.5.6"
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0"
+    },
+    {
+      "name": "idna",
+      "version": "3.22"
+    },
+    {
+      "name": "iniconfig",
+      "version": "2.3.1"
+    },
+    {
+      "name": "itsdangerous",
+      "version": "2.2.0"
+    },
+    {
+      "name": "Jinja2",
+      "version": "3.1.6"
+    },
+    {
+      "name": "joblib",
+      "version": "1.6.0"
+    },
+    {
+      "name": "jsonschema",
+      "version": "4.26.0"
+    },
+    {
+      "name": "jsonschema-specifications",
+      "version": "2025.9.1"
+    },
+    {
+      "name": "MarkupSafe",
+      "version": "3.0.4"
+    },
+    {
+      "name": "narwhals",
+      "version": "2.31.0"
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.5"
+    },
+    {
+      "name": "packaging",
+      "version": "26.4"
+    },
+    {
+      "name": "pandas",
+      "version": "3.1.2"
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0"
+    },
+    {
+      "name": "pip",
+      "version": "26.3.1"
+    },
+    {
+      "name": "playwright",
+      "version": "1.66.0"
+    },
+    {
+      "name": "plotly",
+      "version": "7.2.0"
+    },
+    {
+      "name": "pluggy",
+      "version": "1.7.0"
+    },
+    {
+      "name": "protobuf",
+      "version": "7.37.0"
+    },
+    {
+      "name": "pyarrow",
+      "version": "26.0.1"
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.4"
+    },
+    {
+      "name": "pydantic_core",
+      "version": "2.50.5"
+    },
+    {
+      "name": "pydeck",
+      "version": "0.9.4"
+    },
+    {
+      "name": "Pygments",
+      "version": "2.21.0"
+    },
+    {
+      "name": "pytest",
+      "version": "9.2.0"
+    },
+    {
+      "name": "python-dateutil",
+      "version": "4.0.0"
+    },
+    {
+      "name": "python-multipart",
+      "version": "0.0.34"
+    },
+    {
+      "name": "PyYAML",
+      "version": "6.0.4"
+    },
+    {
+      "name": "referencing",
+      "version": "0.37.0"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2"
+    },
+    {
+      "name": "rpds-py",
+      "version": "2026.9.1"
+    },
+    {
+      "name": "ruptures",
+      "version": "1.1.10"
+    },
+    {
+      "name": "scikit-learn",
+      "version": "1.10.0"
+    },
+    {
+      "name": "scipy",
+      "version": "1.18.1"
+    },
+    {
+      "name": "starlette",
+      "version": "1.10.0"
+    },
+    {
+      "name": "streamlit",
+      "version": "1.68.0"
+    },
+    {
+      "name": "threadpoolctl",
+      "version": "3.8.0"
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.5"
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0"
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0"
+    },
+    {
+      "name": "uvicorn",
+      "version": "0.57.0"
+    },
+    {
+      "name": "watchdog",
+      "version": "7.1.1"
+    },
+    {
+      "name": "websockets",
+      "version": "17.4"
+    }
+  ],
+  "pip_freeze": [
+    "altair==6.4.0",
+    "annotated-types==0.8.0",
+    "anyio==4.16.0",
+    "attrs==26.1.0",
+    "certifi==2026.11.20",
+    "charset-normalizer==3.5.3",
+    "click==8.5.1",
+    "cloudpickle==3.1.3",
+    "colorama==0.4.6",
+    "greenlet==3.5.6",
+    "h11==0.16.0",
+    "idna==3.22",
+    "iniconfig==2.3.1",
+    "itsdangerous==2.2.0",
+    "Jinja2==3.1.6",
+    "joblib==1.6.0",
+    "jsonschema==4.26.0",
+    "jsonschema-specifications==2025.9.1",
+    "MarkupSafe==3.0.4",
+    "narwhals==2.31.0",
+    "numpy==2.5.5",
+    "packaging==26.4",
+    "pandas==3.1.2",
+    "pillow==13.0.0",
+    "pip==26.3.1",
+    "playwright==1.66.0",
+    "plotly==7.2.0",
+    "pluggy==1.7.0",
+    "protobuf==7.37.0",
+    "pyarrow==26.0.1",
+    "pydantic==2.14.4",
+    "pydantic_core==2.50.5",
+    "pydeck==0.9.4",
+    "Pygments==2.21.0",
+    "pytest==9.2.0",
+    "python-dateutil==4.0.0",
+    "python-multipart==0.0.34",
+    "PyYAML==6.0.4",
+    "referencing==0.37.0",
+    "requests==2.34.2",
+    "rpds-py==2026.9.1",
+    "ruptures==1.1.10",
+    "scikit-learn==1.10.0",
+    "scipy==1.18.1",
+    "starlette==1.10.0",
+    "streamlit==1.68.0",
+    "threadpoolctl==3.8.0",
+    "typing-inspection==0.4.5",
+    "typing_extensions==4.16.0",
+    "tzdata==2026.6",
+    "urllib3==2.8.0",
+    "uvicorn==0.57.0",
+    "watchdog==7.1.1",
+    "websockets==17.4"
+  ],
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python_implementation": "CPython",
+  "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "python_version_short": "3.12.10",
+  "run_id": "RUN-20261214-152922-test-592b",
+  "seeds": {
+    "iforest_enabled": false,
+    "iforest_random_seed": 42,
+    "methods": {
+      "M0": null,
+      "M1": "not applicable",
+      "M2": "not applicable",
+      "M3": "not applicable",
+      "M4": "not applicable"
+    },
+    "profile_random_seed": 42
+  },
+  "timezone": "Europe/Paris",
+  "trigger": "run",
+  "versions": {
+    "catalogue_version": "1.1",
+    "checklist_id": "AEGIS-EVIDENCE-CHECKLIST",
+    "checklist_source": "snapshot",
+    "checklist_version": "1.0",
+    "matching_rule_version": "1.0",
+    "methods": {
+      "M0": "DQ-01 v1.0; DQ-02 v1.0; DQ-03 v1.0; DQ-04 v1.0; DQ-05 v1.0",
+      "M1": "M1_RULES (DT-02 v1.0; DT-03 v1.0)",
+      "M2": "M2_ROBUST_Z v1.0",
+      "M3": "M3_PELT v1.0",
+      "M4": "M4_PEERS v1.0"
+    },
+    "profile_id": "BIS-CREDIT",
+    "profile_version": "1.0",
+    "run_aegis_version": "1.0.0"
+  }
+}
