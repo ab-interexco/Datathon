@@ -128,7 +128,7 @@ METHOD_CODES: dict[str, str] = {
     "M0": "Data-quality rules",
     "M1": "Rule checks (stale series, cross-series)",
     "M2": "Robust z-score",
-    "M3": "Change-point (PELT/CUSUM)",
+    "M3": "Change-point (PELT)",
     "M4": "Peer divergence",
     "M5": "Isolation forest (optional)",
     "EV": "Evidence checks",

@@ -92,14 +92,12 @@ def start_run(dataset: str, profile_path: str | None, run_by: str) -> None:
 def result_card(run: dict) -> None:
     ident = run.get("identity") or {}
     alerts = state.alerts_of(run)
-    sev = {s: sum(1 for a in alerts if a.get("severity") == s) for s in ("High", "Medium", "Low")}
     pct, ev_status = state.completion_of(state.latest_evidence(run))
     status = ident.get("status")
     st.subheader("Result")
     C.kpi_row([
-        C.kpi_card("Run", ident.get("run_id"), C.run_status_chip(status)),
-        C.kpi_card("Alerts (possible issues)", len(alerts),
-                   " ".join(f"{C.severity_chip(s)} {n}" for s, n in sev.items()), "Alerts to review, by severity"),
+        C.kpi_card("Run", ident.get("run_id"), C.run_status_chip(status), small=True),
+        C.kpi_card("Alerts (possible issues)", len(alerts), C.severity_counts(alerts), "Alerts to review, by severity"),
         C.kpi_card("Evidence completion", C.fmt_pct(pct), C.evidence_chip(ev_status), GLOSSARY["completion"]),
         C.kpi_card("Rows loaded", (run.get("stage1") or {}).get("row_count"), "rows read from the saved file"),
     ])
@@ -181,7 +179,7 @@ def body() -> None:
         start_run(dataset, str(prof) if prof else None, run_by or "ui")
 
     if run is None:
-        C.empty_state("No run yet – choose a dataset and press **Run AEGIS**.")
+        C.empty_state("No run yet – choose a dataset above and press **Run AEGIS**.")
         return
 
     st.subheader("Steps of the selected run")
@@ -189,9 +187,11 @@ def body() -> None:
     run_dir = Path(run["run_dir"])
     C.html_block(C.step_tracker(stage_states(run_dir, status, len(run.get("reviews") or []))))
     result_card(run)
-    st.write("")
-    C.nav_buttons([("pages/1_Alerts.py", "Go to alerts"), ("pages/3_Evidence.py", "Open the evidence"),
-                   ("pages/4_Runs.py", "See all runs")])
+    if status and not status.startswith("FAILED"):
+        C.next_step("look at the possible issues found, most important first.", "pages/1_Alerts.py", "Go to the alerts")
+    else:
+        C.next_step("see what was saved for this run.", "pages/3_Evidence.py", "Open the evidence pack")
+    C.link("pages/4_Runs.py", "See all runs", icon=":material/list:")
 
 
 C.guard(body)

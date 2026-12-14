@@ -2,6 +2,7 @@
 close the review and regenerate the evidence pack."""
 from __future__ import annotations
 
+import html
 from datetime import date
 
 import pandas as pd
@@ -9,7 +10,7 @@ import streamlit as st
 
 import ui  # noqa: F401
 from ui import actions, alert_view as AV, components as C, state
-from ui.theme import DECISION_ROLE
+from ui.theme import DECISION_ROLE, reason_label
 
 try:  # the review rules come from the pipeline (FR-REV-02 / control RV-01)
     from aegis.pipeline import review as R
@@ -128,13 +129,24 @@ def attempt_save(alert: dict, run: dict, profile) -> None:
 def field_error(aid: str, field: str) -> None:
     res = st.session_state.get(f"rv_result_{aid}") or {}
     if field in (res.get("missing") or []):
-        st.markdown(f":red[{LABELS[field]} is required for this status.]")
+        C.html_block('<div class="aegis-fielderr">Required – please fill in.</div>')
+
+
+def required_guide(statuses: list[str]) -> None:
+    """What each decision needs, visible before saving (FR-REV-02)."""
+    common = " + ".join(LABELS[f] for f in COMMON)
+    rows = "".join(
+        f"<tr><td>{C.status_chip(s)}</td><td>{html.escape(common)}"
+        + "".join(f" + <b>{html.escape(LABELS[f])}</b>" for f in REQUIRED.get(s, ())) + "</td></tr>"
+        for s in statuses)
+    C.html_block(f'<div class="aegis-howto"><b>What each decision needs</b><table>{rows}</table></div>')
 
 
 def decision_form(alert: dict, run: dict, profile, enabled: bool) -> None:
     aid = alert["alert_id"]
     statuses = [s for s in profile.review.statuses if s != "New"]
     labels = list(profile.review.feedback_labels)
+    required_guide(statuses)
     if _k(aid, "reviewer_id") not in st.session_state:
         st.session_state[_k(aid, "reviewer_id")] = state.get_reviewer_id()
     st.radio("Decision", statuses, key=_k(aid, "status"), horizontal=True, disabled=not enabled,
@@ -186,8 +198,15 @@ def decision_form(alert: dict, run: dict, profile, enabled: bool) -> None:
         elif res.get("saved"):
             st.success(f"Decision saved (version {res['saved']}, {C.fmt_time(res.get('saved_at'))}). "
                        "Earlier versions are kept.")
+            st.button("Next alert to decide", icon=":material/skip_next:", key=f"rv_next_{aid}", on_click=_next_alert,
+                      args=(aid,))
         elif res.get("note"):
             st.info(res["note"])
+
+
+def _next_alert(aid: str) -> None:
+    """Button callback: move the picker to the next unresolved alert (computed on the next page run)."""
+    st.session_state["rv_goto_next"] = aid
 
 
 def history(alert: dict, run: dict) -> None:
@@ -245,8 +264,7 @@ def close_review(run: dict, profile, enabled: bool) -> None:
                 r = actions.as_dict(R.close_review(run["run_dir"], profile))
             state.refresh()
             st.success(f"Evidence version v{r.get('version')} created: completion {C.fmt_pct(r.get('completion_pct'))}, "
-                       f"status {r.get('status')}.")
-            C.link("pages/3_Evidence.py", "Open the evidence")
+                       f"status {r.get('status')}. The decisions are now part of the evidence pack.")
         except RuntimeError as exc:
             state.get_logger().exception("close_review: %s", exc)
             st.info(f"The evidence cannot be regenerated yet: {exc}")
@@ -254,6 +272,8 @@ def close_review(run: dict, profile, enabled: bool) -> None:
             C.friendly_error("The evidence pack could not be regenerated.", exc)
     if run.get("sample"):
         st.caption("Not available on sample data.")
+    C.next_step("check the evidence pack: completion, integrity of the files and replay.", "pages/3_Evidence.py",
+                "Go to the Evidence page")
 
 
 def body() -> None:
@@ -281,6 +301,9 @@ def body() -> None:
     ids = [a["alert_id"] for a in ordered]
     by_id = {a["alert_id"]: a for a in ordered}
     wanted = st.session_state.pop("review_alert_id", None)
+    after = st.session_state.pop("rv_goto_next", None)
+    if after and wanted is None:  # "Next alert to decide": first unresolved alert other than the one just decided
+        wanted = next((i for i in ids if i != after and (by_id[i].get("review_status") or "New") in unresolved), None)
     if wanted in ids:
         st.session_state["rv_pick"] = wanted
     if st.session_state.get("rv_pick") not in ids:
@@ -288,8 +311,11 @@ def body() -> None:
     n_open = sum(1 for a in alerts if (a.get("review_status") or "New") in unresolved)
     st.markdown(f"**{n_open} of {len(alerts)} alert(s) still to decide** (New or Deferred).")
     st.selectbox(
-        "Alert to review (unresolved first)", ids, key="rv_pick",
-        format_func=lambda i: f"#{by_id[i].get('rank')} · {by_id[i].get('severity')} · {i} · {by_id[i].get('review_status') or 'New'}",
+        "Alert to review (still to decide first, then by rank)", ids, key="rv_pick",
+        format_func=lambda i: (f"Rank {by_id[i].get('rank')} · {by_id[i].get('severity')} · {by_id[i].get('series_id')} "
+                               f"{by_id[i].get('period')} · {reason_label(by_id[i].get('reason_code'))} "
+                               f"({by_id[i].get('method')}) · {by_id[i].get('review_status') or 'New'}"),
+        help="Alerts that are New or Deferred come first. The alert ID is shown under the alert.",
     )
     alert = by_id[st.session_state["rv_pick"]]
 
@@ -297,7 +323,7 @@ def body() -> None:
     with left:
         st.subheader("The alert")
         C.html_block(AV.chips_line(alert))
-        st.write("")
+        st.caption(f"Alert ID `{alert['alert_id']}`")
         AV.summary_box(alert)
         if alert.get("triggering_factors"):
             st.markdown("\n".join(f"- {f}" for f in alert["triggering_factors"]))

@@ -13,7 +13,7 @@ points a reviewer at an unusual observation and shows the numbers behind it; the
 | M0 | Data-quality rules (stage 2, pipeline) | DQ-01…DQ-05 | AN01 missing period/value, AN02 duplicate, AN03 out of limits | Predefined rules |
 | M1 | Rule checks `M1_RULES (DT-02 v1.0; DT-03 v1.0)` | DT-02, DT-03 | AN05 stale series, AN07 credit vs ratio inconsistency | Predefined rules |
 | M2 | Robust z-score `M2_ROBUST_Z v1.0` | DT-01 | AN03 spike or drop (one unusual value) | Statistics on one series |
-| M3 | Change-point `M3_PELT v1.0` | DT-01 | AN04 persistent level shift | Change over time |
+| M3 | Change-point (PELT) `M3_PELT v1.0` | DT-01 | AN04 persistent level shift | Change over time |
 | M4 | Peer divergence `M4_PEERS v1.0` | DT-04 | AN06 country moving unlike its peers | Context / comparison group |
 | M5 | Isolation forest `M5_IFOREST v1.0` | – | Optional, **switched off** (`iforest.enabled: false`) | Machine learning |
 
@@ -29,6 +29,10 @@ How they complement each other:
   country-specific one, which M2 alone cannot.
 - When several methods flag the same series and quarter, the alerts are grouped and the group ranks
   higher (more methods agreeing).
+
+Control IDs: the SRS calls the change-point check "DT-01b". In the control catalogue (v1.1) a
+single control, DT-01 "Unusual change", covers both M2 (spikes and drops) and M3 (sustained shifts),
+so M3 alerts carry control_id DT-01.
 
 Words used below:
 - **Quarterly change**: for CREDIT, the log change × 100 (about the % change); for RATIO and GAP, the
@@ -84,11 +88,15 @@ Words used below:
   error (under about 3.5 spreads) is not seen; a long period of calm makes the spread small, so the
   first normal-size move after it can be flagged.
 
-## 4. M3 – Change-point (AN04 `PERSISTENT_SHIFT`)
+## 4. M3 – Change-point (PELT) (AN04 `PERSISTENT_SHIFT`)
 - **Purpose:** find a quarter from which the series sits at a different level and stays there.
 - **Step 1 – candidates:** quarterly changes are standardised with the whole-series median and robust
   spread; PELT (library `ruptures`, cost `model` = **l2**, `min_size` = **3**, `penalty` = **8.0**)
-  proposes the quarters where the changes behave differently.
+  proposes the quarters where the changes behave differently. In plain words: PELT cuts the series
+  into pieces so that each piece is as uniform as possible. The **l2 cost** measures how uneven a piece
+  is (the sum of squared distances to the piece's average). The **penalty** is the price paid for each
+  extra cut, so a higher penalty gives fewer change points. **min_size** is the shortest piece allowed
+  (3 quarters).
 - **Step 2 – measure the shift:** each candidate is moved by up to ±2 quarters (`min_size` − 1) to the
   split with the largest shift. The average of the `compare_quarters` = **4** quarters from the split
   ("after") is compared with the level expected without a break: the average of the 4 quarters before,
@@ -189,11 +197,12 @@ ES.RATIO 3/0/2 · ES.GAP 2/1/1 · FR.CREDIT 1/0/1 · FR.RATIO 2/0/3 · FR.GAP 2/
 GB.RATIO 1/0/0 · GB.GAP 1/0/0 · IT.CREDIT 0/0/1 · IT.RATIO 5/0/0 · IT.GAP 2/1/0 · US.CREDIT 3/0/0 ·
 US.RATIO 2/0/4 · US.GAP 3/1/1.
 
-- 61 alerts in 44 groups (8 High groups, 36 Medium). 48 of the 61 alerts are in 2020–2021 (COVID: GDP
+- The official reference run `RUN-20261214-152919-reference-539c` reproduces these figures exactly:
+  61 alerts in 44 groups (8 High groups, 36 Medium). 48 of the 61 alerts are in 2020–2021 (COVID: GDP
   collapse then rebound moves every ratio and gap); the 4 M3 alerts are all GAP in 2020-Q2.
   Others include 2014-Q4 (Germany: credit, ratio and gap all move; the cause still needs to be
-  checked in the BIS source notes), 2016-Q1 (France) and 2025-Q1 (United Kingdom credit drop). These are expected to be genuine movements and must be explained in
-  `docs/REFERENCE_RUN_NOTES.md`, not hidden.
+  checked in the BIS source notes), 2016-Q1 (France) and 2025-Q1 (United Kingdom credit drop). These are expected to be genuine movements. Each one is explained in
+  [REFERENCE_RUN_NOTES.md](REFERENCE_RUN_NOTES.md).
 - M2 counts (7/15/13) match the analysis (docs/01_ANALYSIS.md §6.2). No stale or cross-series alert,
   as required by FR-DET-01 and the 5.2% maximum implied GDP change.
 - No method was skipped on the reference data.
@@ -226,3 +235,48 @@ design, not tuning knobs): 1.4826 (MAD to spread), √2 (spread of a two-quarter
 hold rule of M3 (overridable by `changepoint.hold_fraction`), "majority of peers" for a peer median,
 normalised score 1.0 for alerts without a score (INTERFACES §2). DT-03 uses the series named CREDIT
 and RATIO (overridable by `cross_series.credit_series` / `ratio_series`).
+
+## 10. Official results (test run, profile v1.0, no tuning)
+
+Official runs: reference `RUN-20261214-152919-reference-539c`, test `RUN-20261214-152922-test-592b`.
+The test run was frozen before it was compared with the sealed error register. We received only
+results grouped by error type. No setting or code was changed after the comparison.
+
+**Recall: 11 of 11 deliberate errors found.** Methods that flagged each type:
+
+Note: the test set did not contain a level shift on a GAP series (decision D-016). M3 on GAP, which
+uses its own test (section 4), was therefore not tested against the register.
+
+| Error type | Found | Methods that flagged it | What each method contributed |
+|---|---|---|---|
+| Single-value spike or drop | 3/3 | M2, M4 (also M1) | M2 sees an unusual change for the series. M4 sees the country move unlike its peers. On a CREDIT or RATIO value, DT-03 also sees credit and ratio drift apart. |
+| Sustained level shift | 2/2 | M3, M2, M4, M1 | M3 confirms a new level that lasted at least 4 quarters. M2/M4 flag the jump into it. DT-03 flags the credit/ratio mismatch. |
+| Repeated (stale) value | 2/2 | M1 DT-02 | Only a rule can see this: copied values produce no unusual change. |
+| Missing row | 1/1 | M0 (DQ-01) | Completeness check, reason `MISSING_PERIOD`. |
+| Missing value | 1/1 | M0 (DQ-01) | Completeness check, reason `MISSING_VALUE`. |
+| Cross-series inconsistency | 1/1 | M1 DT-03, M2, M4 | DT-03 sees implied GDP jump. M2/M4 see the unusual credit change. |
+| Duplicate row | 1/1 | M0 (DQ-02) | Uniqueness check. |
+
+Rules (M0, M1) and statistical methods (M2–M4) cover each other. No single method would have found
+all 11 errors. Several types were flagged by more than one method, so those alerts ranked higher.
+
+**Precision: 23 of 82 alerts (28.0%), 12 of 54 alert groups.** What this number means:
+- The 59 alerts that match no deliberate error each have exactly the same alert ID as an alert on
+  the untouched reference run. These are genuine movements in the real BIS data, mostly the 2020–2021
+  COVID shock (see section 8 and `docs/REFERENCE_RUN_NOTES.md`). They are not caused by the injected
+  changes, and a reviewer can recognise them from the reference run.
+- All 22 alerts that are new in the test set match a deliberate error. Precision on what changed
+  between the two datasets is therefore 100%.
+- The low overall precision reflects the data: real data is "not clean", and the methods are meant
+  to show unusual real movements for review. A higher threshold would hide them, and would also risk
+  missing smaller errors. With only 11 deliberate errors, these figures are indicative and do not
+  establish general performance.
+
+**Limits still valid** (sections 2–5):
+- A ±15–30% change of a GAP value close to zero cannot be detected as a level shift.
+- M3 cannot confirm a shift that starts less than 4 quarters before the last quarter.
+- M2 and M4 cannot score the first 12 quarters of each series.
+- DT-02 misses a run of only 2 identical values, or a value refreshed with a tiny change.
+- DT-03 cannot say which of credit or ratio is off.
+- These results come from one test set with 11 errors. Other error sizes or positions could give
+  different results.

@@ -57,17 +57,19 @@ Then open <http://localhost:8501> (the browser usually opens by itself).
 
 ### The pages
 
-| Page | What it is for | Main role |
-|---|---|---|
-| Home (Run) | Choose the dataset (Reference or Test) and the profile, click **Run AEGIS**, watch the 6 stages | Production analyst |
-| 1 Alerts | Ranked alerts, filters (country, period, severity, method, review status), explanation, supporting values, charts | All |
-| 2 Review | Record a decision with one of the 5 statuses; **Close review & regenerate evidence** | Business reviewer |
-| 3 Evidence | Completion %, blockers, missing items, file index, **Verify integrity**, **Replay run**, downloads | Internal reviewer / auditor |
-| 4 Runs | Searchable list of all saved runs | All |
-| 5 Evaluation | Freeze the test run, then compare it with the sealed error register (found / missed, precision, recall) | Model / data specialist |
-| 6 Reviewer time test | Timed comparison of two alert formats (see [docs/REVIEWER_TIME_TEST.md](docs/REVIEWER_TIME_TEST.md)) | Business reviewer |
-| 7 Monitoring | Alerts over time and by method, thresholds in use | Model / data specialist |
-| 8 Governance | Profile versions, change requests, change log, control catalogue | Control owner |
+| Page | What it is for | Main role | Screenshot |
+|---|---|---|---|
+| Home (Run) | Choose the dataset (Reference or Test) and the profile, click **Run AEGIS**, watch the 6 stages, then **Go to the alerts** | Production analyst | [00_home](docs/screenshots/00_home.png) |
+| 1 Alerts | Cards (Rows loaded, Checks passed, Alerts, Evidence completion, Still to decide); ranked table with filters (country, period, severity, method, review status); **tick a row** to see its explanation, supporting values and charts | All | [01_alerts](docs/screenshots/01_alerts.png), [01b_alert_detail](docs/screenshots/01b_alert_detail.png) |
+| 2 Review | Record a decision with one of the 5 statuses (box "What each decision needs"; missing fields show "Required – please fill in."); **Next alert to decide**; **Close review & regenerate evidence** | Business reviewer | [02_review](docs/screenshots/02_review.png), [02b_review_form](docs/screenshots/02b_review_form.png) |
+| 3 Evidence | Completion, status, blockers, replay result; evidence controls EV-01…EV-04; **Check the evidence** (**Verify integrity**, **Replay the run**); downloads; file index | Internal reviewer / auditor | [03_evidence](docs/screenshots/03_evidence.png), [03b_evidence_checked](docs/screenshots/03b_evidence_checked.png) |
+| 4 Runs | Searchable list of all saved runs; tick a row, then open its alerts or evidence | All | [04_runs](docs/screenshots/04_runs.png) |
+| 5 Evaluation | Step 1 – Freeze the alerts of a test run; Step 2 – Compare with the answer key (found / missed, precision, recall) | Model / data specialist | [05_evaluation](docs/screenshots/05_evaluation.png), [05b_evaluation_frozen](docs/screenshots/05b_evaluation_frozen.png) |
+| 6 Reviewer time test | Timed comparison of two alert formats (see [docs/REVIEWER_TIME_TEST.md](docs/REVIEWER_TIME_TEST.md)) | Business reviewer | [06](docs/screenshots/06_reviewer_time_test.png), [06b](docs/screenshots/06b_reviewer_time_format_b.png) |
+| 7 Monitoring | Alerts over time and by method, thresholds in use | Model / data specialist | [07_monitoring](docs/screenshots/07_monitoring.png) |
+| 8 Governance | Profile versions, change requests, change log, control catalogue | Control owner | [08_governance](docs/screenshots/08_governance.png) |
+
+The screenshots were taken on scratch runs during development, so the run IDs and numbers they show may differ from the official runs. A "Next step" strip at the bottom of each page leads through the journey Run → Alerts → Review → Evidence → Evaluation / Monitoring. When **Verify integrity** lists `replay_*.json` files as "added after this evidence version", this is normal: replays are added after the evidence version was built.
 
 Choose your **role** in the left sidebar. Only the **Business reviewer** role can record decisions (SRS FR-UI-11). There is no login: the reviewer ID is typed by hand (see [docs/LIMITATIONS.md](docs/LIMITATIONS.md)).
 
@@ -96,7 +98,7 @@ A **run ID** looks like `RUN-20261214-153012-test-a1f3` (date, time, dataset, 4 
 .venv\Scripts\python -m aegis replay RUN-20261214-153012-reference-a1f3
 ```
 
-A **replay** reruns stages 1–4 (load, quality, detect, explain) from the input file and settings saved *inside* the original run folder, then compares the results. It passes only if the alert IDs are identical and every score differs by at most 1e-9 (0.000000001, set in the profile as `evidence.replay_score_tolerance`). The comparison is saved as `replay_<new_run_id>.json` in both run folders. The same button exists on the Evidence page. Each run also contains `evidence_v1/reproduce.md` with the exact commands and file hashes.
+A **replay** reruns stages 1–4 (load, quality, detect, explain) from the input file and settings saved *inside* the original run folder, then compares the results. It passes only if the alert IDs are identical and every score differs by at most 1e-9 (0.000000001, set in the profile as `evidence.replay_score_tolerance`). The comparison is saved as `replay_<new_run_id>.json` in both run folders. The same check exists on the Evidence page ("Check the evidence" → "Replay the run"). Each run also contains `evidence_v1/reproduce.md` with the exact commands and file hashes.
 
 ### 3.2 Verify integrity
 
@@ -119,7 +121,7 @@ The test dataset contains 11 deliberate data problems. Their positions are in a 
 1. `freeze` saves the fingerprint of the alerts (`frozen.json`) **before** any comparison. The comparison refuses a run that is not frozen or whose alerts changed after freezing.
 2. `evaluate` applies the matching rule fixed in advance ([config/matching_rule_v1.0.yaml](config/matching_rule_v1.0.yaml)) and writes `evaluation.json` and `evaluation.md` in the run folder: each deliberate change found or missed, **recall** (share of deliberate errors found) and **precision** (share of alerts that match a deliberate error). Alerts that match no deliberate change are listed separately: they may be genuine movements in the original data.
 
-The Evaluation page does the same with two buttons ("Freeze the alerts of this run", then "Open error register and compare").
+The Evaluation page does the same in two steps: "Step 1 – Freeze the alerts" (button "Freeze the alerts of this run"), then "Step 2 – Compare with the answer key" (button "Open error register and compare").
 
 Official results: see [Official runs](#10-official-runs) below.
 
@@ -152,6 +154,8 @@ set AEGIS_RUNS_DIR=C:\Temp\aegis_rehearsal_runs
 ```
 
 Or in VS Code: task "AEGIS: run all tests". The tests use temporary folders; your real `runs\` folder is not changed. The test report is in [qa/TEST_REPORT.md](qa/TEST_REPORT.md); open defects in [qa/DEFECTS.md](qa/DEFECTS.md).
+
+Developers only: [requirements-dev.txt](requirements-dev.txt) adds Playwright, used to re-take the screenshots in `docs/screenshots/` with the Microsoft Edge already installed on Windows. It is not needed to run AEGIS.
 
 ## 5. Project structure
 
@@ -254,8 +258,15 @@ This creates a new profile version (e.g. v1.1; v1.0 stays unchanged and a copy i
 
 | Run | run_id | Result |
 |---|---|---|
-| Reference run | `{{OFFICIAL_REFERENCE_RUN_ID}}` | Alerts explained in [docs/REFERENCE_RUN_NOTES.md](docs/REFERENCE_RUN_NOTES.md) |
-| Test run | `{{OFFICIAL_TEST_RUN_ID}}` | `{{EVALUATION_RESULTS}}` |
+| Reference run | `RUN-20261214-152919-reference-539c` | COMPLETED; 1,188 rows; 11/11 load and quality checks PASS; 61 alerts in 44 groups (High 11, Medium 50); evidence v1 100% COMPLETE. Alerts explained in [docs/REFERENCE_RUN_NOTES.md](docs/REFERENCE_RUN_NOTES.md) |
+| Replay of the reference run | `RUN-20261214-152928-reference-7c3d` | 61 of 61 alert IDs identical, largest score difference 0 (tolerance 1e-9): [replay file](runs/RUN-20261214-152919-reference-539c/replay_RUN-20261214-152928-reference-7c3d.json). Verify: 22/22 files intact |
+| Test run | `RUN-20261214-152922-test-592b` | COMPLETED; 82 alerts (High 22, Medium 60); evidence v1 100% COMPLETE; frozen before evaluation |
+
+**Evaluation of the test run** ([evaluation.md](runs/RUN-20261214-152922-test-592b/evaluation.md)):
+- Deliberate changes found: **11 of 11** (recall 100%; target ≥ 9 of 11). Every error type found: spike/drop 3/3, level shift 2/2, repeated value 2/2, missing row 1/1, missing value 1/1, cross-series 1/1, duplicate 1/1.
+- Precision: **23 of 82 alerts = 28.0%** (by alert group: 12 of 54 = 22.2%).
+- Why precision is low, honestly: all 59 alerts that match no deliberate change have exactly the same alert ID as an alert on the untouched reference run. They are possible genuine movements of the original BIS data (COVID 2020, the 2021 rebound, inflation 2021–23), not assumed false positives. All 22 alerts that are new in the test set match a deliberate change.
+- The register's fingerprint was checked and matches the recorded hash. No threshold was tuned after the evaluation ([docs/DECISIONS.md](docs/DECISIONS.md) D-034).
 
 ## 11. Documentation
 

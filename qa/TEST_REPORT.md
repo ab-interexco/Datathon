@@ -94,3 +94,6 @@ New `tests/test_e2e.py` (29: 28 pass + 1 xfail D-04). Everything in tmp folders 
 
 Also: CLI refusals exit non-zero with a plain message and no traceback (evaluate before freeze / after change, freeze on a FAILED or unknown run, verify unknown run); governance change creates v1.x next to a tmp v1.0 copy (old untouched, archived copy, change_log line, non-regression PASS with runs in the configured folder, active profile switched) and refuses 6 bad requests + missing reason/requester without writing; reviewer-time session of 10 alerts × 2 formats: medians per format, agreement 90%, unresolved 1, label rehearsal; < 10 alerts and status New refused.
 Full suite: **228 passed, 1 xfailed (D-04), 0 failed**. New defect: D-04 Minor (evidence-engineer). Verdict Phase 2: **GATE PASSED** (no open Blocker/Major).
+
+### Run 9 – 2026-12-14 (D-04 re-test)
+xfail marker removed from `test_FR_UI_08_reviewer_time_invalid_session_writes_nothing`: passes -> **D-04 Verified**. Full suite: **229 passed, 0 failed, 0 xfail**. Real `runs/`, `reviewer_time/`, `governance/` byte-identical before and after the suite (hash of every file compared). Open defects: none.

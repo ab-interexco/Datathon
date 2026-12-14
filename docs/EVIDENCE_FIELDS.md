@@ -25,6 +25,8 @@ Every run has its own folder `runs/<run_id>/`. Nothing in it is ever overwritten
 
 Test runs only (evaluation): `frozen.json`, `evaluation.json`, `evaluation.md`.
 
+**Project-level records (not part of any run's evidence pack):** `reviewer_time/` (reviewer-time test sessions and timed decisions, settings in `config/reviewer_time_test_v1.0.yaml`) and `governance/` (`change_log.jsonl`, `active_profile.jsonl`, `archive/`; settings in `config/governance_v1.0.yaml`). They are append-only like run evidence, but they are not listed in any `manifest.json` and not counted by the checklist.
+
 ## 2. Run-level files (written by the pipeline, listed in the manifest)
 
 | File | Main fields | Meaning |
@@ -35,7 +37,7 @@ Test runs only (evaluation): `frozen.json`, `evaluation.json`, `evaluation.md`.
 | `config_snapshot/*.yaml` | copies of the settings files | The exact settings used (thresholds, countries, series, seeds). |
 | `stage2_quality.json` | `checks[]` (DQ-01…05), `counts` (`rows_in`, `rows_excluded`, `rows_passed`), `excluded_rows`, `alerts` | Data-quality results. |
 | `stage3_detect.json` | `methods_run`, `skipped[]` (method, series, reason), raw method output | What detection ran. |
-| `model_evidence.json` | `run_id`, `random_seed`, `methods[]`: `method`, `name`, `version`, `parameters`, `history_window`, `seed` | One record per method. |
+| `model_evidence.json` | `run_id`, `random_seed`, `methods[]`: `method`, `name`, `version`, `parameters`, `history_window`, `seed` (+ `seed_note` for M0) | One record per method. "No seed" is written in two ways: M0 has `seed: null` plus `seed_note` ("not applicable: deterministic rules, no randomness"); M1–M4 have `seed: "not applicable"` (text). See section 3.3 for how the checklist counts each. |
 | `execution_log.jsonl` | one line per event: `ts`, `run_id`, `stage`, `event` (start, end, warning, failure, info), `message` + counts | Step log. Append-only. |
 | `stage4_alerts.json` | `run_id`, `alerts[]`, `groups[]`, `ex01`, `counts` | All alerts with explanation (fields in `docs/DATA_DICTIONARY.md`). |
 | `reviews.jsonl` | one line per decision: `alert_id`, `version`, `status`, `reviewer_id`, `decided_at`, `reason` + status-specific fields | Human decisions. Append-only; latest version = current status. |
@@ -57,7 +59,7 @@ Test runs only (evaluation): `frozen.json`, `evaluation.json`, `evaluation.md`.
 | `files[].component` | Brief Appendix B component (Run identity, Input, …). |
 | `files[].sha256` | Hash of the file when the version was built (`null` if missing). |
 | `files[].size_bytes` | Size when hashed. |
-| `files[].created_at` | Last write time of the file (file-system time, profile time zone). |
+| `files[].created_at` | The file's last-write time (file-system time, profile time zone) when the evidence version was built. Run files are written once and never changed, so in practice this is the time the file was created. Exception: the input copy keeps the original dataset file's time, because the copy preserves file times. |
 | `files[].status` | `OK` (present and hashed) or `MISSING` (expected by the checklist but absent; `note` says which). |
 
 The manifest does not list itself; the next evidence version records its hash, so versions form a chain.
@@ -81,7 +83,7 @@ The manifest does not list itself; the next evidence version records its hash, s
 | `blockers[]` | Missing EV-02 blockers (`id`, `label`, `detail`); empty when all present. |
 | `blocker_checks[]` | All four blockers with `ok` true/false. |
 | `sections{}` | Per section: `appendix_b`, `numerator`, `denominator`, `pct`, `excluded`, `missing`. |
-| `controls{}` | Result of each evidence control (decision D-021): `EV-01` (completion and required items), `EV-02` (blockers), `EV-03` (re-check of the previous evidence version; `NOT_RUN` for v1), `EV-04` (latest replay identical; `NOT_RUN` if never replayed). Each has `result` PASS / FAIL / NOT_RUN and `detail`. A failed replay is an EV-04 FAIL, not a missing item. |
+| `controls{}` | Result of each evidence control (decision D-021): `EV-01` (completion and required items), `EV-02` (blockers), `EV-03` (re-check of the previous evidence version; `NOT_RUN` for v1), `EV-04` (latest replay identical; `NOT_RUN` if never replayed). In evidence v1, EV-04 is always `NOT_RUN`, even on the official reference run: the replay is done after v1 is built. Its result is in `replay_<new_run_id>.json` and in the next evidence version (v2, v3 …) of the run. Each has `result` PASS / FAIL / NOT_RUN and `detail`. A failed replay is an EV-04 FAIL, not a missing item. |
 | `an08_alert_id` | ID of the evidence-gap alert, or `null`. |
 | `report_error` | Only if the HTML report could not be rendered. |
 
@@ -92,7 +94,7 @@ The manifest does not list itself; the next evidence version records its hash, s
 | run_identity | the run | run_id, started_at, ended_at, run_by, status = COMPLETED, retention = profile value | – |
 | input | the run | source_urls, download_date, file_name, sha256, schema_version, saved input copy + matching hash (**blocker**) | – |
 | configuration | the run | profile_version, catalogue_version, checklist_version, thresholds, countries, series, config snapshot (**blocker**) | – |
-| model | each method | method, version, parameters, history_window, seed | seed: method has no random component; history_window: rule checks (M0, M1) |
+| model | each method | method, version, parameters, history_window, seed | seed: excluded only when it is empty (`null`) and the method is not random, i.e. M0, with reason "no random component". M1–M4 write the text "not applicable": the checklist counts this as a recorded statement, so their seed item is COMPLETE, not excluded. Either way no seed is missing. history_window: excluded when empty for rule checks (M0, M1); today all methods fill it. |
 | execution | each stage (load, quality, detect, explain) + the run | step log per stage; row counts load and quality; control results load, quality, detect, explain (EX-01); warnings list; failures list | – |
 | alerts | each alert | score, threshold, rank, reason_code, supporting_observations, summary (≤ 80 words and explanation COMPLETE), severity, triggering_factors (not required) | score, threshold: data-quality (M0) pass/fail rules |
 | review | each decision (every version) | status, reviewer_id, decided_at, reason, status-specific fields (FR-REV-02) | alerts still New (one exclusion per alert) |

@@ -10,25 +10,23 @@ from ui.theme import GLOSSARY, reason_label
 
 def kpis(run: dict, alerts: list[dict]) -> None:
     s1 = run.get("stage1") or {}
-    ex01 = run.get("ex01") or {}
     checks = state.checks_of(run)
     passed = sum(1 for c in checks if c.get("result") == "PASS")
     warned = sum(1 for c in checks if c.get("result") == "WARN")
     failed = sum(1 for c in checks if c.get("result") == "FAIL")
-    sev = {s: sum(1 for a in alerts if a.get("severity") == s) for s in ("High", "Medium", "Low")}
     pct, ev_status = state.completion_of(state.latest_evidence(run))
     status = (run.get("identity") or {}).get("status")
     C.kpi_row([
         C.kpi_card("Rows loaded", s1.get("row_count"),
                    f"{s1['expected_rows']} expected" if s1.get("expected_rows") else "from the saved file"),
         C.kpi_card("Checks passed", f"{passed} / {len(checks)}" if checks else None,
-                   f"{warned} warning(s), {failed} failed"
-                   + (f" · explanations {ex01.get('result')}" if ex01.get("result") else ""),
-                   "Load and data-quality controls (LD, DQ); EX-01 checks every alert is fully explained"),
-        C.kpi_card("Alerts", len(alerts), " ".join(f"{C.severity_chip(s)} {n}" for s, n in sev.items()),
-                   "Possible issues to review, by severity"),
+                   f"{warned} warning(s), {failed} failed",
+                   "Load and data-quality controls (LD, DQ) and the explanation check EX-01 (every alert fully explained). "
+                   "A failed data-quality check raises alerts; it does not stop the run."),
+        C.kpi_card("Alerts", len(alerts), C.severity_counts(alerts), "Possible issues to review, by severity"),
         C.kpi_card("Evidence completion", C.fmt_pct(pct), C.evidence_chip(ev_status), GLOSSARY["completion"]),
-        C.kpi_card("Run status", (status or "–").replace("_", " ").title(), C.run_status_chip(status)),
+        C.kpi_card("Still to decide", sum(1 for a in alerts if (a.get("review_status") or "New") in ("New", "Deferred")),
+                   "alerts New or Deferred", "Alerts without a final review decision"),
     ])
 
 
@@ -83,18 +81,27 @@ def body() -> None:
     shown = filters(alerts)
     df = AV.group_rows(shown)
     st.markdown(f"**{len(df)} alert group(s), {len(shown)} alert(s)** shown out of {len(alerts)}. "
-                "Alerts on the same series and quarter are grouped and share one rank. Click a row to see its details.")
+                "Alerts on the same series and quarter are grouped and share one rank. "
+                "**Tick a row** to see its details below; the first row is shown by default.")
     if df.empty:
         st.info("No alert matches these filters. Clear a filter to see more.")
         return
-    view = df.drop(columns=["group_id"])
+    order = ["Rank", "Severity", "Status", "Series", "Period", "Reason", "Methods", "Alerts", "Score / threshold"]
+    view = df.drop(columns=["group_id"])[order]
     event = st.dataframe(
         C.style_chips(view), hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
         key="alerts_table", height=min(460, 38 + 35 * len(view)),
         column_config={
-            "Rank": st.column_config.NumberColumn(help=GLOSSARY["rank"], width="small"),
-            "Score / threshold": st.column_config.TextColumn(help=GLOSSARY["score"]),
-            "Alerts": st.column_config.NumberColumn(help="Number of alerts (methods) in the group", width="small"),
+            "Rank": st.column_config.NumberColumn(help=GLOSSARY["rank"], width=55),
+            "Severity": st.column_config.TextColumn(help=GLOSSARY["severity"], width=80),
+            "Status": st.column_config.TextColumn(help="Review status: New until a reviewer records a decision", width=95),
+            "Series": st.column_config.TextColumn(help="Country code and series: CREDIT, RATIO (credit-to-GDP) or GAP", width=95),
+            "Period": st.column_config.TextColumn(width=75),
+            "Reason": st.column_config.TextColumn(help="Why the alert was raised, in plain words", width=330),
+            "Methods": st.column_config.TextColumn(help="M0 data quality, M1 rules, M2 robust z-score, M3 change-point, "
+                                                        "M4 peers, EV evidence", width=90),
+            "Alerts": st.column_config.NumberColumn(help="Number of alerts (methods) in the group", width=60),
+            "Score / threshold": st.column_config.TextColumn(help=GLOSSARY["score"] + " " + GLOSSARY["threshold"], width="medium"),
         },
     )
     rows = list(getattr(getattr(event, "selection", None), "rows", []) or [])
@@ -107,6 +114,8 @@ def body() -> None:
     first = group_alerts[0]
     st.divider()
     st.subheader(f"Rank {first.get('rank')} – {first.get('series_id')} · {first.get('period')}")
+    if len(group_alerts) > 1:
+        st.caption(f"{len(group_alerts)} methods flagged this series and quarter: one tab per alert.")
     tabs = st.tabs([f"{a.get('method')} · {reason_label(a.get('reason_code'))}" for a in group_alerts])
     for tab, a in zip(tabs, group_alerts):
         with tab:
@@ -114,6 +123,7 @@ def body() -> None:
             if st.button("Review this alert", key=f"rev-{a.get('alert_id')}", type="primary", icon=":material/rate_review:"):
                 st.session_state["review_alert_id"] = a.get("alert_id")
                 C.go("pages/2_Review.py")
+    C.next_step("record a decision on each alert (Business reviewer role).", "pages/2_Review.py", "Go to the Review page")
 
 
 C.guard(body)

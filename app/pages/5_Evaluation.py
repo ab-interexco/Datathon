@@ -105,7 +105,7 @@ def body() -> None:
     run = C.page_setup("Evaluation", "Measure how many of the deliberate changes in the test data AEGIS found, once the "
                                      "alerts are frozen so they cannot be adjusted afterwards.")
     if state.get_role() != "Model / data specialist":
-        st.caption("This page is mainly for the Model / data specialist role.")
+        st.caption("This page is mainly for the Model / data specialist role (choose it in the sidebar).")
     if not state.is_test_run(run):
         st.info("Evaluation applies to runs on the **test** dataset (the copy with deliberate changes). The selected run "
                 "uses the reference dataset.")
@@ -139,6 +139,9 @@ def body() -> None:
                 st.error(out.message)
         if sample:
             st.caption("Not available on sample data.")
+        st.write("")
+        st.markdown("**Step 2 – Compare with the answer key**")
+        st.caption("Available once the alerts are frozen.")
         return
     st.success(f"Alerts frozen on {C.fmt_time(frozen.get('frozen_at'))} – {frozen.get('alert_count', frozen.get('alerts_count', '?'))} alerts, "
                f"fingerprint `{str(frozen.get('sha256', ''))[:16]}…`")
@@ -160,6 +163,8 @@ def body() -> None:
                 st.error(out.message)
         return
     results(ev, run)
+    C.next_step("follow alerts, thresholds and found/missed results across runs.", "pages/7_Monitoring.py",
+                "Go to the Monitoring page")
 
 
 C.guard(body)

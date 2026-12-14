@@ -396,6 +396,9 @@ def checks_of(run: dict) -> list[dict]:
     for key in ("stage1", "stage2"):
         part = run.get(key) or {}
         checks += [c for c in part.get("checks") or [] if isinstance(c, dict)]
+    ex01 = run.get("ex01") or {}
+    if isinstance(ex01, dict) and ex01.get("result"):
+        checks.append({"control_id": "EX-01", **ex01})
     return checks
 
 

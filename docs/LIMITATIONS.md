@@ -1,0 +1,121 @@
+# AEGIS MVP – Scope, assumptions, limitations and open decisions
+
+Brief §6.3 and §7.2 ("disclose limitations") · SRS NFR-09 · owner: tech-writer · 14 December 2026
+
+This page says plainly what AEGIS does, what it assumes, what it does not do, and what is still open. Decisions are numbered as in [DECISIONS.md](DECISIONS.md) (D-xxx). Terms: [GLOSSARY.md](GLOSSARY.md).
+
+## 1. Scope
+
+**In scope (built and tested):** the six processing stages (load, quality, detect, explain, review, evidence) for the BIS credit use case; a Streamlit web interface with 9 pages; a command line; evidence packs with file index and SHA-256 fingerprints; integrity check; replay; freeze and evaluation against a sealed error register; a reviewer-time test tool; governed profile changes; automated tests; documentation.
+
+**Data:** public BIS data only. 6 countries (France, Germany, Italy, Spain, United Kingdom, United States) × 3 series (CREDIT, RATIO, GAP) × 66 quarters (2010-Q1 to 2026-Q2) = 1,188 values ([DATA_DICTIONARY.md](DATA_DICTIONARY.md)).
+
+**Out of scope (SRS §1):** real user authentication, a database server, SG internal data, cloud deployment, natural-language search, exchange-rate data.
+
+## 2. Assumptions (from [01_ANALYSIS.md](01_ANALYSIS.md) §10)
+
+| ID | Assumption | Where it shows | Status |
+|---|---|---|---|
+| A1 | Evidence is kept for **5 years**. | `evidence.retention_years: 5` in [the profile](../config/profile_bis_credit_v1.0.yaml); written in every `run.json` (`retention_years`, `retention_until`). Never in code (SRS FR-EVD-11). | To confirm with SG GSC. Changing it = new profile version. AEGIS records the period; it does **not** delete anything automatically. |
+| A2 | Reviewer identity is a **typed ID**; roles are chosen in the sidebar. | Review page, `reviews.jsonl` (`reviewer_id`). | No authentication: anyone can type any ID or pick any role. |
+| A3 | Local file storage is enough for the MVP (no database). | `runs/`, `governance/`, `reviewer_time/` folders. | Accepted for the datathon. |
+| A4 | "Scheduling a run" = a scheduled CLI command. | Windows Task Scheduler example in [README.md](../README.md) §7. | Documented, not tested as a live scheduled task. |
+| A5 | Control IDs (LD, DQ, DT, EX, RV, EV) follow the Executive MBA catalogue; they are a team design, not an SG standard. | [config/control_catalogue_v1.1.yaml](../config/control_catalogue_v1.1.yaml). | Accepted. |
+
+## 3. Public-data restriction
+
+- Only public BIS bulk downloads are used ([data/raw/SOURCE_RECORD.md](../data/raw/SOURCE_RECORD.md)). No SG data, logs, credentials or systems.
+- No data is sent to an external service. The app makes no calls to AI models or web APIs at run time (SRS NFR-07).
+- Streamlit usage statistics are switched off (`.streamlit/config.toml`, D-032). The first-launch email question can be skipped with Enter.
+- The raw downloads are never modified; datasets are built by scripts and versioned.
+
+## 4. What is implemented and tested vs only proposed
+
+| Item | Status | Evidence |
+|---|---|---|
+| Six stages, CLI, 9 UI pages | Implemented and tested | [TRACEABILITY.md](TRACEABILITY.md), [qa/TEST_REPORT.md](../qa/TEST_REPORT.md) |
+| Methods M0 (data-quality rules), M1 (stale, cross-series), M2 (robust z-score), M3 (change-point, PELT), M4 (peer divergence) | Implemented and tested | [METHODS.md](METHODS.md), `tests/test_detection.py` |
+| **M5 Isolation Forest** (optional, SRS FR-DET-06, priority S) | **Not built.** The profile has it switched off (`iforest.enabled: false`). Windows on the build PC blocks a scikit-learn file; scikit-learn is imported only if M5 is switched on (D-014, D-028). If someone switches it on, the method is logged as skipped. | `aegis/detection/__init__.py` |
+| **CUSUM** change-point (named as an alternative in SRS FR-DET-04) | **Not implemented.** Only PELT works. Selecting `algorithm: cusum` logs the method as skipped with a reason (D-028). | [METHODS.md](METHODS.md) §4 |
+| Readable report | **HTML only** (`report.html`, works offline). No PDF: no PDF library installed; the checklist records the PDF item as an exclusion with that reason. A PDF can be made with the browser's "Print → Save as PDF" (D-020). | [EVIDENCE_FIELDS.md](EVIDENCE_FIELDS.md) §3.8 |
+| Authentication, access control | **Not implemented** (out of scope). Typed reviewer ID, role chosen in the sidebar (A2). Only the "Business reviewer" role can save decisions, but anyone can choose that role. | – |
+| RV-03 second review of accepted app proposals (SRS FR-REV-07, C) | **Not applicable / not implemented**: AEGIS never proposes a status, so there is nothing to second-review. | – |
+| Deferred reminders and escalation (RV-02, FR-REV-05) | Implemented: overdue Deferred alerts shown on the Review page; flagged for escalation after 14 days (profile). No e-mail or automatic notification. | `tests/test_pipeline_review.py` |
+| Governed threshold change (FR-GOV-03) | Implemented and tested: new profile version, non-regression run, change log, activation. Approval is recorded as a requester ID and reason; there is no separate approver sign-off step with authentication. | `tests/test_e2e.py` |
+| Scheduled runs (§4.11) | Documented command only (A4). | [README.md](../README.md) §7 |
+| Reviewer-time test | Tool implemented and tested; **only an automated tool rehearsal was run; no human timings yet** (D-035). | [REVIEWER_TIME_TEST.md](REVIEWER_TIME_TEST.md) |
+| Hash chain between evidence versions | Partial: each new evidence version records the hashes of the earlier versions' files (including the earlier manifest), so versions form a chain. Not signed. | [EVIDENCE_FIELDS.md](EVIDENCE_FIELDS.md) §3.1 |
+| Per-country thresholds, recalibration from feedback (brief App. D.3) | Proposed only. Feedback is exported (`feedback.csv`) for a future governed change. | – |
+
+## 5. Detection limits (from [METHODS.md](METHODS.md))
+
+- **Start of each series:** M2 and M4 need 12 quarters of history, so the first quarters of each series (2010-Q2 to 2013-Q1) cannot be scored by them.
+- **Small changes:** a deliberate or real change smaller than about 3.5 typical spreads is not seen by M2/M4.
+- **Calm periods:** after a long calm or steady period the typical spread is small, so the first normal-size move can be flagged (see [REFERENCE_RUN_NOTES.md](REFERENCE_RUN_NOTES.md) episode G).
+- **Stale series (DT-02):** needs 3 identical values in a row; a run of 2 identical values, or a value refreshed with a tiny change, is not caught. 3 was chosen because RATIO is rounded to 1 decimal and 2 equal values happen naturally (11 times in the reference).
+- **Cross-series (DT-03):** implied GDP = CREDIT ÷ RATIO × 100 must not change by more than 6% in a quarter. It cannot tell which of the two series is off. A real GDP fall larger than 6% in one quarter would raise an alert (none in 2010–2026 for these countries). It assumes the use case has a level series and a ratio series for each country.
+- **Change-point (M3):** a shift starting less than 4 quarters before the last quarter (2026-Q2) cannot be confirmed as lasting. A ±15–30% shift on a GAP value close to zero is too small compared with GAP's natural swings to be detected as a shift. Gradual shifts may be measured smaller than they are.
+- **Peers (M4):** only 5 peers; a shock that hits countries in different quarters can look like divergence (seen in 2020–2021).
+- **Fixed method constants** (not tuning settings, D-028): 1.4826 (MAD to spread), √2, the M3 "hold half the shift" rule (overridable by `changepoint.hold_fraction`), "majority of peers" for a peer median, normalised score 1.0 for alerts without a score.
+- **Alert consolidation** (D-027): a one-off value is reported once (the move back next quarter is recorded inside the alert), and follow-on alerts at the end of an episode are folded into the episode alert (`also_flagged`). Nothing is lost, but a reviewer must open the alert to see the folded evidence.
+- **Out-of-limits values** are filed under AN03 with reason `OUT_OF_LIMITS` because the brief's catalogue has no separate code (D-012).
+- **Evidence-gap alert AN08** is a run-level alert stored in the evidence folder, not in the frozen alert file (D-007, D-022).
+
+## 6. Evaluation limits
+
+- **Official results:** test run `RUN-20261214-152922-test-592b`: 11 of 11 deliberate changes found (recall 100%), precision 23 of 82 alerts = 28.0% (12 of 54 alert groups = 22.2%) ([evaluation.md](../runs/RUN-20261214-152922-test-592b/evaluation.md)).
+- **Low precision is mostly genuine data:** all 59 alerts that match no deliberate change have the same alert ID as an alert on the untouched reference run (COVID 2020, rebound 2021, inflation 2021–23). They are possible genuine movements, not assumed false positives ([REFERENCE_RUN_NOTES.md](REFERENCE_RUN_NOTES.md)).
+- **One test set, 11 errors.** The result comes from one seeded set of 11 errors (seed 20261214, D-016). With other positions or sizes, results may differ. Level-shift errors were placed on CREDIT and RATIO only (D-016), so detection of level shifts on GAP is not tested by the official test set.
+- **No tuning on the register.** Thresholds were calibrated on the reference data only; recall met the target, so no profile change was made after evaluation (D-034).
+- **Matching rule** fixed before the first comparison ([config/matching_rule_v1.0.yaml](../config/matching_rule_v1.0.yaml)); an alert one quarter after the last changed quarter still counts as a match (a wrong value also moves the next quarter's change). An AN07 alert matches an error on the other series of the same country (D-015, D-029).
+
+## 7. Other limitations
+
+- **Tested platform:** Windows 11, Python 3.12.10 (D-003). Linux is supported by design (pathlib, `python -m`) but was not part of the final acceptance run.
+- **Windows file handling:** data and run files must stay byte-exact; `.gitattributes` stops git from changing line endings, otherwise the load hash check (LD-03) fails (D-033).
+- **Data age:** the load check LD-05 warns when the BIS download is older than 400 days (profile). The run continues.
+- **Fixed series grid:** the profile expects quarterly data (`YYYY-Qn`). Monthly or daily data would need code changes.
+- **Integrity, not protection:** SHA-256 fingerprints detect changes to evidence files; they do not prevent them. There is no digital signature or write-protected storage.
+- **Single user, local:** no multi-user locking. Two people saving decisions on the same run at the same time from two app windows is not tested.
+- **Retention is recorded, not enforced:** AEGIS writes `retention_until` but never deletes or archives runs.
+- **`run.json`** is written twice (RUNNING at start, final status at the end) so a crash leaves a visible status; afterwards it is never changed (D-013).
+
+## 8. Unresolved decisions and open questions
+
+| # | Question | Current choice | Who decides |
+|---|---|---|---|
+| 1 | Is 5 years the right evidence retention period? | 5 years in the profile (A1) | SG GSC |
+| 2 | HTML or PDF readable report? | HTML only; PDF via the browser (D-020) | SG GSC |
+| 3 | May jury members or classmates act as reviewers in the reviewer-time test? | Not decided; no real session yet | SG GSC / team |
+| 4 | Is a local Streamlit app acceptable for the MPIT rollout, or is an API needed? | Local app + CLI; the stages are separate Python functions an API could call | SG GSC / MPIT |
+| 5 | Should M5 (Isolation Forest) be added? | Not built (D-014) | Model/data specialist |
+| 6 | Should thresholds differ per country? | One threshold per method; proposal only | Control owner |
+| 7 | The 11 open-question alert groups of the reference run (e.g. Germany 2014-Q4, UK 2025-Q1) | Not reviewed | Business reviewer ([REFERENCE_RUN_NOTES.md](REFERENCE_RUN_NOTES.md) §5) |
+| 8 | Real reviewer-time measurement | Not done yet | Team, before submission |
+
+## 9. Responsibilities, dependencies and failure handling (brief §6.3)
+
+**Responsibilities.** Roles and what they do in AEGIS: [01_ANALYSIS.md](01_ANALYSIS.md) §3 (Production analyst, Business reviewer, Control owner, Internal reviewer/auditor, Model/data specialist). Each control has an owner and a reviewer role in [config/control_catalogue_v1.1.yaml](../config/control_catalogue_v1.1.yaml). The profile owner is the Control owner (`profile.owner_role`); the matching rule owner is the Model/data specialist.
+
+**Dependencies.**
+- Python 3.11+ (tested 3.12.10) and the pinned libraries in [requirements.txt](../requirements.txt): pandas, numpy, scipy, ruptures (change-point), PyYAML, pydantic (settings validation), Jinja2 (HTML report), streamlit and plotly (interface), pytest (tests), tzdata (Paris time zone on Windows). scikit-learn is listed only for the optional M5 and is never imported unless M5 is switched on.
+- Data: the two BIS bulk downloads of 14 December 2026 in `data/raw/`. No network access is needed at run time.
+- Internal: stages exchange data through defined contracts ([INTERFACES.md](INTERFACES.md)); the interface and the CLI call the same pipeline.
+
+**Failure handling** (brief Appendix C.1; each failure leads to a stated response, so an incomplete result is never shown as a successful run):
+
+| Stage | Failure | Response | Proof |
+|---|---|---|---|
+| 1 Load | Required columns, types or file hash wrong (LD-01/02/03) | Run stops, status `FAILED_LOAD`, reason logged; evidence pack still written, marked INCOMPLETE with an AN08 alert | `test_FR_LOAD_04_corrupted_file_stops_run`, `test_FR_EVD_05_failed_load_run_has_incomplete_pack` |
+| 1 Load | Row count off by > 2% (LD-04) or data too old (LD-05) | WARN, run continues | `test_FR_LOAD_02_LD04_*`, `test_FR_LOAD_02_LD05_*` |
+| 2 Quality | Missing, duplicate, out-of-limits, late data | Alerts raised; bad rows excluded; run stops (`FAILED_QUALITY`) only if more than 20% of rows are excluded | `test_FR_DQ_06_*` |
+| 3 Detect | A method cannot run on a series (short history, no spread, solver error) | Logged as `skipped` with a reason; the rules and other methods continue | `test_FR_DET_09_*` |
+| 3 Detect | Unexpected crash | Status `FAILED_DETECT`, outputs so far kept, partial evidence pack | `test_FR_EVD_12_failure_leaves_partial_pack_and_status` |
+| 4 Explain | Missing field or summary numbers not equal to the score/threshold (EX-01) | Alert marked `explanation_status = INCOMPLETE`; counted as an evidence gap | `test_FR_EXP_05_*` |
+| 5 Review | Required field missing for the chosen status | Decision refused with a clear message; nothing written; alert stays unresolved | `test_FR_REV_02_*` |
+| 6 Evidence | Required item or blocker missing | Pack INCOMPLETE whatever the %, AN08 evidence-gap alert listing the missing items | `test_FR_EVD_05_*` |
+| Evaluation | Run not frozen, or alerts changed after freezing | Comparison refused | `test_FR_EVAL_01_*` |
+
+## 10. Open defects
+
+See [qa/DEFECTS.md](../qa/DEFECTS.md). At the time of writing, no Blocker or Major defect is open.

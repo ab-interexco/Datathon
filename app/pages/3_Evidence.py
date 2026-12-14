@@ -78,6 +78,8 @@ def controls_row(comp: dict) -> None:
         label = "not run yet" if res == "NOT_RUN" else res
         chips.append(C.chip(f"{cid} {names[cid]}: {label}", colours.get(str(res), "#757575"), str(detail or "")))
     C.html_block("<b>Evidence controls</b> &nbsp;" + " ".join(chips))
+    st.caption("As recorded when this evidence version was built. Integrity checks and replays done afterwards are "
+               "shown under **Check the evidence** below.")
 
 
 def manifest_table(manifest: dict | list | None) -> pd.DataFrame:
@@ -136,11 +138,13 @@ def show_replay(r: dict) -> None:
     passed = r.get("identical")
     if passed is None:
         passed = bool(same) and diff is not None and tol is not None and float(diff) <= float(tol)
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Same alert IDs", "Yes ✓" if same else "No ✗", help="The replay must produce exactly the same alert IDs.")
-    c2.metric("Largest score difference", f"{float(diff):.2e}" if diff is not None else "–",
-              help=f"Must be at most the tolerance set in the profile ({tol}).")
-    c3.metric("Result", "Identical ✓" if passed else "Different ✗")
+    diff_txt = f"{float(diff):.1e}" if diff is not None else "–"
+    C.html_block(
+        C.chip("Replay identical" if passed else "Replay differs", GREEN if passed else RED,
+               "Same alert IDs and every score difference within the tolerance") + "&nbsp; "
+        + C.outline_chip(f"Same alert IDs: {'yes' if same else 'no'}", "The replay must produce exactly the same alert IDs.")
+        + C.outline_chip(f"Largest score difference: {diff_txt}",
+                         f"Must be at most the tolerance set in the profile ({tol})."))
     st.caption(f"Replay run {r.get('replay_run_id', '–')} · {r.get('alerts_original', '–')} alerts originally, "
                f"{r.get('alerts_replay', '–')} in the replay · tolerance {tol}.")
     for key, label in (("only_in_original", "Only in the original run"), ("only_in_replay", "Only in the replay"),
@@ -202,7 +206,7 @@ def body() -> None:
                        f"{float(r.get('max_score_diff') or 0):.1e} (tolerance {r.get('tolerance')}) · replay run "
                        f"{r.get('replay_run_id', '–')}.")
         else:
-            st.caption("Not replayed yet. Use **Replay run** below.")
+            st.caption("Not replayed yet. Use **Replay the run** below.")
 
     controls_row(comp)
     an08 = state.an08_of(run, vsel)
@@ -221,20 +225,14 @@ def body() -> None:
         else:
             st.caption("None.")
 
-    st.divider()
-    st.subheader("File index (manifest)")
-    st.caption(GLOSSARY["manifest"] + " " + GLOSSARY["hash"])
-    mdf = manifest_table(ev.get("manifest"))
-    q = st.text_input("Search a file", placeholder="e.g. stage4 or reviews", key="ev_search")
-    if q and not mdf.empty:
-        mdf = mdf[mdf["File"].str.contains(q, case=False, na=False)]
-    C.df_or_empty(mdf, "The manifest is missing: this is a blocker, the pack cannot be complete.")
 
     st.divider()
+    st.subheader("Check the evidence")
     a1, a2 = st.columns(2)
     with a1:
-        st.subheader("Verify integrity")
-        st.caption("Recomputes the fingerprint of every file and compares it with the manifest (control EV-03).")
+        st.markdown("**Verify integrity** " + C.outline_chip("?", GLOSSARY["hash"]), unsafe_allow_html=True)
+        st.caption("Recomputes the fingerprint (SHA-256 hash) of every file and compares it with the file index "
+                   "(manifest). Control EV-03. Takes a few seconds.")
         if st.button("Verify integrity", icon=":material/verified:", key="verify", disabled=run.get("sample")):
             with st.spinner("Recomputing fingerprints..."):
                 out = actions.verify(run["run_dir"], version=vsel)
@@ -245,10 +243,10 @@ def body() -> None:
             else:
                 st.error(out.message)
     with a2:
-        st.subheader("Replay the run")
+        st.markdown("**Replay the run** " + C.outline_chip("?", GLOSSARY["replay"]), unsafe_allow_html=True)
         st.caption("Runs the saved input with the saved settings again and compares alert IDs and scores "
                    f"(control EV-04, tolerance {tolerance if tolerance is not None else 'from the profile'}).")
-        if st.button("Replay run", icon=":material/replay:", key="replay", disabled=run.get("sample")):
+        if st.button("Replay the run", icon=":material/replay:", key="replay", disabled=run.get("sample")):
             with st.spinner("Replaying the run (about a minute)..."):
                 out = actions.replay(run["run_dir"])
             if out.ok:
@@ -294,6 +292,21 @@ def body() -> None:
         if evdir.is_dir():
             st.download_button(f"Whole pack v{vsel} (ZIP)", zip_folder(evdir), file_name=f"{rid}_evidence_v{vsel}.zip",
                                mime="application/zip", icon=":material/folder_zip:", key="dl-zip")
+
+    st.divider()
+    st.subheader("File index (manifest)")
+    st.caption(GLOSSARY["manifest"] + " " + GLOSSARY["hash"])
+    mdf = manifest_table(ev.get("manifest"))
+    q = st.text_input("Search a file", placeholder="e.g. stage4 or reviews", key="ev_search")
+    if q and not mdf.empty:
+        mdf = mdf[mdf["File"].str.contains(q, case=False, na=False)]
+    C.df_or_empty(mdf, "The manifest is missing: this is a blocker, the pack cannot be complete.")
+
+    if state.is_test_run(run):
+        C.next_step("freeze the alerts of this test run, then compare them with the answer key.", "pages/5_Evaluation.py",
+                    "Go to the Evaluation page")
+    else:
+        C.next_step("follow alerts and thresholds across runs.", "pages/7_Monitoring.py", "Go to the Monitoring page")
 
 
 C.guard(body)

@@ -80,13 +80,14 @@ def body() -> None:
         C.kpi_card("Active profile", f"{meta.id} v{profile.version}", active.get("path") or f"effective {meta.effective_date}",
                    GLOSSARY["profile"]),
         C.kpi_card("Active since", C.fmt_time(active.get("set_at")) if active.get("set_at") else "first version",
-                   f"set by {active.get('set_by')}" if active.get("set_by") else (active.get("source") or "")),
+                   f"set by {active.get('set_by')}" if active.get("set_by") else "default of the application settings"),
         C.kpi_card("Control catalogue", f"v{catalogue.version}", f"{len(catalogue.controls)} controls", GLOSSARY["control catalogue"]),
         C.kpi_card("Owner", meta.owner_role, "approves threshold changes"),
     ])
     if G is None:
         st.info(actions.NOT_READY)
 
+    st.write("")
     st.subheader("Profile versions")
     if G is not None:
         try:
@@ -108,7 +109,9 @@ def body() -> None:
         st.caption(f"Only the **{APPROVER}** can submit or activate a change (choose the role in the sidebar).")
     raw = profile.raw or profile.model_dump()
     params = [p for p in numeric_settings(raw) if p.split(".")[0] in ("detection", "load", "quality", "evidence", "review", "ranking")]
-    param = st.selectbox("Setting to change", params, help="Every threshold and window lives in the profile.", key="gov_param")
+    param = st.selectbox("Setting to change", params, key="gov_param",
+                         format_func=lambda p: p.replace("_", " ").replace(".", " › ") + f"   ({p})",
+                         help="Every threshold and window lives in the profile. The technical name is shown in brackets.")
     with st.form("change_form", border=True):
         c1, c2 = st.columns([2, 1])
         c2.markdown(f"Current value: **{get_path(raw, param) if param else '–'}**")

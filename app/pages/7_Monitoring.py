@@ -78,7 +78,8 @@ def body() -> None:
         profile, _ = state.settings()
         st.caption(f"From profile {profile.profile.id} version {profile.version}. They are changed only through the "
                    "Governance page, which creates a new profile version.")
-        st.dataframe(thresholds(profile), hide_index=True, width="stretch")
+        tdf = thresholds(profile)
+        st.dataframe(tdf, hide_index=True, width="stretch", height=38 + 35 * len(tdf))
     except Exception as exc:  # noqa: BLE001
         C.friendly_error("The profile could not be read.", exc)
 

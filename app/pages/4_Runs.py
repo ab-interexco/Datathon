@@ -27,8 +27,10 @@ def body() -> None:
         c1, c2, c3, c4, c5 = st.columns([2, 1.2, 1.4, 1.4, 1.4])
         q = c1.text_input("Search by run ID", placeholder="e.g. test or 20261214", key="runs_q")
         dsets = c2.multiselect("Dataset", sorted(df["dataset"].dropna().unique()), placeholder="All")
-        stats = c3.multiselect("Run status", sorted(df["status"].dropna().unique()), placeholder="All")
+        stats = c3.multiselect("Run status", sorted(df["status"].dropna().unique()), placeholder="All",
+                               format_func=lambda v: str(v).replace("_", " ").capitalize())
         evs = c4.multiselect("Evidence", sorted(df["evidence_status"].dropna().unique()), placeholder="All",
+                             format_func=lambda v: str(v).capitalize(),
                              help=GLOSSARY["evidence pack"])
         dates = sorted(df["date"].dropna().unique())
         dsel = c5.multiselect("Date", dates, placeholder="All")
@@ -47,7 +49,7 @@ def body() -> None:
     if min_pct:
         f = f[pd.to_numeric(f["completion_pct"], errors="coerce").fillna(-1) >= min_pct]
 
-    st.markdown(f"**{len(f)} run(s)** shown out of {len(df)}. Click a row, then open it.")
+    st.markdown(f"**{len(f)} run(s)** shown out of {len(df)}. Tick a row, then open its alerts or its evidence.")
     if f.empty:
         st.info("No run matches these filters.")
         return
@@ -55,8 +57,8 @@ def body() -> None:
         "Run ID": f["run_id"],
         "Started": f["started_at"].map(C.fmt_time),
         "Dataset": f["dataset"].map(lambda d: DATASET_LABELS.get(d, d).split(" (")[0] if d else "–"),
-        "Run status": f["status"],
-        "Evidence": f["evidence_status"],
+        "Run status": f["status"].map(lambda v: str(v).replace("_", " ").capitalize() if v else "–"),
+        "Evidence": f["evidence_status"].map(lambda v: str(v).capitalize() if v else "–"),
         "Completion %": pd.to_numeric(f["completion_pct"], errors="coerce"),
         "Alerts": pd.to_numeric(f["alerts_total"], errors="coerce"),
         "Run by": f["run_by"],
@@ -64,9 +66,9 @@ def body() -> None:
     }).reset_index(drop=True)
 
     def colour_status(v):
-        if v == "COMPLETED" or v == "COMPLETE":
+        if v in ("Completed", "Complete"):
             return "color:#2E7D32;font-weight:600"
-        if isinstance(v, str) and (v.startswith("FAILED") or v == "INCOMPLETE"):
+        if isinstance(v, str) and (v.startswith("Failed") or v == "Incomplete"):
             return "color:#C62828;font-weight:600"
         return ""
 

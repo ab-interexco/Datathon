@@ -416,7 +416,6 @@ def test_FR_UI_08_reviewer_time_status_new_refused(rt) -> None:
         record_session(_session(rt, status_b="New"), settings_path=rt["settings"])
 
 
-@pytest.mark.xfail(strict=True, reason="qa D-04: refused session leaves a session file and partial decisions")
 def test_FR_UI_08_reviewer_time_invalid_session_writes_nothing(rt) -> None:
     """record_session promises 'nothing is written if the session is invalid' (qa D-04)."""
     from aegis.evaluation.reviewer_time import ReviewerTimeError, record_session

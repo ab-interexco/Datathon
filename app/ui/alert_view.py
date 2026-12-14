@@ -102,8 +102,7 @@ def facts(a: dict) -> None:
     c1, c2, c3 = st.columns(3)
     with c1:
         if a.get("score") is not None and a.get("threshold") is not None:
-            st.metric("Score vs threshold", f"{C.fmt_num(a['score'])}",
-                      delta=f"limit {C.fmt_num(a['threshold'])}", delta_color="off",
+            st.metric(f"Score (alert limit {C.fmt_num(a['threshold'])})", f"{C.fmt_num(a['score'])}",
                       help=GLOSSARY["score"] + " " + GLOSSARY["threshold"])
         else:
             st.metric("Score vs threshold", "Rule check", help="Data-quality and evidence rules have no score: the rule is met or not.")

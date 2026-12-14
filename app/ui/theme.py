@@ -155,6 +155,7 @@ def abbr(term: str, label: str | None = None) -> str:
 CSS = f"""
 <style>
   .block-container {{ padding-top: 2.2rem; padding-bottom: 3rem; }}
+  [data-testid="stHorizontalBlock"] + [data-testid="stHeading"], .aegis-gap {{ margin-top: 0.8rem; }}
   .aegis-purpose {{ color: {MUTED}; font-size: 1.02rem; margin-top: -0.6rem; margin-bottom: 0.8rem; }}
   .aegis-term {{ border-bottom: 1px dotted {MUTED}; cursor: help; }}
   .aegis-banner {{ background: #FFF8E1; border-left: 4px solid {AMBER}; padding: 0.55rem 0.9rem;
@@ -167,7 +168,15 @@ CSS = f"""
                  padding: 0.8rem 1rem; height: 100%; }}
   .aegis-card .lbl {{ color: {MUTED}; font-size: 0.82rem; text-transform: uppercase; letter-spacing: .03em; }}
   .aegis-card .val {{ color: {TEXT}; font-size: 1.55rem; font-weight: 600; line-height: 1.3; }}
-  .aegis-card .sub {{ color: {MUTED}; font-size: 0.82rem; }}
+  .aegis-card .val.small {{ font-size: 1.0rem; line-height: 1.5; word-break: break-all; }}
+  .aegis-card .sub {{ color: {MUTED}; font-size: 0.82rem; line-height: 1.9; }}
+  .aegis-next {{ background: #EEF3F9; border: 1px solid #C9D6E6; border-radius: 6px; padding: 0.55rem 0.9rem;
+                 margin: 1.2rem 0 0.3rem 0; color: {TEXT}; font-size: 0.95rem; }}
+  .aegis-howto {{ background: {SECONDARY_BG}; border: 1px solid #E1E6ED; border-radius: 6px; padding: 0.5rem 0.8rem;
+                  font-size: 0.86rem; color: {TEXT}; margin-bottom: 0.6rem; }}
+  .aegis-howto td {{ padding: 0.1rem 0.6rem 0.1rem 0; border: none; vertical-align: top; }}
+  .aegis-howto table {{ border: none; margin: 0.2rem 0 0 0; }}
+  .aegis-fielderr {{ color: {RED}; font-size: 0.82rem; margin-top: -0.6rem; margin-bottom: 0.4rem; }}
   .aegis-chip {{ display: inline-block; padding: 0.08rem 0.55rem; border-radius: 999px; color: #fff;
                  font-size: 0.8rem; font-weight: 600; white-space: nowrap; margin-right: 0.25rem; }}
   .aegis-chip-outline {{ display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px;

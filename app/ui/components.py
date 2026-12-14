@@ -296,6 +296,12 @@ def nav_buttons(items: Iterable[tuple[str, str]]) -> None:
             link(page, label)
 
 
+def next_step(text: str, page: str, label: str) -> None:
+    """'Next step' strip at the bottom of a page of the demo journey Run -> Alerts -> Review -> Evidence -> Evaluation."""
+    html_block(f'<div class="aegis-next"><b>Next step:</b> {html.escape(text)}</div>')
+    link(page, label)
+
+
 def df_or_empty(df: pd.DataFrame, message: str, **kwargs: Any) -> None:
     if df is None or df.empty:
         st.caption(message)

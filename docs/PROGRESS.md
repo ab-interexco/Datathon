@@ -24,7 +24,12 @@ Deadline: Wed 16 Dec 2026, 12:00 Paris. Target: done and verified Tue 15 Dec eve
 | 1 | checklist, matching rule, manifest, completeness, environment, report, verify | evidence-engineer | FR-EVD-01..11, FR-EVAL-01..03 | Delivered (ref 100% COMPLETE, test 100%, FAILED_LOAD → INCOMPLETE+AN08, replay identical) – QA PASSED (154 tests); + EV controls, reviewer-time backend, governance change delivered (QA in Phase 2) | 0 | 2026-12-14 |
 | 1 | theme + 9 pages (fixture + real runs wired) | ui-ux-designer | FR-UI-01..12 | Delivered + wired to real backends – QA PASSED (23 AppTest tests) | 0 | 2026-12-14 |
 | 2 | D-03 runs-folder override (AEGIS_APP_SETTINGS / AEGIS_RUNS_DIR) | pipeline-engineer | NFR-05 | Done, Verified | 0 | 2026-12-14 |
-| 2 | End-to-end tests SRS §6 items 1-7 (CLI + UI review → v2, governance, reviewer-time) | qa-tester | §6 1-7 | Done: GATE PASSED (tests/test_e2e.py 29 tests); D-04 Minor (reviewer-time validation order) → evidence-engineer | 1 Minor | 2026-12-14 |
+| 2 | End-to-end tests SRS §6 items 1-7 (CLI + UI review → v2, governance, reviewer-time) | qa-tester | §6 1-7 | Done: GATE PASSED (tests/test_e2e.py 29 tests); D-04 fixed & Verified (229 passed) | 0 | 2026-12-14 |
+| 3 | Official runs, replay, freeze, evaluate (11/11), reviewer-time tool rehearsal | Lead | §6 items 2, 6, 8 | Done | 0 | 2026-12-14 |
+| 3 | METHODS.md official results section | detection-scientist | FR-EVAL-03 | Done | 0 | 2026-12-14 |
+| 3 | README + 8 deliverable docs | tech-writer | §6 item 10, FR-EVAL-04/05 | In progress | – | 2026-12-14 |
+| 3 | UI polish + screenshots | ui-ux-designer | FR-UI-12 | In progress | – | 2026-12-14 |
+| 3 | Final acceptance from clean copy, FINAL_QA_REPORT | qa-tester | §6 all | Waiting for docs/UI | – | 2026-12-14 |
 
 ## Official runs
 
