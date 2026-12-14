@@ -1,6 +1,6 @@
 # AEGIS – Web API (for the React interface)
 
-Version 1.1 · batches B1–B2 · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`
+Version 1.2 · batches B1–B3 · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`
 
 A thin local API over the existing `aegis` package (docs/05_UI_REDESIGN.md §3). **No business logic lives in the API:** every endpoint calls an existing `aegis` function and returns its result as JSON. Official names (statuses, severities, review statuses, control results) are returned exactly as stored; the interface turns them into simple words (`web/src/lib/words.ts`).
 
@@ -21,7 +21,7 @@ A thin local API over the existing `aegis` package (docs/05_UI_REDESIGN.md §3).
 - Real files are served as they are: `/assets/*` (cached 1 year, file names are hashed by Vite), `/logos/*`, other files at the root of `web/dist`.
 - A missing file under `/assets/` or `/logos/`, or any missing address with a file extension (`.js`, `.css`, `.png`, `.ico`, …) → 404 JSON (never the HTML page). Paths cannot leave `web/dist`.
 - `web/dist` missing → `GET /` (and any page) returns a small HTML page: "The interface is not built yet – run npm run build in web/".
-- Alert IDs are put in page addresses URL-encoded (`encodeURIComponent`): the run-level evidence alert (AN08) has period `N/A`, i.e. a `/` in its ID.
+- Put alert IDs in page addresses with `encodeURIComponent` (good practice). Current IDs contain no `/`: the run-level evidence alert is `AN08-RUN-EVIDENCE-V<k>-EV` (its `period` field is `N/A`, but the ID uses `V<k>`). The API accepts `/` in alert IDs anyway (`{alert_id:path}`).
 
 ## 2. Endpoints delivered (B1)
 
@@ -178,12 +178,88 @@ One item per dataset of `config/app_settings_v1.0.yaml`, from its meta file (nev
 ```
 (`source` is `active_profile.jsonl` once a settings change has been activated; invalid files have `valid: false` and `problem`.)
 
-## 4. Planned endpoints (B3–B6) – real `aegis` functions they will call
+## 4. Endpoints delivered (B3 – Things to check)
+
+Read-only. Everything comes from the run's files as written (`stage4_alerts.json` via `aegis.pipeline.runs.load_run`, `reviews.jsonl`, `stage2_clean.csv`, `model_evidence.json`, latest `evidence_v<k>/an08_alert.json`). No detection statistic is recomputed. The `summary` is the exact text the backend wrote.
+
+### GET /api/runs/{run_id}/alerts
+Query (all optional; comma-separated lists allowed; case-insensitive codes): `country=FR,DE` · `period_from=2016-Q1` · `period_to=2020-Q4` · `severity=High,Medium` · `method=M2` (method of the alert itself: M0…M5, EV) · `status=New,Deferred` (official review statuses) · `reason=POINT_SPIKE` · `series=CREDIT` · `q=<free text>` (searches alert ID, country code and name, series, period, reason code, summary, status, severity) · `sort=` one of `rank` `severity` `score` `period` `country` `series` `status`, prefix `-` for the reverse order (e.g. `-score` = highest first). Items without a value (e.g. no score) always come last.
+**Default order = the run's own ranking** (as stored: rank 1 first; the run-level AN08 alert, without a rank, is listed first). Filters only filter.
+A bad value → 422 `{"detail": "Some values are missing or not valid.", "fields": [{"field": "severity"|"status"|"period_from"|"period_to"|"sort", "message": "…"}]}`. Unknown run → 404.
+```json
+{
+  "run_id": "RUN-20261214-152922-test-592b",
+  "total": 82,                 // alerts in the run
+  "filtered": 82,              // alerts returned after the filters
+  "counts": {                  // over the WHOLE run (progress bar, importance counts)
+    "by_severity": {"High": 22, "Medium": 60, "Low": 0},
+    "by_status": {"New": 82, "Confirmed anomaly": 0, "Expected movement": 0, "False positive": 0, "Deferred": 0},
+    "decided": 0, "open": 82
+  },
+  "facets": {                  // values present in the run, for the filter dropdowns
+    "countries": [{"code": "DE", "name": "Germany"}, "…"],
+    "periods": ["2014-Q4", "2015-Q4", "…"],
+    "methods": ["M0", "M1", "M2", "M3", "M4"],
+    "reasons": ["CROSS_SERIES_INCONSISTENCY", "DUPLICATE", "…"],
+    "series": ["CREDIT", "GAP", "RATIO"],
+    "severities": ["High", "Medium"],
+    "statuses": ["New", "Confirmed anomaly", "Expected movement", "False positive", "Deferred"]
+  },
+  "alerts": [{
+    "alert_id": "AN07-FR-CREDIT-2016Q1-M1", "rank": 1, "severity": "High",
+    "country": "FR", "country_name": "France", "series": "CREDIT", "series_id": "FR.CREDIT", "period": "2016-Q1",
+    "reason_code": "CROSS_SERIES_INCONSISTENCY", "anomaly_code": "AN07", "control_id": "DT-03",
+    "method": "M1",
+    "methods": ["M1", "M2", "M3", "M4"],   // all ways: methods of the alert's group + also_flagged ("Found in N ways")
+    "also_flagged": [],                      // follow-on checks folded into this alert: [{method, reason_code, anomaly_code, series_id, period, score, threshold}]
+    "score": 28.13, "threshold": 6.0,        // null for data-quality alerts (M0)
+    "value": 5463.815,                       // observed value (null for a missing quarter/value)
+    "expected_low": 4008.42, "expected_high": 4520.14,   // stored expected_range at the alert quarter, or null
+    "summary": "For France in 2016-Q1, FR.CREDIT moved from 4288.51 to 5463.81 and … This needs review.",
+    "explanation_status": "COMPLETE",
+    "group_id": "G-FR-CREDIT-2016Q1", "group_size": 4,
+    "review_status": "New",                  // latest decision version, else New
+    "moved_back_next_quarter": null          // or the stored dict, e.g. {"period": "2017-Q3", "change"|"deviation"|"implied_gdp_change_pct": …, "score"?: …}
+  }]
+}
+```
+Several alerts can share a `rank` (rank is per group = same series and quarter; FR-DET-08).
+
+### GET /api/runs/{run_id}/alerts/{alert_id}
+404 `{"detail": "No alert with the ID X in this check."}` if unknown.
+```json
+{
+  "run_id": "…",
+  "alert": { "…every stored field…": "alert_id, anomaly_code, comparison_group, control_id, country, expected_range, explanation_status, group_id, method, method_version, observed_value, period, rank, reason_code, reference_values, review_status (current), run_id, score, series, series_id, severity, summary, supporting_observations [{series_id, period, value}], threshold, triggering_factors [text]",
+             "country_name": "France", "methods": ["M1", "M2", "M3", "M4"] },
+  "item": { "…": "the same row as in the list above" },
+  "group": {"group_id": "G-FR-CREDIT-2016Q1", "rank": 1, "severity": "High", "methods": ["M1","M2","M3","M4"],
+            "alert_ids": ["…"], "max_norm_score": 14.17, "other_alerts": [ "…list rows of the other alerts of the group…" ]},   // null for AN08
+  "model_evidence": [{"method": "M2", "name": "…", "version": "…", "parameters": {"…": "…"}, "history_window": "…", "seed": null}],   // stored entries of the alert's ways
+  "review": {"current_status": "New", "latest": null, "history": []},   // history = every decision version, oldest first (aegis.pipeline.review.decision_history)
+  "chart": {
+    "country": "FR", "country_name": "France", "series": "CREDIT", "series_id": "FR.CREDIT",
+    "source": "clean_dataset",            // or "supporting_observations" if the run has no stage2_clean.csv
+    "points": [{"period": "2010-Q1", "value": 3644.8}, "…"],   // the series from the run's cleaned dataset (rows set aside by quality checks are not in it)
+    "alert_point": {"period": "2016-Q1", "value": 5463.815},
+    "usual_range": [{"period": "2016-Q1", "low": 4008.42, "high": 4520.14}],   // stored expected_range, at the alert quarter only; null if none
+    "levels": null,                        // PERSISTENT_SHIFT: {"before": {periods, mean}, "after": {periods, mean}, "expected_after": {periods, mean}} (stored)
+    "repeated_periods": null,              // STALE_SERIES: ["2023-Q3", …] (stored)
+    "peers": null,                         // PEER_DIVERGENCE: [{country, country_name, series_id, points}] for the comparison group
+    "peer_changes": "only for PEER_DIVERGENCE: {values: {DE: 1.54, …}, median, own_change, unit_label} (stored)",
+    "other_series": null                   // CROSS_SERIES_INCONSISTENCY: {series: "RATIO", series_id: "FR.RATIO", points}
+  }                                        // chart is null for the run-level AN08 alert
+}
+```
+**Usual range:** the stored `expected_range` is the only band the methods saved, and it is for the alert quarter only. The API does **not** compute a band over other quarters (no new statistics). If the screen needs a band across the whole chart, that would need a read-only call to the detection helpers; ask first.
+
+### GET /api/runs/{run_id}/alerts.csv
+The run's own alerts file as written by stage 4 (`stage4_alerts.csv`; if it is missing, `alerts_dataset.csv` of the latest evidence version). `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="<run_id>_alerts.csv"`. 404 if the run has neither file. It contains the review status of the run when it was written (`New`); current decisions come with the evidence pack (B5) and `feedback.csv` (B4).
+
+## 5. Planned endpoints (B4–B6) – real `aegis` functions they will call
 
 | Batch | Endpoint | Calls (existing, unchanged) | Notes |
 |---|---|---|---|
-| B3 | `GET /api/runs/{run_id}/alerts?country=&period_from=&period_to=&severity=&method=&status=&q=` | `aegis.pipeline.runs.load_run()` (`alerts`, `groups`, `current_status`) | planned (B3). Filtering only, ranking unchanged (`rank`). CSV download = `stage4_alerts.csv` via the files endpoint. |
-| B3 | `GET /api/runs/{run_id}/alerts/{alert_id}` → `{alert, group, current_status, history, series: {...}}` | `load_run()`, `aegis.pipeline.review.decision_history(run_dir, alert_id)`, values from `stage2_clean.csv` (series, peers for M4, both series for DT-03) | planned (B3). `summary` text returned exactly as stored. |
 | B4 | `GET /api/runs/{run_id}/reviews` | `aegis.pipeline.review.read_reviews()`, `current_status()`, `review_reminders()` | planned (B4). |
 | B4 | `POST /api/runs/{run_id}/reviews` `{alert_id, status, reviewer_id, reason, …RV-01 fields}` | `aegis.pipeline.review.validate_decision(decision, run_profile(run_dir))` then `record_decision(run_dir, decision)` | planned (B4). Incomplete → 422 `{"detail", "errors": [<plain messages from validate_decision>], "fields": {field: message}}` (field mapping by the field names in the messages). |
 | B4 | `POST /api/runs/{run_id}/close-review` | `aegis.pipeline.review.close_review(run_dir)` → new `evidence_v<k+1>` (FR-REV-04) | planned (B4). |

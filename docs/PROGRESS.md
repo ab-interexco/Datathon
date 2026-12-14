@@ -50,9 +50,9 @@ Plan: docs/05_UI_REDESIGN.md. Chosen design: docs/design/D_*.dc.html. Business l
 
 | Batch | Content | Owners | Status | Gate | Updated |
 |---|---|---|---|---|---|
-| B1 | API skeleton + React shell (top bar 2 logos, side menu, routing, empty pages) | pipeline-engineer, ui-ux-designer | Delivered (229 tests pass, aegis/ unchanged) – QA in progress | – | 2026-12-14 |
-| B2 | Start a check (real runs, live progress) | pipeline-engineer, ui-ux-designer | Delivered (API run = same 82 alert IDs as official test run) – QA in progress | – | 2026-12-14 |
-| B3 | Things to check (table, filters, detail, chart) | | Not started | | |
+| B1 | API skeleton + React shell (top bar 2 logos, side menu, routing, empty pages) | pipeline-engineer, ui-ux-designer | Done | GATE PASSED (308 tests) | 2026-12-14 |
+| B2 | Start a check (real runs, live progress) | pipeline-engineer, ui-ux-designer | Done (open Minor D-06 narrow top bar, D-07 host-error JSON) | GATE PASSED (308 tests) | 2026-12-14 |
+| B3 | Things to check (table, filters, detail, chart) | pipeline-engineer, ui-ux-designer | In progress (API delivered) | – | 2026-12-14 |
 | B4 | You decide (forms, API errors, history, close review → v2) | | Not started | | |
 | B5 | Proof folder (verify, replay, report, downloads) | | Not started | | |
 | B6 | Practice, past checks, timing test, trends, settings | | Not started | | |

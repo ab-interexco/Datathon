@@ -159,6 +159,15 @@ def walk(base: str, shots: Path | None) -> list[str]:
                    "input:visible, textarea:visible, nav[aria-label='Main menu'] a:visible")
             for el in page.locator(sel).all():
                 box = el.bounding_box()
+                if box and box["height"] <= 2 and box["width"] <= 2:
+                    # visually hidden radio/checkbox: the clickable target is its <label> (choice card)
+                    box = el.evaluate("""e => { const l = e.closest('label') ||
+                        (e.id && document.querySelector(`label[for="${e.id}"]`));
+                        if (!l) return null; const r = l.getBoundingClientRect();
+                        return {height: r.height, width: r.width}; }""")
+                    if box is None:
+                        problems.append(f"{route}: hidden input without a label to click")
+                        continue
                 if box and box["height"] < MIN_TARGET_PX - 0.5:
                     name = (el.get_attribute("aria-label") or el.inner_text() or el.evaluate("e => e.tagName"))
                     problems.append(f"{route}: target '{name.strip()[:40]}' is {box['height']:.0f}px high (< 44)")
@@ -239,6 +248,52 @@ def walk(base: str, shots: Path | None) -> list[str]:
         focused = page.evaluate("document.activeElement && document.activeElement.textContent")
         check("Skip to the page content" in (focused or ""), f"first Tab focuses {focused!r}")
 
+        # ---- B2: start a check from the browser (skipped on a B1 build without the form)
+        page.goto(base + "/", wait_until="networkidle")
+        if page.locator("#run-by").count():
+            n_before = len(get_json(f"{base}/api/runs"))
+            submit = page.get_by_role("button", name="Start the check")
+            # refused when the name is empty: message next to the field, nothing started
+            page.locator("#run-by").fill("")
+            submit.click()
+            err = page.locator("#run-by-error")
+            err.wait_for(state="visible", timeout=10000)
+            check(bool(err.inner_text().strip()), "B2: empty name gives no message")
+            check(page.locator("#run-by").get_attribute("aria-invalid") == "true", "B2: name not marked invalid")
+            time.sleep(1)
+            check(len(get_json(f"{base}/api/runs")) == n_before, "B2: a check started without a name")
+            # Practice data + name -> live steps -> finished
+            page.locator("label", has_text="Practice data").first.click()
+            check(page.locator("input[name='dataset'][value='test']").is_checked(), "B2: Practice data not chosen")
+            page.locator("#run-by").fill("qa-browser")
+            submit.click()
+            deadline = time.monotonic() + 120
+            new_run = None
+            while time.monotonic() < deadline:
+                rows = get_json(f"{base}/api/runs")
+                jobs_now = get_json(f"{base}/api/jobs")
+                if len(rows) > n_before and jobs_now and jobs_now[0]["status"] != "RUNNING":
+                    new_run = rows[0]
+                    break
+                time.sleep(0.5)
+            check(new_run is not None, "B2: the check did not finish within 120 s")
+            if new_run:
+                check(new_run["dataset"] == "test" and new_run["run_by"] == "qa-browser"
+                      and new_run["status"] == "COMPLETED", f"B2: new run {new_run}")
+                try:
+                    page.get_by_role("heading", name="Your check is ready").wait_for(timeout=20000)
+                    page.wait_for_function(
+                        "t => [...document.querySelectorAll('section')].some(s => "
+                        "s.innerText.includes('Your check is ready') && s.innerText.includes(t))",
+                        arg=new_run["run_id"], timeout=20000)
+                except Exception:  # noqa: BLE001
+                    problems.append("B2: Home does not show 'Your check is ready' for the new check")
+                main = page.locator("main").inner_text()
+                check("Start deciding" in main, "B2: 'Start deciding' button missing after the check")
+                check("82" in main and "100%" in main, "B2: new check numbers (82 alerts, 100%) not shown")
+                if shots:
+                    page.screenshot(path=str(shots / "b2_after_start.png"), full_page=True)
+
         # ---- narrow screen: menu stacks, no horizontal scroll
         page.set_viewport_size({"width": 390, "height": 844})
         page.goto(base + "/", wait_until="networkidle")
@@ -252,7 +307,11 @@ def walk(base: str, shots: Path | None) -> list[str]:
         browser.close()
 
     problems += [f"console: {e}" for e in console_errors]
-    problems += [f"request failed: {f}" for f in failed if "/no-such-page" not in f]
+    # expected: the unknown page, the 422 of the empty-name start (B2), and fetches the app cancels
+    # itself with an AbortController when the page changes (net::ERR_ABORTED)
+    problems += [f"request failed: {f}" for f in failed
+                 if "/no-such-page" not in f and not f.endswith("/api/runs -> 422")
+                 and "ERR_ABORTED" not in f]
     return problems
 
 
