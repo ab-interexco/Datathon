@@ -226,6 +226,88 @@ const DICTS = {
     evidence: { label: "Save the proof", official: "evidence" },
   } as Dict,
 
+  /** Kinds of hidden mistakes in the practice data (evaluation by_error_type keys). */
+  errorType: {
+    single_value_spike_or_drop: { label: "Sudden jump or drop", official: "Single-value spike or drop" },
+    sustained_level_shift: { label: "Jumped and stayed", official: "Sustained level shift" },
+    repeated_value: { label: "Same value repeated", official: "Repeated value (stale)" },
+    missing_row: { label: "A quarter is missing", official: "Missing row" },
+    missing_value: { label: "A value is empty", official: "Missing value" },
+    cross_series_inconsistency: { label: "Credit and ratio don't match", official: "Cross-series inconsistency" },
+    duplicate_row: { label: "Same row twice", official: "Duplicate row" },
+  } as Dict,
+
+  /** Key limits of the settings (profile parameter paths), in plain words. help = what the number means. */
+  setting: {
+    "detection.rules.stale.min_identical": {
+      label: "Same value repeated: quarters in a row before an alert",
+      official: "Stale series: identical values in a row",
+    },
+    "detection.rules.cross_series.max_implied_gdp_change_pct": {
+      label: "Credit and ratio don't match: largest GDP change allowed (%)",
+      official: "Cross-series: largest implied GDP change (%)",
+    },
+    "detection.robust_z.threshold": {
+      label: "Sudden jump or drop: how unusual a change must be to raise an alert",
+      official: "Robust z-score alert limit",
+    },
+    "detection.robust_z.high_if_score_at_least": {
+      label: "Sudden jump or drop: score from which it becomes \"Check first\"",
+      official: "Robust z-score: High severity from",
+    },
+    "detection.robust_z.window": {
+      label: "Sudden jump or drop: quarters of history compared",
+      official: "History window (quarters)",
+    },
+    "detection.changepoint.min_relative_shift": {
+      label: "Jumped and stayed: smallest lasting change (0.1 = 10%)",
+      official: "Change-point: minimum relative shift",
+    },
+    "detection.changepoint.min_duration_quarters": {
+      label: "Jumped and stayed: quarters the new level must last",
+      official: "Change-point: minimum duration (quarters)",
+    },
+    "detection.changepoint.penalty": {
+      label: "Jumped and stayed: how strict the search for a new level is",
+      official: "Change-point penalty",
+    },
+    "detection.peers.threshold": {
+      label: "Unlike other countries: how different it must be to raise an alert",
+      official: "Peer divergence alert limit",
+    },
+    "detection.peers.window": {
+      label: "Unlike other countries: quarters of history compared",
+      official: "History window (quarters)",
+    },
+    "detection.iforest.enabled": { label: "Pattern model switched on", official: "Isolation forest switched on" },
+    "evidence.completion_threshold_pct": {
+      label: "Proof folder: smallest share that must be complete (%)",
+      official: "Evidence completion minimum (%)",
+    },
+    "evidence.replay_score_tolerance": {
+      label: "Run it again: largest score difference still counted as the same",
+      official: "Replay score tolerance",
+    },
+  } as Dict,
+
+  /** Reviewer timing test: the two formats, the two orders and the two labels. */
+  timingFormat: {
+    A: { label: "Format A – bare list", official: "Format A", help: "Only the place, the quarter and the score. No explanation." },
+    B: { label: "Format B – explained cards", official: "Format B", help: "The AEGIS explanation, the reasons and the numbers around it." },
+  } as Dict,
+  timingOrder: {
+    AB: { label: "A first, then B", official: "AB" },
+    BA: { label: "B first, then A", official: "BA" },
+  } as Dict,
+  timingLabel: {
+    real: { label: "Real test", official: "real", help: "Real people decide; the times count as a measurement." },
+    rehearsal: {
+      label: "Rehearsal",
+      official: "rehearsal",
+      help: "A try-out of the tool. The times are not a measurement and no time saving can be claimed.",
+    },
+  } as Dict,
+
   /** Other technical terms (small grey text, tooltips). */
   term: {
     run: { label: "Check", official: "Run" },

@@ -3,6 +3,12 @@
 @tailwind utilities;
 
 @layer base {
+  /* Sideways-scrolling boxes (tables, the narrow menu) contain their screen-reader-only text:
+     without a positioned box, those 1 px absolute spans escape and make the page scroll sideways
+     on phones (QA D-09). Utilities such as md:sticky still win (later layer). */
+  [class*="overflow-x-auto"] {
+    position: relative;
+  }
   html {
     -webkit-text-size-adjust: 100%;
   }

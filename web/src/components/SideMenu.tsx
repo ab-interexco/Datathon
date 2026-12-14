@@ -14,11 +14,20 @@ export function SideMenu() {
   const badge = typeof open === "number" && open > 0 ? open : null;
   const { pathname } = useLocation();
 
-  // narrow screens: the menu is one sideways row; keep the current page visible in it
+  // narrow screens: the menu is one sideways row; keep the current page centred in it. Runs again
+  // when the badge appears (the pill gets wider) - QA D-10. Only the row scrolls, never the page.
   useEffect(() => {
     if (window.innerWidth >= 768) return;
-    navRef.current?.querySelector<HTMLAnchorElement>("a[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [pathname]);
+    const nav = navRef.current;
+    const a = nav?.querySelector<HTMLAnchorElement>("a[aria-current=page]");
+    if (!nav || !a) return;
+    const centre = () => {
+      nav.scrollLeft = Math.max(0, a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2);
+    };
+    centre();
+    const t = window.setTimeout(centre, 250); // after fonts and the badge have settled
+    return () => window.clearTimeout(t);
+  }, [pathname, badge]);
 
   // Arrow keys move between menu links (Tab also works).
   function onKeyDown(e: KeyboardEvent<HTMLElement>) {
@@ -42,7 +51,7 @@ export function SideMenu() {
       onKeyDown={onKeyDown}
       className={
         // narrow screens: one compact row that scrolls sideways; md+: fixed column under the top bar
-        "flex w-full flex-row items-center gap-1 overflow-x-auto border-b border-line bg-card px-3 py-2 " +
+        "relative flex w-full flex-row items-center gap-1 overflow-x-auto border-b border-line bg-card px-3 py-2 " +
         "md:sticky md:top-[var(--topbar-h,77px)] md:h-[calc(100vh_-_var(--topbar-h,77px))] md:w-[260px] md:shrink-0 " +
         "md:flex-col md:items-stretch md:gap-1.5 md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r md:px-4 md:py-6"
       }

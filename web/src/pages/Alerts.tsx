@@ -338,11 +338,11 @@ export default function Alerts() {
               </div>
             ) : (
               <>
-                <table className="w-full min-w-[460px] border-collapse text-sm">
+                <table className="w-full border-collapse text-sm max-sm:block sm:min-w-[460px]">
                   <caption className="sr-only">
                     Alerts of the selected check, most important first. Press Enter on a row to see it on the right.
                   </caption>
-                  <thead>
+                  <thead className="max-sm:sr-only">
                     <tr className="text-left text-xs text-ink-muted">
                       <th scope="col" className="w-[5%] border-b border-line px-2 py-3 font-semibold">#</th>
                       <th scope="col" className="w-[16%] border-b border-line px-2 py-3 font-semibold">Importance</th>
@@ -354,11 +354,11 @@ export default function Alerts() {
                       <th scope="col" className="w-[18%] border-b border-line px-2 py-3 font-semibold">Your decision</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="max-sm:block">
                     {rows.slice(0, shown).map((r, i) => {
                       const on = r.alert_id === selectedId;
                       const ways = r.methods?.length || 1;
-                      const cell = `border-b border-chip px-2 py-3 ${on ? "bg-chip" : ""}`;
+                      const cell = `sm:border-b sm:border-chip sm:px-2 sm:py-3 ${on ? "bg-chip" : ""}`;
                       return (
                         <tr
                           key={r.alert_id}
@@ -367,19 +367,22 @@ export default function Alerts() {
                           aria-current={on ? "true" : undefined}
                           onClick={() => openRow(r.alert_id)}
                           onKeyDown={(e) => onRowKey(e, r.alert_id, i)}
-                          className="cursor-pointer hover:bg-page focus-visible:outline-[3px]"
+                          className={`cursor-pointer hover:bg-page focus-visible:outline-[3px] max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:border-b max-sm:border-chip max-sm:px-3 max-sm:py-3 ${on ? "bg-chip" : ""}`}
                         >
-                          <td className={`${cell} font-semibold text-ink-muted`}>{r.rank ?? "—"}</td>
-                          <td className={cell}>
+                          <td className={`${cell} font-semibold text-ink-muted max-sm:hidden`}>{r.rank ?? "—"}</td>
+                          <td className={`${cell} max-sm:col-start-2 max-sm:row-start-1 max-sm:justify-self-end`}>
                             <ImportanceChip severity={r.severity} />
                           </td>
-                          <th scope="row" className={`${cell} text-left font-semibold`}>
+                          <th scope="row" className={`${cell} text-left font-semibold max-sm:col-start-1 max-sm:row-start-1`}>
                             {label("country", r.country)} · {label("series", r.series)}
                             <div className="text-xs font-normal text-ink-muted">{r.period}</div>
                           </th>
-                          <td className={cell}>{label("reason", r.reason_code)}</td>
-                          <td className={`${cell} text-center font-semibold`}>{ways}</td>
-                          <td className={cell}>
+                          <td className={`${cell} max-sm:col-start-1 max-sm:row-start-2`}>
+                            {label("reason", r.reason_code)}
+                            {ways > 1 && <span className="block text-xs text-ink-muted sm:hidden">Found in {ways} ways</span>}
+                          </td>
+                          <td className={`${cell} text-center font-semibold max-sm:hidden`}>{ways}</td>
+                          <td className={`${cell} max-sm:col-start-2 max-sm:row-start-2 max-sm:justify-self-end`}>
                             <DecisionChip status={r.review_status} wrap />
                           </td>
                         </tr>
@@ -401,8 +404,8 @@ export default function Alerts() {
                       Show more
                     </button>
                   )}
-                  <a href={alertsCsvUrl(selected.run_id)} download className="btn-secondary ml-auto min-h-[44px] px-4 py-2 text-sm">
-                    Download the whole list (CSV)
+                  <a href={alertsCsvUrl(selected.run_id, filters)} download className="btn-secondary ml-auto min-h-[44px] px-4 py-2 text-sm">
+                    Download this list (CSV)
                   </a>
                 </div>
               </>

@@ -7,7 +7,12 @@ import Home from "./pages/Home";
 import Alerts from "./pages/Alerts";
 import Decide from "./pages/Decide";
 import Proof from "./pages/Proof";
-import { Checks, NotFound, Practice, Settings, TimingTest, Trends } from "./pages/Placeholders";
+import Practice from "./pages/Practice";
+import Checks from "./pages/Checks";
+import TimingTest from "./pages/TimingTest";
+import Trends from "./pages/Trends";
+import Settings from "./pages/Settings";
+import { NotFound } from "./pages/Placeholders";
 
 /** Browser tab title per page; move focus to the content after navigation (screen readers). */
 function RouteEffects() {

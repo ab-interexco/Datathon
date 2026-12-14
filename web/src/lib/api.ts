@@ -571,3 +571,338 @@ export function runFileUrl(runId: string, path: string): string {
 export function evidenceZipUrl(runId: string, version: number, full = false): string {
   return `/api/runs/${encodeURIComponent(runId)}/evidence/${version}/download${full ? "?include=manifest" : ""}`;
 }
+
+/* ------------------------------------------------------------- B6: all past checks */
+export interface RunsQuery {
+  q?: string;
+  dataset?: string;
+  status?: string;
+  replays?: "" | "exclude" | "only";
+  date_from?: string;
+  date_to?: string;
+}
+
+/** GET /api/runs with the B6 filters (newest first). */
+export async function searchRuns(f: RunsQuery, signal?: AbortSignal): Promise<RunSummary[]> {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(f)) if (v != null && String(v).trim() !== "") p.set(k, String(v).trim());
+  const s = p.toString();
+  const data = await api.get<RunSummary[]>(`/api/runs${s ? `?${s}` : ""}`, signal);
+  return Array.isArray(data) ? data : [];
+}
+
+/* ------------------------------------------------------------- B6: practice results */
+export interface EvalState {
+  frozen: boolean;
+  evaluated: boolean;
+  can_freeze: boolean;
+  can_evaluate: boolean;
+  alerts_unchanged_since_freeze?: boolean | null;
+  practice_dataset?: string | null;
+  is_practice_dataset: boolean;
+}
+export interface EvalError {
+  id: string;
+  error_type: string;
+  error_type_label?: string;
+  series_id?: string;
+  country?: string;
+  series?: string;
+  periods?: string[];
+  found: boolean;
+  methods?: string[];
+  matching_alert_ids?: string[];
+  [key: string]: unknown;
+}
+export interface UnmatchedAlert {
+  alert_id: string;
+  anomaly_code?: string;
+  method?: string;
+  note?: string;
+  period: string;
+  rank?: number;
+  reason_code: string;
+  series_id: string;
+  severity: string;
+}
+export interface Evaluation {
+  run_id: string;
+  evaluated_at?: string;
+  frozen?: { alert_count?: number; frozen_at?: string; sha256?: string };
+  matching_rule?: { id?: string; version?: string; file?: string; sha256?: string; text?: string };
+  register?: { file?: string; sha256?: string; hash_check?: string; error_count_declared?: number; errors_read?: number };
+  counts: {
+    errors_total: number;
+    errors_found: number;
+    errors_missed: number;
+    alerts_total: number;
+    alerts_matching: number;
+    alerts_unmatched: number;
+    groups_total?: number;
+    groups_matching?: number;
+  };
+  recall?: number | null;
+  precision?: number | null;
+  group_precision?: number | null;
+  by_error_type?: Record<string, { errors: number; found: number; missed: number; methods?: Record<string, number> }>;
+  errors?: EvalError[];
+  unmatched_alerts?: UnmatchedAlert[];
+  [key: string]: unknown;
+}
+export interface FrozenRecord {
+  run_id?: string;
+  dataset?: string;
+  frozen_at?: string;
+  frozen_by?: string;
+  file?: string;
+  sha256?: string;
+  alert_count?: number;
+  alert_ids_sha256?: string;
+  note?: string;
+}
+export interface EvaluationAnswer {
+  run_id: string;
+  dataset?: string;
+  state: EvalState;
+  matching_rule?: { id?: string; version?: string; applies_to_dataset?: string; text?: string; file?: string } | null;
+  frozen?: FrozenRecord | null;
+  evaluation?: Evaluation | null;
+}
+
+export function getEvaluation(runId: string, signal?: AbortSignal): Promise<EvaluationAnswer> {
+  return api.get<EvaluationAnswer>(`/api/runs/${encodeURIComponent(runId)}/evaluation`, signal);
+}
+export function freezeRun(runId: string, by: string, role?: string): Promise<FrozenRecord & { message?: string; already_frozen?: boolean }> {
+  return api.post(`/api/runs/${encodeURIComponent(runId)}/freeze`, { by, role });
+}
+export function evaluateRun(runId: string, by: string): Promise<Evaluation & { message?: string }> {
+  return api.post(`/api/runs/${encodeURIComponent(runId)}/evaluate`, { by });
+}
+
+/* ------------------------------------------------------------- B6: reviewer timing test */
+export interface RtSettings {
+  version?: string;
+  min_alerts: number;
+  max_alerts: number;
+  default_alerts: number;
+  one_alert_per_group?: boolean;
+  formats?: Record<string, string>;
+  orders: string[];
+  labels: string[];
+  max_seconds_per_decision?: number;
+}
+export interface RtSessionRow {
+  session_id: string;
+  run_id: string;
+  reviewer_id: string;
+  format_order: string;
+  label: string;
+  n_alerts: number;
+  created_at?: string;
+  decided_A?: number;
+  decided_B?: number;
+  complete?: boolean;
+}
+export interface RtSession {
+  session_id: string;
+  run_id: string;
+  dataset?: string;
+  reviewer_id: string;
+  format_order: string;
+  label: string;
+  alert_ids: string[];
+  n_alerts: number;
+  created_at?: string;
+  selection?: { method?: string; seed?: number };
+  settings_version?: string;
+  formats?: Record<string, string>;
+}
+export interface RtDecision {
+  alert_id: string;
+  format: string;
+  status: string;
+  seconds: number;
+  version?: number;
+  position?: string;
+  [key: string]: unknown;
+}
+export interface RtSessionAnswer {
+  session: RtSession;
+  decisions: RtDecision[];
+  latest: RtDecision[];
+  progress: { A?: number; B?: number };
+  n_alerts: number;
+}
+export interface RtBareAlert {
+  alert_id: string;
+  series_id: string;
+  period: string;
+  score?: number | null;
+}
+export interface RtResults {
+  label: string;
+  label_note?: string;
+  sessions?: number;
+  reviewers?: number;
+  decisions?: number;
+  per_format?: Record<string, { n?: number; median_seconds?: number | null; mean_seconds?: number | null }>;
+  median_seconds_A?: number | null;
+  median_seconds_B?: number | null;
+  time_difference_pct?: number | null;
+  time_saving_note?: string;
+  agreement_pct?: number | null;
+  pairs_compared?: number;
+  disagreements?: Array<{ session_id?: string; alert_id: string; status_A?: string; status_B?: string }>;
+  unresolved?: number;
+  unresolved_no_decision?: number;
+  unresolved_deferred?: number;
+  order_effect?: { note?: string; [key: string]: unknown };
+  per_session?: Array<{ session_id: string; reviewer_id: string; label: string; format_order: string; n_alerts: number; decisions: number; median_A?: number | null; median_B?: number | null; agreement_pct?: number | null }>;
+  [key: string]: unknown;
+}
+
+export const rt = {
+  settings: (signal?: AbortSignal) => api.get<RtSettings>("/api/reviewer-time/settings", signal),
+  sessions: (signal?: AbortSignal) => api.get<RtSessionRow[]>("/api/reviewer-time/sessions", signal),
+  create: (body: { run_id: string; reviewer_id: string; format_order: string; n_alerts: number; label: string }) =>
+    api.post<RtSession>("/api/reviewer-time/sessions", body),
+  session: (id: string, signal?: AbortSignal) =>
+    api.get<RtSessionAnswer>(`/api/reviewer-time/sessions/${encodeURIComponent(id)}`, signal),
+  alerts: <T = unknown>(id: string, format: "A" | "B", signal?: AbortSignal) =>
+    api.get<T[]>(`/api/reviewer-time/sessions/${encodeURIComponent(id)}/alerts?format=${format}`, signal),
+  decide: (id: string, body: { format: string; alert_id: string; status: string; seconds: number; started_at?: string; ended_at?: string }) =>
+    api.post<RtDecision>(`/api/reviewer-time/sessions/${encodeURIComponent(id)}/decisions`, body),
+  results: (id: string, signal?: AbortSignal) =>
+    api.get<RtResults>(`/api/reviewer-time/sessions/${encodeURIComponent(id)}/results`, signal),
+  summary: (label: string, signal?: AbortSignal) =>
+    api.get<RtResults>(`/api/reviewer-time/summary?label=${encodeURIComponent(label)}`, signal),
+  resultsMdUrl: (id: string) => `/api/reviewer-time/sessions/${encodeURIComponent(id)}/results.md`,
+  summaryMdUrl: (label: string) => `/api/reviewer-time/summary.md?label=${encodeURIComponent(label)}`,
+};
+
+/* ------------------------------------------------------------- B6: trends over time */
+export interface ThresholdRow {
+  method: string;
+  control_id?: string | null;
+  param: string;
+  setting: string;
+  value: unknown;
+}
+export interface MonitoringRun {
+  run_id: string;
+  started_at?: string | null;
+  dataset?: string | null;
+  status?: string | null;
+  replay_of?: string | null;
+  profile_version?: string | null;
+  alerts_total?: number | null;
+  alerts_by_severity?: Partial<Record<string, number>> | null;
+  alerts_by_method?: Record<string, number> | null;
+  groups_total?: number | null;
+  rows_excluded?: number | null;
+  evidence_version?: number | null;
+  evidence_status?: string | null;
+  completion_pct?: number | null;
+  review_status?: Record<string, number> | null;
+  alerts_decided?: number | null;
+  alerts_open?: number | null;
+}
+export interface MonitoringAnswer {
+  source?: string;
+  runs: MonitoringRun[];
+  evaluations: Array<{ run_id: string; started_at?: string; errors_total?: number; errors_found?: number; errors_missed?: number; recall?: number | null; precision?: number | null; evaluated_at?: string }>;
+  thresholds: ThresholdRow[];
+}
+export function getMonitoring(f: { dataset?: string; replays?: string }, signal?: AbortSignal): Promise<MonitoringAnswer> {
+  const p = new URLSearchParams();
+  if (f.dataset) p.set("dataset", f.dataset);
+  if (f.replays) p.set("replays", f.replays);
+  const s = p.toString();
+  return api.get<MonitoringAnswer>(`/api/monitoring${s ? `?${s}` : ""}`, signal);
+}
+
+/* ------------------------------------------------------------- B6: settings & changes */
+export interface ActiveProfile {
+  path?: string;
+  version?: string;
+  set_at?: string | null;
+  set_by?: string | null;
+  change_id?: string | null;
+  source?: string;
+  reason?: string | null;
+}
+export interface SettingsAnswer {
+  active: ActiveProfile;
+  profile_id?: string;
+  version?: string;
+  content?: Record<string, unknown>;
+  thresholds: ThresholdRow[];
+}
+export interface ProfileVersion {
+  path: string;
+  file?: string;
+  id?: string;
+  version: string;
+  effective_date?: string;
+  previous_version?: string | null;
+  valid?: boolean;
+  active?: boolean;
+  sha256?: string;
+}
+export interface ProfilesAnswer {
+  active: ActiveProfile;
+  versions: ProfileVersion[];
+}
+export interface Control {
+  id: string;
+  name?: string;
+  objective?: string;
+  type?: string;
+  stage?: string;
+  rule?: string;
+  parameters?: string;
+  threshold?: string;
+  severity_on_fail?: string;
+  frequency?: string;
+  owner?: string;
+  on_failure?: string;
+  version?: string;
+  [key: string]: unknown;
+}
+export interface CatalogueAnswer {
+  file?: string;
+  version?: string;
+  effective_date?: string;
+  owner_role?: string;
+  controls: Control[];
+}
+export interface ChangeRecord {
+  change_id: string;
+  at?: string;
+  requested_by?: string;
+  approved_by?: string | null;
+  reason?: string;
+  param: string;
+  old_value?: unknown;
+  new_value?: unknown;
+  old_version?: string;
+  new_version?: string;
+  new_file?: string;
+  new_file_sha256?: string;
+  non_regression?: { result?: string; message?: string; alerts_added?: unknown; alerts_removed?: unknown; [key: string]: unknown } | null;
+  activated?: boolean;
+  [key: string]: unknown;
+}
+export const gov = {
+  settings: (signal?: AbortSignal) => api.get<SettingsAnswer>("/api/settings", signal),
+  profiles: (signal?: AbortSignal) => api.get<ProfilesAnswer>("/api/profiles", signal),
+  catalogue: (signal?: AbortSignal) => api.get<CatalogueAnswer>("/api/catalogue", signal),
+  changes: async (signal?: AbortSignal) => {
+    const d = await api.get<ChangeRecord[]>("/api/changes", signal);
+    return Array.isArray(d) ? d : [];
+  },
+  requestChange: (body: { param: string; value: string; requested_by: string; reason: string; activate: boolean; role: string }) =>
+    api.post<{ job_id: string; kind?: string; status?: string }>("/api/changes", body),
+  activate: (body: { version: string; by: string; reason: string; role: string }) =>
+    api.post<ActiveProfile & { message?: string }>("/api/profiles/activate", body),
+};
