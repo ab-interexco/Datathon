@@ -26,3 +26,8 @@ export function formatWhen(iso: string | null | undefined): string {
   if (sameDay(d, y)) return `yesterday ${time}`;
   return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} ${time}`;
 }
+
+/** "2010-Q1" -> "2010". */
+export function yearOf(period: string | null | undefined): string {
+  return period ? String(period).slice(0, 4) : "";
+}

@@ -1,0 +1,474 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  ApiError,
+  getJob,
+  getProfiles,
+  jobStatus,
+  listDatasets,
+  listJobs,
+  startRun,
+  type DatasetInfo,
+  type JobState,
+  type ProfilesInfo,
+} from "../lib/api";
+import { formatNumber, yearOf } from "../lib/format";
+import { label, official, TEXT } from "../lib/words";
+import { StepProgress, STAGE_KEYS } from "./StepProgress";
+
+const JOB_KEY = "aegis.activeJob";
+const NAME_KEY = "aegis.runBy";
+const POLL_MS = 1000;
+const MAX_POLL_FAILURES = 5;
+
+type DatasetKey = "reference" | "test";
+
+interface ActiveJob {
+  job_id: string;
+  dataset: DatasetKey;
+  run_by: string;
+  started: number;
+}
+
+function load<T>(key: string): T | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+function save(key: string, value: unknown) {
+  try {
+    if (value == null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Card text built only from facts sent by GET /api/datasets (D-042: no count of hidden mistakes). */
+function datasetFacts(d: DatasetInfo | undefined): string {
+  if (!d) return "";
+  const parts: string[] = [];
+  const n = Array.isArray(d.countries) ? d.countries.length : typeof d.countries === "number" ? d.countries : null;
+  if (n) parts.push(`${n} countries`);
+  if (d.first_period && d.last_period) parts.push(`${yearOf(d.first_period)} to ${yearOf(d.last_period)}`);
+  if (typeof d.rows === "number") parts.push(`${formatNumber(d.rows)} numbers`);
+  return parts.join(", ");
+}
+
+const CARD_TEXT: Record<DatasetKey, string> = {
+  reference: "The real BIS numbers, untouched.",
+  test: "A copy of the original data with mistakes hidden on purpose, to test if AEGIS finds them.",
+};
+
+interface Props {
+  /** Called when a check starts (or is picked up again) and when it ends. */
+  onRunningChange?: (running: boolean) => void;
+  /** Called once the check has finished (or stopped) and its ID is known. */
+  onFinished: (runId: string | null, ok: boolean) => void;
+  /** Called as soon as the run ID is known (the check becomes the selected one). */
+  onRunId?: (runId: string) => void;
+}
+
+export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
+  const [datasets, setDatasets] = useState<DatasetInfo[] | null>(null);
+  const [datasetsError, setDatasetsError] = useState(false);
+  const [profiles, setProfiles] = useState<ProfilesInfo | null>(null);
+  const [profile, setProfile] = useState<string>("");
+
+  const [choice, setChoice] = useState<DatasetKey>("test");
+  const [name, setName] = useState<string>(() => load<string>(NAME_KEY) ?? "");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [active, setActive] = useState<ActiveJob | null>(() => load<ActiveJob>(JOB_KEY));
+  const [job, setJob] = useState<JobState | null>(null);
+  const [outcome, setOutcome] = useState<{ ok: boolean; message: string | null; job: JobState | null } | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const nameRef = useRef<HTMLInputElement>(null);
+  const announcedRun = useRef<string | null>(null);
+
+  /* facts for the two cards + settings versions */
+  useEffect(() => {
+    const ctrl = new AbortController();
+    listDatasets(ctrl.signal)
+      .then(setDatasets)
+      .catch((e) => {
+        if ((e as Error)?.name !== "AbortError") setDatasetsError(true);
+      });
+    getProfiles(ctrl.signal)
+      .then((p) => {
+        setProfiles(p);
+        setProfile(p.active ?? "");
+      })
+      .catch(() => {
+        /* optional: the backend uses the active settings by default */
+      });
+    return () => ctrl.abort();
+  }, []);
+
+  /* a check started elsewhere (other tab, page reloaded without saved job) is picked up again */
+  useEffect(() => {
+    if (active) return;
+    const ctrl = new AbortController();
+    listJobs(ctrl.signal)
+      .then((jobs) => {
+        const j = jobs.find((x) => jobStatus(x) === "running" && x.job_id);
+        if (!j) return;
+        const aj: ActiveJob = {
+          job_id: String(j.job_id),
+          dataset: (j.dataset === "reference" ? "reference" : "test") as DatasetKey,
+          run_by: String(j.run_by ?? ""),
+          started: j.created_at ? Date.parse(String(j.created_at)) || Date.now() : Date.now(),
+        };
+        save(JOB_KEY, aj);
+        setActive(aj);
+      })
+      .catch(() => {
+        /* optional */
+      });
+    return () => ctrl.abort();
+    // only on first display
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* live progress: poll GET /api/jobs/{id} about once a second */
+  useEffect(() => {
+    if (!active) return;
+    let stopped = false;
+    let failures = 0;
+    let timer: number | undefined;
+    const ctrl = new AbortController();
+
+    const finish = (ok: boolean, j: JobState | null, message: string | null) => {
+      stopped = true;
+      save(JOB_KEY, null);
+      setActive(null);
+      setOutcome({ ok, message, job: j });
+      onFinished(j?.run_id ?? j?.result?.run_id ?? null, ok);
+    };
+
+    const tick = async () => {
+      try {
+        const j = await getJob(active.job_id, ctrl.signal);
+        if (stopped) return;
+        failures = 0;
+        setJob(j);
+        const rid = j.run_id ?? j.result?.run_id ?? null;
+        if (rid && announcedRun.current !== rid) {
+          announcedRun.current = rid;
+          onRunId?.(rid);
+        }
+        const st = jobStatus(j);
+        if (st === "done") {
+          const resStatus = j.result?.status;
+          const ok = !resStatus || resStatus === "COMPLETED";
+          finish(ok, j, ok ? null : (j.message ?? j.result?.message ?? null));
+          return;
+        }
+        if (st === "failed") {
+          finish(false, j, j.message ?? j.detail ?? j.result?.message ?? null);
+          return;
+        }
+      } catch (e) {
+        if ((e as Error)?.name === "AbortError" || stopped) return;
+        if (e instanceof ApiError && e.status === 404) {
+          finish(false, null, "AEGIS lost track of this check, probably because the app was restarted. Look for it in All past checks, or start it again.");
+          return;
+        }
+        failures += 1;
+        if (failures >= MAX_POLL_FAILURES) {
+          finish(false, null, e instanceof ApiError ? e.message : TEXT.serverDown);
+          return;
+        }
+      }
+      if (!stopped) timer = window.setTimeout(tick, POLL_MS);
+    };
+    void tick();
+    return () => {
+      stopped = true;
+      ctrl.abort();
+      if (timer) window.clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active?.job_id]);
+
+  useEffect(() => {
+    onRunningChange?.(!!active);
+  }, [active, onRunningChange]);
+
+  /* elapsed seconds while running */
+  useEffect(() => {
+    if (!active) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [active]);
+
+  const submit = useCallback(
+    async (e: FormEvent) => {
+      e.preventDefault();
+      if (active || submitting) return;
+      const runBy = name.trim();
+      setFormError(null);
+      if (!runBy) {
+        setFieldErrors({ run_by: "Please type your name or ID, so the proof folder says who ran the check." });
+        nameRef.current?.focus();
+        return;
+      }
+      setFieldErrors({});
+      setSubmitting(true);
+      try {
+        const body: { dataset: string; run_by: string; profile_version?: string } = { dataset: choice, run_by: runBy };
+        if (profile && profiles && profiles.versions.length > 1) body.profile_version = profile;
+        const ans = await startRun(body);
+        save(NAME_KEY, runBy);
+        const aj: ActiveJob = { job_id: ans.job_id, dataset: choice, run_by: runBy, started: Date.now() };
+        save(JOB_KEY, aj);
+        setOutcome(null);
+        setJob({ status: ans.status ?? "queued", run_id: ans.run_id ?? null });
+        announcedRun.current = null;
+        if (ans.run_id) {
+          announcedRun.current = ans.run_id;
+          onRunId?.(ans.run_id);
+        }
+        setNow(Date.now());
+        setActive(aj);
+      } catch (err) {
+        if (err instanceof ApiError) {
+          if (err.status === 409) setFormError(err.message || "Another check is already running. Wait until it finishes, then try again.");
+          else if (Object.keys(err.fields).length) {
+            setFieldErrors(err.fields);
+            if (!err.fields.run_by) setFormError(err.message);
+          } else setFormError(err.message);
+        } else setFormError(TEXT.genericError);
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [active, submitting, name, choice, profile, profiles, onRunId],
+  );
+
+  const running = !!active;
+  const byKey = (k: string) => datasets?.find((d) => d.key === k);
+  const elapsed = active ? Math.max(0, Math.round((now - active.started) / 1000)) : 0;
+  const nameError = fieldErrors.run_by;
+  const datasetError = fieldErrors.dataset;
+  const otherFieldErrors = Object.entries(fieldErrors).filter(([k]) => k !== "run_by" && k !== "dataset");
+
+  // failure details for the "stopped" panel
+  const failedStage = outcome?.job?.stages?.find((s) => s.status === "failed");
+  const failedIndex = failedStage ? STAGE_KEYS.indexOf(failedStage.key as (typeof STAGE_KEYS)[number]) : -1;
+
+  return (
+    <>
+      <section className="panel flex flex-col gap-5" aria-labelledby="start-title">
+        <h2 id="start-title" className="m-0 text-2xl font-extrabold">
+          Start a new check
+        </h2>
+        <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+          <fieldset className="m-0 grid min-w-0 grid-cols-1 gap-3.5 border-0 p-0 md:grid-cols-2" disabled={running}>
+            <legend className="mb-2.5 text-sm font-semibold">Which data do you want to check?</legend>
+            {(["reference", "test"] as DatasetKey[]).map((k) => {
+              const on = choice === k;
+              const facts = datasetFacts(byKey(k));
+              return (
+                <label
+                  key={k}
+                  className={`flex min-h-[44px] cursor-pointer flex-col gap-1.5 rounded-choice border-2 p-[18px] has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
+                    on ? "border-ink bg-chip" : "border-line bg-card hover:border-field"
+                  } ${running ? "cursor-not-allowed" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="dataset"
+                    value={k}
+                    checked={on}
+                    onChange={() => setChoice(k)}
+                    className="sr-only"
+                    aria-describedby={`ds-${k}-text`}
+                  />
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-base font-bold">{label("dataset", k)}</span>
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${on ? "border-ink bg-ink" : "border-field"}`}
+                      aria-hidden="true"
+                    >
+                      {on && <span className="h-2 w-2 rounded-full bg-white" />}
+                    </span>
+                  </span>
+                  <span id={`ds-${k}-text`} className="text-sm leading-[1.45] text-ink-muted">
+                    {k === "reference" ? `${CARD_TEXT.reference}${facts ? ` ${facts}.` : ""}` : CARD_TEXT.test}
+                    {k === "test" && facts && <span className="mt-1 block">{facts}.</span>}
+                  </span>
+                  {byKey(k)?.file_name && (
+                    <span className="auditor">
+                      {official("dataset", k)} · <span className="mono">{String(byKey(k)?.file_name)}</span>
+                      {byKey(k)?.download_date ? ` · downloaded ${String(byKey(k)?.download_date)}` : ""}
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          </fieldset>
+          {datasetError && (
+            <p className="m-0 text-sm font-semibold text-accent" role="alert">
+              {datasetError}
+            </p>
+          )}
+          {datasetsError && (
+            <p className="auditor m-0">The details of the two datasets could not be loaded; you can still start a check.</p>
+          )}
+
+          <div className="flex flex-wrap items-start gap-3.5">
+            <div className="flex flex-[1_1_260px] flex-col gap-1.5">
+              <label htmlFor="run-by" className="text-sm font-semibold">
+                Your name or ID
+              </label>
+              <input
+                id="run-by"
+                ref={nameRef}
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (nameError) setFieldErrors((f) => ({ ...f, run_by: "" }));
+                }}
+                placeholder="e.g. ahlem.b"
+                autoComplete="username"
+                disabled={running}
+                aria-invalid={nameError ? true : undefined}
+                aria-describedby={nameError ? "run-by-error" : "run-by-help"}
+                className={`min-h-[44px] rounded-[10px] border px-3.5 py-3 text-base font-normal disabled:bg-page ${
+                  nameError ? "border-accent" : "border-field"
+                }`}
+              />
+              {nameError ? (
+                <span id="run-by-error" className="text-[13px] font-semibold text-accent" role="alert">
+                  {nameError}
+                </span>
+              ) : (
+                <span id="run-by-help" className="text-[13px] text-ink-muted">
+                  Saved in the proof folder as the person who ran the check.
+                </span>
+              )}
+            </div>
+
+            {profiles && profiles.versions.length > 1 && (
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="profile" className="text-sm font-semibold">
+                  Settings version
+                </label>
+                <select
+                  id="profile"
+                  value={profile}
+                  onChange={(e) => setProfile(e.target.value)}
+                  disabled={running}
+                  className="min-h-[44px] rounded-[10px] border border-field bg-card px-3.5 py-3 text-base"
+                >
+                  {profiles.versions.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                      {v === profiles.active ? " (in use)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3.5 pt-[26px]">
+              <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={running || submitting}>
+                {running || submitting ? (
+                  <>
+                    <svg className="motion-safe:animate-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" stroke="#5C5C5C" strokeWidth="3" />
+                      <path d="M21 12a9 9 0 0 0-9-9" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
+                    </svg>
+                    Checking…
+                  </>
+                ) : (
+                  "Start the check →"
+                )}
+              </button>
+              <span className="text-[13px] text-ink-muted">
+                {running ? `Running for ${elapsed} s` : "Takes less than a minute."}
+              </span>
+            </div>
+          </div>
+
+          {otherFieldErrors.length > 0 && (
+            <ul className="m-0 list-none p-0 text-sm font-semibold text-accent" role="alert">
+              {otherFieldErrors.map(([k, v]) => v && <li key={k}>{v}</li>)}
+            </ul>
+          )}
+          {formError && (
+            <p className="m-0 rounded-card bg-accent-soft px-4 py-3 text-[15px] text-ink" role="alert">
+              {formError}
+            </p>
+          )}
+          {profiles?.active && !(profiles.versions.length > 1) && (
+            <p className="auditor m-0">Settings version {profiles.active} (the one in use) will be applied.</p>
+          )}
+        </form>
+      </section>
+
+      {running && (
+        <section className="panel flex flex-col gap-5" aria-labelledby="progress-title" aria-busy="true">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <h2 id="progress-title" className="m-0 text-2xl font-extrabold">
+                Your check is running
+              </h2>
+              <span className="text-sm text-ink-muted">
+                {label("dataset", active.dataset)} · by {active.run_by} · {elapsed} s
+              </span>
+            </div>
+            <span className="chip bg-chip text-ink">In progress</span>
+          </div>
+          <StepProgress stages={job?.stages} icons />
+          <p className="m-0 text-[13px] text-ink-muted">
+            You can stay on this page: the steps update by themselves. Step 5, “You decide”, is your part once the check is
+            finished.
+          </p>
+          {job?.run_id && (
+            <p className="auditor m-0">
+              Technical detail for auditors: run <span className="mono">{job.run_id}</span>
+            </p>
+          )}
+        </section>
+      )}
+
+      {!running && outcome && !outcome.ok && (
+        <section className="panel flex flex-col gap-4 border-l-4 border-l-accent" role="alert" aria-labelledby="stopped-title">
+          <h2 id="stopped-title" className="m-0 text-2xl font-extrabold">
+            The check stopped before the end
+          </h2>
+          <p className="m-0 text-[15px] leading-relaxed text-ink">
+            {failedStage
+              ? `It stopped at step ${failedIndex + 1}, “${label("stage", failedStage.key)}”. `
+              : outcome.job?.result?.status
+                ? `${label("runStatus", outcome.job.result.status)}. `
+                : ""}
+            {failedStage?.message || outcome.message || "Nothing was lost: what was done so far is saved in the proof folder."}
+          </p>
+          {outcome.job?.stages && <StepProgress stages={outcome.job.stages} icons />}
+          <p className="m-0 text-sm text-ink-muted">
+            You can try again with the button above. If it stops again, show this message to the data specialist.
+          </p>
+          {(outcome.job?.run_id || outcome.job?.result?.status) && (
+            <p className="auditor m-0">
+              Technical detail for auditors:
+              {outcome.job?.run_id && (
+                <>
+                  {" "}
+                  run <span className="mono">{outcome.job.run_id}</span>
+                </>
+              )}
+              {outcome.job?.result?.status ? `${outcome.job?.run_id ? " ·" : ""} status ${outcome.job.result.status}` : ""}
+            </p>
+          )}
+        </section>
+      )}
+    </>
+  );
+}

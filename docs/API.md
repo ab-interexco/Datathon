@@ -1,6 +1,6 @@
 # AEGIS – Web API (for the React interface)
 
-Version 1.0 · batch B1 · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`
+Version 1.1 · batches B1–B2 · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`
 
 A thin local API over the existing `aegis` package (docs/05_UI_REDESIGN.md §3). **No business logic lives in the API:** every endpoint calls an existing `aegis` function and returns its result as JSON. Official names (statuses, severities, review statuses, control results) are returned exactly as stored; the interface turns them into simple words (`web/src/lib/words.ts`).
 
@@ -102,12 +102,86 @@ Summary of one run (`load_run` + `run_summary`; FR-UI-01, FR-UI-06). Unknown or 
 - `replays.last` (when present): `{original_run_id, replay_run_id, identical, max_score_diff, tolerance, replayed_at, message}` from the latest `replay_*.json` in the run folder. The comparison file is stored in both the original and the replay run.
 - Any part that is missing in the run folder is `null` (partial and failed runs are always shown).
 
-## 3. Planned endpoints (B2–B6) – real `aegis` functions they will call
+## 3. Endpoints delivered (B2 – Start a check, live progress)
+
+### POST /api/runs
+Body: `{"dataset": "reference" | "test", "run_by": "<name or ID>", "profile_version": "1.0"?}`.
+Starts `aegis.pipeline.runner.run(RunRequest(dataset, run_by, profile_path))` in a background thread (same call as the CLI and the classic app; NFR-02). Without `profile_version` the runner uses the **active** profile (governance, D-030); with it, the valid profile file of that version from `profile_versions()`.
+
+| Answer | Body |
+|---|---|
+| **202** started | `{"job_id": "JOB-2c08497d77ce", "run_id": null, "status": "RUNNING"}` (`run_id` is usually still `null`: poll the job) |
+| **422** not valid | `{"detail": "Some values are missing or not valid.", "fields": [{"field": "run_by", "message": "Please type your name or ID."}]}` – other messages: `dataset` → "Please choose the data to check: reference or test." / "The data file for this choice was not found: …"; `profile_version` → "There is no valid settings version X."; wrong JSON → `{"field": null, "message": "The request is not valid JSON."}` |
+| **409** busy | `{"detail": "A check is already running. Please wait until it has finished."}` (one check at a time) |
+
+### GET /api/jobs/{job_id}
+Poll every 0.5–1 s; cheap (reads only the run's `execution_log.jsonl` and folder names) and never fails between the start and the end of the run. Unknown id → 404 (`"This job is not known. …"`, e.g. after a server restart; the run itself stays in the list of past checks).
+```json
+{
+  "job_id": "JOB-2c08497d77ce", "kind": "run",
+  "status": "RUNNING",                    // RUNNING | COMPLETED | FAILED_LOAD | FAILED_QUALITY | FAILED_DETECT | FAILED_EXPLAIN | FAILED_EVIDENCE | FAILED_START
+  "dataset": "test", "run_by": "b2-check",
+  "run_id": "RUN-20261214-175408-test-755c",   // null until the run folder exists (well under a second)
+  "created_at": "2026-12-14T17:54:07+01:00", "ended_at": null,
+  "stages": [                              // always 6, same item shape as GET /api/runs/{id} stages
+    {"key": "load", "status": "done", "started_at": "…", "ended_at": "…", "duration_s": 0.056,
+     "rows_in": 1188, "rows_out": 1188, "warnings": 0, "message": "Stage load finished"},
+    {"key": "quality", "status": "running", "…": "…"},
+    {"key": "detect", "status": "not_run", "…": "…"},
+    {"key": "explain", "status": "not_run", "…": "…"},
+    {"key": "review", "status": "not_run", "…": "…"},
+    {"key": "evidence", "status": "not_run", "…": "…"}
+  ],
+  "result": null,                          // RunResult when finished (below)
+  "message": "The check has started."
+}
+```
+Typical sequence of `stages[].status` while running (observed): `running,·,·,·,·,·` → `done,running,…` → `done,done,running,…` → `done,done,done,running,…` → `done,done,done,done,waiting,running` → job `COMPLETED` with `…,waiting,done`. While the job runs, exactly one of load/quality/detect/explain/evidence is `running` (no flash of "nothing started"); `evidence` is `done` only once the job has ended. On a failure the failed step is `failed` with the plain reason in `message` and the later steps stay `not_run`, but `evidence` still becomes `done` (FR-EVD-12: an evidence pack is built for failed runs, normally INCOMPLETE).
+
+`result` (when the job has ended; `aegis.models.RunResult` without the local `run_dir`):
+```json
+{"run_id": "RUN-20261214-175516-test-e745", "status": "COMPLETED", "rows_loaded": 1188,
+ "checks_passed": 9, "checks_warned": 1, "checks_failed": 1, "alerts_total": 82,
+ "alerts_by_severity": {"High": 22, "Medium": 60, "Low": 0}, "evidence_version": 1,
+ "completion_pct": 100.0, "evidence_status": "COMPLETE",
+ "message": "Run completed: 82 possible issue(s) to review."}
+```
+`message` (job) = the runner's message when finished (e.g. "Run stopped at stage load: LD-01: …" for a failed run). `FAILED_START` = the runner refused before creating a run folder (settings problem); `run_id` is then `null` and `message` says why.
+
+### GET /api/jobs
+All jobs since the server started, newest first (same shape as above) – lets the interface find a running check again after a page reload.
+
+### GET /api/datasets
+One item per dataset of `config/app_settings_v1.0.yaml`, from its meta file (never any error information) and the active profile:
+```json
+[{"key": "reference", "file_name": "reference_v1.csv", "file_found": true, "version": "v1", "rows": 1188,
+  "countries": ["FR", "DE", "IT", "ES", "GB", "US"],
+  "country_names": {"FR": "France", "DE": "Germany", "IT": "Italy", "ES": "Spain", "GB": "United Kingdom", "US": "United States"},
+  "series": [{"key": "CREDIT", "unit": "XDC_BN", "label": "Credit to the private non-financial sector (domestic currency, billions)"},
+             {"key": "RATIO", "unit": "PCT_GDP", "label": "Credit to the private non-financial sector (% of GDP)"},
+             {"key": "GAP", "unit": "PP_GDP", "label": "Credit-to-GDP gap (actual minus HP trend, percentage points)"}],
+  "first_period": "2010-Q1", "last_period": "2026-Q2", "download_date": "2026-12-14",
+  "sha256": "b70be208…", "derived_from_reference": false,
+  "sources": [{"dataset": "WS_TC", "url": "https://data.bis.org/static/bulk/WS_TC_csv_flat.zip"},
+              {"dataset": "WS_CREDIT_GAP", "url": "https://data.bis.org/static/bulk/WS_CREDIT_GAP_csv_flat.zip"}]},
+ {"key": "test", "…": "same keys; derived_from_reference: true"}]
+```
+
+### GET /api/profiles
+`aegis.governance.change.active_profile()` + `profile_versions()`:
+```json
+{"active": {"path": "config/profile_bis_credit_v1.0.yaml", "version": "1.0", "set_at": null, "set_by": null,
+            "change_id": null, "source": "app_settings default"},
+ "versions": [{"path": "config/profile_bis_credit_v1.0.yaml", "file": "profile_bis_credit_v1.0.yaml", "id": "BIS-CREDIT",
+               "version": "1.0", "effective_date": "2026-12-14", "previous_version": null, "valid": true,
+               "active": true, "sha256": "f0fde5e1…"}]}
+```
+(`source` is `active_profile.jsonl` once a settings change has been activated; invalid files have `valid: false` and `problem`.)
+
+## 4. Planned endpoints (B3–B6) – real `aegis` functions they will call
 
 | Batch | Endpoint | Calls (existing, unchanged) | Notes |
 |---|---|---|---|
-| B2 | `POST /api/runs` `{dataset: "reference"\|"test", run_by, profile_version?}` → `{job_id}` | `aegis.pipeline.runner.run(RunRequest(dataset, run_by, profile_path?))` → `RunResult` | planned (B2). Runs in a background thread; quick answer with a job id. `profile_version` → `profile_path` via `aegis.governance.change.profile_versions()`; default = active profile (`aegis.context.default_profile_path`). |
-| B2 | `GET /api/jobs/{job_id}` → `{state: queued\|running\|done\|failed, run_id, result: RunResult?, detail?}` | job registry (API only) + `GET /api/runs/{run_id}` `stages` for the live 6 steps | planned (B2). The run folder (and run_id) appears as soon as stage 1 starts. |
 | B3 | `GET /api/runs/{run_id}/alerts?country=&period_from=&period_to=&severity=&method=&status=&q=` | `aegis.pipeline.runs.load_run()` (`alerts`, `groups`, `current_status`) | planned (B3). Filtering only, ranking unchanged (`rank`). CSV download = `stage4_alerts.csv` via the files endpoint. |
 | B3 | `GET /api/runs/{run_id}/alerts/{alert_id}` → `{alert, group, current_status, history, series: {...}}` | `load_run()`, `aegis.pipeline.review.decision_history(run_dir, alert_id)`, values from `stage2_clean.csv` (series, peers for M4, both series for DT-03) | planned (B3). `summary` text returned exactly as stored. |
 | B4 | `GET /api/runs/{run_id}/reviews` | `aegis.pipeline.review.read_reviews()`, `current_status()`, `review_reminders()` | planned (B4). |
@@ -116,13 +190,12 @@ Summary of one run (`load_run` + `run_summary`; FR-UI-01, FR-UI-06). Unknown or 
 | B4 | `GET /api/runs/{run_id}/feedback.csv` | `aegis.pipeline.review.feedback_csv_text()` | planned (B4). |
 | B5 | `GET /api/runs/{run_id}/evidence?version=` | `load_run()` `evidence_versions` (completeness, manifest) | planned (B5). Completeness, blockers, missing, 10 sections, manifest. |
 | B5 | `POST /api/runs/{run_id}/verify` `{version?}` | `aegis.evidence.verify.verify(run_id, version)` (EV-03) | planned (B5). Read-only. |
-| B5 | `POST /api/runs/{run_id}/replay` → `{job_id}` | `aegis.evidence.replay.replay(run_id, run_by)` (EV-04); `ReplayRefused` → 409 | planned (B5). Background job like B2. |
+| B5 | `POST /api/runs/{run_id}/replay` → `{job_id}` | `aegis.evidence.replay.replay(run_id, run_by)` (EV-04); `ReplayRefused` → 409 | planned (B5). Background job polled with `GET /api/jobs/{job_id}` (kind `replay`). |
 | B5 | `GET /api/runs/{run_id}/files/{path}` | file inside the run folder only (`report.html`, CSVs, JSON); whole evidence folder as zip | planned (B5). Path traversal refused (404). |
 | B6 | `POST /api/runs/{run_id}/freeze` `{frozen_by}` | `aegis.evaluation.freeze.freeze(run_id, frozen_by)`; `FreezeRefused` → 409 | planned (B6). |
 | B6 | `POST /api/runs/{run_id}/evaluate` | `aegis.evaluation.evaluate.evaluate(run_id)`; `EvaluationRefused` → 409 | planned (B6). Only after freeze; the API never reads `data/sealed` itself. |
 | B6 | `GET /api/runs/{run_id}/evaluation` | `load_run()["evaluation"]` (saved `evaluation.json`) | planned (B6). |
 | B6 | `GET /api/reviewer-time/sessions`, `POST /api/reviewer-time/sessions`, `GET /api/reviewer-time/sessions/{id}/alerts?format=A\|B`, `POST /api/reviewer-time/sessions/{id}/decisions`, `GET /api/reviewer-time/summary?session=&label=` | `aegis.evaluation.reviewer_time.list_sessions`, `create_session`, `session_alerts`, `record_decision`, `summarize` | planned (B6). `label` real / rehearsal always returned. |
-| B6 | `GET /api/profiles` | `aegis.governance.change.profile_versions()`, `active_profile()` | planned (B6). |
 | B6 | `GET /api/catalogue` | `aegis.config.load_catalogue()` (path from `load_app_settings().catalogue_path`) | planned (B6). |
 | B6 | `GET /api/changes`, `POST /api/changes` `{param, value, requested_by, reason, approved_by?}` | `aegis.governance.change.read_change_log()`, `request_change()`; `ChangeRefused` → 422 | planned (B6). |
 | B6 | `GET /api/monitoring` | `aegis.pipeline.runs.list_runs()` + `load_run()` per run (counts per run, by method/severity/status) | planned (B6). Counting only, same as the classic Monitoring page. |

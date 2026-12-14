@@ -8,11 +8,15 @@ them to simple words (web/src/lib/words.ts).
 """
 from __future__ import annotations
 
+import json
+import logging
 import math
 from pathlib import Path
 from typing import Any, Optional
 
 from aegis.pipeline import runs as aegis_runs
+
+log = logging.getLogger("aegis.api")
 
 # Pipeline stages in the order of the 6 steps shown in the interface (FR-UI-01).
 STAGE_KEYS = ("load", "quality", "detect", "explain", "review", "evidence")
@@ -219,4 +223,97 @@ def run_detail(run_dir: Path) -> dict:
     return json_safe(out)
 
 
-__all__ = ["STAGE_KEYS", "json_safe", "run_list_row", "run_detail"]
+def read_json(path: Path) -> Any:
+    """Content of a JSON file, or None if missing/unreadable (never raises)."""
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8")) if Path(path).is_file() else None
+    except (OSError, ValueError):
+        return None
+
+
+def read_log(run_dir: Path) -> list[dict]:
+    """Records of execution_log.jsonl; a half-written last line (run in progress) is skipped."""
+    out: list[dict] = []
+    try:
+        with open(Path(run_dir) / "execution_log.jsonl", "r", encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(rec, dict):
+                    out.append(rec)
+    except OSError:
+        return []
+    return out
+
+
+def empty_stages(starting: bool) -> list[dict]:
+    """The 6 steps before the run folder exists: the first one is starting (job running)."""
+    return [{"key": k, "status": "running" if (starting and i == 0) else "not_run",
+             "started_at": None, "ended_at": None, "duration_s": None, "rows_in": None,
+             "rows_out": None, "warnings": 0, "message": None} for i, k in enumerate(STAGE_KEYS)]
+
+
+def job_stages(run_dir: Path, running: bool) -> list[dict]:
+    """The 6 steps of a run while it is being produced (GET /api/jobs/{id}); reads only the
+    execution log and the evidence folder names, so polling stays cheap."""
+    run_dir = Path(run_dir)
+    log_recs = read_log(run_dir)
+    explain_end = _last(log_recs, "explain", "end")
+    n_alerts = explain_end.get("alerts") if explain_end else None
+    has_alerts = explain_end is not None  # stage4_alerts.json is written before the stage ends
+    n_alerts = n_alerts if isinstance(n_alerts, int) else 0
+    has_ev = bool(aegis_runs.evidence_dirs(run_dir))
+    rows = _stage_rows(log_recs, "RUNNING" if running else "", has_alerts, n_alerts, n_alerts,
+                       has_ev, False)
+    ev = rows[-1]
+    if running and ev["status"] == "done":  # the evidence folder exists before it is complete
+        ev["status"] = "running"
+    if running and not any(r["status"] in ("running", "failed") for r in rows):
+        # between two stages: show the next one as running, never a flash of "nothing started"
+        nxt = next((r for r in rows if r["key"] != "review" and r["status"] == "not_run"), None)
+        if nxt is not None:
+            nxt["status"] = "running"
+    return rows
+
+
+def dataset_info(key: str, app_settings: Any, profile: Any) -> dict:
+    """One item of GET /api/datasets: what the data file contains, from its meta file (written by
+    the data engineer, never any error information) completed with the active profile."""
+    meta_path = app_settings.dataset_meta(key)
+    file_path = app_settings.dataset_file(key)
+    meta = read_json(meta_path)
+    meta = meta if isinstance(meta, dict) else {}
+    countries = meta.get("countries") if isinstance(meta.get("countries"), dict) else profile.countries
+    periods = meta.get("periods") if isinstance(meta.get("periods"), dict) else {}
+    units_meta = meta.get("units") if isinstance(meta.get("units"), dict) else {}
+    series = []
+    for name, spec in profile.series.items():
+        um = units_meta.get(name) if isinstance(units_meta.get(name), dict) else {}
+        series.append({"key": name, "unit": um.get("unit") or spec.unit,
+                       "label": um.get("label") or spec.label})
+    return json_safe({
+        "key": key,
+        "file_name": meta.get("file_name") or file_path.name,
+        "file_found": file_path.is_file(),
+        "version": meta.get("version"),
+        "rows": meta.get("row_count"),
+        "countries": list(countries),
+        "country_names": dict(countries),
+        "series": series,
+        "first_period": periods.get("first") or profile.periods.first,
+        "last_period": periods.get("last") or profile.periods.last,
+        "download_date": meta.get("download_date"),
+        "sha256": meta.get("sha256"),
+        "derived_from_reference": bool(meta.get("derived_from")),
+        "sources": [{"dataset": x.get("dataset"), "url": x.get("url")}
+                    for x in (meta.get("sources") or []) if isinstance(x, dict)],
+    })
+
+
+__all__ = ["dataset_info", "STAGE_KEYS", "json_safe", "run_list_row", "run_detail", "read_json", "read_log",
+           "empty_stages", "job_stages", "log"]

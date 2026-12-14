@@ -184,3 +184,91 @@ export function getRun(runId: string, signal?: AbortSignal): Promise<RunDetail> 
 export function getHealth(signal?: AbortSignal): Promise<Health> {
   return api.get<Health>("/api/health", signal);
 }
+
+/* ------------------------------------------------------- B2: start a check */
+/** One dataset the user can check (GET /api/datasets). */
+export interface DatasetInfo {
+  key: "reference" | "test" | string;
+  file_name?: string | null;
+  rows?: number | null;
+  /** List of country codes, or a count. */
+  countries?: string[] | number | null;
+  first_period?: string | null;
+  last_period?: string | null;
+  download_date?: string | null;
+  units?: unknown;
+  [key: string]: unknown;
+}
+
+export async function listDatasets(signal?: AbortSignal): Promise<DatasetInfo[]> {
+  const data = await api.get<DatasetInfo[] | { datasets: DatasetInfo[] }>("/api/datasets", signal);
+  return Array.isArray(data) ? data : Array.isArray(data?.datasets) ? data.datasets : [];
+}
+
+/** GET /api/profiles: active settings version and the list of versions (shape kept loose). */
+export interface ProfilesInfo {
+  active: string | null;
+  versions: string[];
+}
+
+export async function getProfiles(signal?: AbortSignal): Promise<ProfilesInfo> {
+  const data = await api.get<unknown>("/api/profiles", signal);
+  const pick = (v: unknown): string | null =>
+    v == null ? null : typeof v === "object" ? String((v as Record<string, unknown>).version ?? (v as Record<string, unknown>).profile_version ?? "") || null : String(v);
+  if (Array.isArray(data)) {
+    const versions = data.map(pick).filter((v): v is string => !!v);
+    const act = data.find((d) => d && typeof d === "object" && (d as Record<string, unknown>).active === true);
+    return { active: act ? pick(act) : versions[versions.length - 1] ?? null, versions };
+  }
+  const d = (data ?? {}) as Record<string, unknown>;
+  const active = pick(d.active ?? d.active_version ?? d.version ?? d.profile_version);
+  const raw = Array.isArray(d.versions) ? d.versions : Array.isArray(d.profiles) ? d.profiles : [];
+  const versions = (raw as unknown[]).map(pick).filter((v): v is string => !!v);
+  if (active && !versions.includes(active)) versions.push(active);
+  return { active, versions };
+}
+
+export interface StartRunAnswer {
+  job_id: string;
+  run_id?: string | null;
+  status?: string;
+}
+
+/** POST /api/runs -> 202 {job_id, run_id|null, status}. 409 = a check is already running; 422 = fields. */
+export function startRun(body: { dataset: string; run_by: string; profile_version?: string }): Promise<StartRunAnswer> {
+  return api.post<StartRunAnswer>("/api/runs", body);
+}
+
+/** GET /api/jobs/{job_id}. */
+export interface JobState {
+  job_id?: string;
+  /** queued | running | done | failed (older drafts called it `state`). */
+  status?: string;
+  state?: string;
+  run_id?: string | null;
+  stages?: Stage[];
+  result?: (RunSummary & { message?: string }) | null;
+  message?: string | null;
+  detail?: string | null;
+  [key: string]: unknown;
+}
+
+export function getJob(jobId: string, signal?: AbortSignal): Promise<JobState> {
+  return api.get<JobState>(`/api/jobs/${encodeURIComponent(jobId)}`, signal);
+}
+
+/** All jobs since the server started, newest first (GET /api/jobs). */
+export async function listJobs(signal?: AbortSignal): Promise<JobState[]> {
+  const data = await api.get<JobState[]>("/api/jobs", signal);
+  return Array.isArray(data) ? data : [];
+}
+
+/** Normalised job status: "queued" | "running" | "done" | "failed".
+ *  The API sends RUNNING, COMPLETED, FAILED_LOAD … FAILED_EVIDENCE or FAILED_START. */
+export function jobStatus(job: JobState | null | undefined): "queued" | "running" | "done" | "failed" {
+  const s = String(job?.status ?? job?.state ?? "queued").toLowerCase();
+  if (["done", "completed", "finished", "success", "succeeded"].includes(s)) return "done";
+  if (s.startsWith("failed") || ["error", "crashed"].includes(s)) return "failed";
+  if (["running", "started", "in_progress"].includes(s)) return "running";
+  return "queued";
+}
