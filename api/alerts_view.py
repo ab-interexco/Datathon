@@ -471,9 +471,11 @@ def alert_detail(run_dir: Path, alert_id: str) -> Optional[dict]:
     })
 
 
-def alerts_csv_with_decisions(run_dir: Path) -> Optional[str]:
+def alerts_csv_with_decisions(run_dir: Path, only_ids: Optional[set] = None) -> Optional[str]:
     """The stored alerts CSV with one column appended: ``current_decision`` = latest review status
-    of the alert, New if none (decision D-046). The stored file is only read, never changed."""
+    of the alert, New if none (decision D-046). The stored file is only read, never changed.
+    ``only_ids``: keep only these alerts (filtered download, parity with the classic Alerts page),
+    in the stored order."""
     path = alerts_csv_path(run_dir)
     if path is None:
         return None
@@ -490,6 +492,8 @@ def alerts_csv_with_decisions(run_dir: Path) -> Optional[str]:
     w.writerow(header + ["current_decision"])
     for r in rows[1:]:
         aid = r[idx] if idx is not None and idx < len(r) else None
+        if only_ids is not None and aid not in only_ids:
+            continue
         w.writerow(r + [cur.get(aid, "New") if aid else "New"])
     return buf.getvalue()
 

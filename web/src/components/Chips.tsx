@@ -27,14 +27,14 @@ const DECISION: Record<string, string> = {
 };
 
 /** Review decision chip (simple label; official status in the tooltip). */
-export function DecisionChip({ status }: { status: string | null | undefined }) {
+export function DecisionChip({ status, wrap = false }: { status: string | null | undefined; wrap?: boolean }) {
   const s = status || "New";
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${DECISION[s] ?? DECISION.New}`}
+      className={`inline-block ${wrap ? "rounded-xl leading-tight" : "whitespace-nowrap rounded-full"} px-2.5 py-1 text-xs font-semibold ${DECISION[s] ?? DECISION.New}`}
       title={`Official status: ${official("status", s)}`}
     >
-      {label("status", s)}
+      {wrap && s === "New" ? "Not decided" : label("status", s)}
     </span>
   );
 }

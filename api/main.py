@@ -317,6 +317,22 @@ def get_datasets() -> list[dict]:
     return [views.dataset_info(key, app_settings, prof) for key in app_settings.datasets]
 
 
+def _gov_settings() -> Optional[dict]:
+    """Governance settings named in the app settings (governance_settings), read by aegis'
+    load_settings; None -> aegis default file (same file in a normal install)."""
+    from aegis.config import load_app_settings
+    from aegis.governance.change import load_settings
+
+    path = getattr(load_app_settings(), "governance_settings", None)
+    return load_settings(path) if path else None
+
+
+def _gov_settings_path() -> Optional[str]:
+    from aegis.config import load_app_settings
+
+    return getattr(load_app_settings(), "governance_settings", None)
+
+
 @app.get("/api/profiles", tags=["settings"])
 def get_profiles() -> dict:
     """Active settings version and all versions in config/ (aegis.governance.change.active_profile,
@@ -324,8 +340,9 @@ def get_profiles() -> dict:
     from aegis.governance.change import active_profile, profile_versions
 
     try:
-        active = active_profile()
-        versions = profile_versions()
+        gs = _gov_settings()
+        active = active_profile(gs)
+        versions = profile_versions(gs)
     except Exception as exc:  # noqa: BLE001
         raise _settings_error(exc) from None
     return views.json_safe({"active": active, "versions": versions})
@@ -350,16 +367,31 @@ def get_alerts(run_id: str, country: Optional[str] = None, period_from: Optional
 
 
 @app.get("/api/runs/{run_id}/alerts.csv", tags=["alerts"])
-def get_alerts_csv(run_id: str):
+def get_alerts_csv(run_id: str, country: Optional[str] = None, period_from: Optional[str] = None,
+                   period_to: Optional[str] = None, severity: Optional[str] = None,
+                   method: Optional[str] = None, status: Optional[str] = None, reason: Optional[str] = None,
+                   series: Optional[str] = None, q: Optional[str] = None):
     """Download of the run's alerts file as written by the run (stage4_alerts.csv, else the latest
-    evidence alerts_dataset.csv) plus a last column current_decision (decision D-046)."""
+    evidence alerts_dataset.csv) plus a last column current_decision (decision D-046). With the same
+    filters as GET .../alerts, only the matching rows (classic "Download the filtered alerts")."""
     run_dir = _run_dir(run_id)
-    text = alerts_view.alerts_csv_with_decisions(run_dir)
+    params = dict(country=country, period_from=period_from, period_to=period_to, severity=severity,
+                  method=method, status=status, reason=reason, series=series, q=q)
+    only = None
+    if any(v for v in params.values()):
+        try:
+            shown = alerts_view.alerts_payload(run_dir, params)["alerts"]
+        except alerts_view.BadFilter as exc:
+            return _error(422, "Some values are missing or not valid.",
+                          fields=[{"field": exc.field, "message": exc.message}])
+        only = {a["alert_id"] for a in shown}
+    text = alerts_view.alerts_csv_with_decisions(run_dir, only)
     if text is None:
         raise HTTPException(404, "This check has no list of alerts to download.")
+    name = f"{run_id}_alerts{'_filtered' if only is not None else ''}.csv"
     return Response(content=text.encode("utf-8"), media_type="text/csv; charset=utf-8",
                     headers={"Cache-Control": "no-store",
-                             "Content-Disposition": f'attachment; filename="{run_id}_alerts.csv"'})
+                             "Content-Disposition": f'attachment; filename="{name}"'})
 
 
 # --------------------------------------------------------------------------- B4 endpoints
@@ -790,6 +822,26 @@ class ChangeBody(BaseModel):
     requested_by: str = ""
     reason: str = ""
     approved_by: Optional[str] = None
+    activate: bool = True  # classic Governance page checkbox "make the new version active if ... passes"
+    role: Optional[str] = None
+
+
+class ActivateBody(BaseModel):
+    version: Optional[str] = None
+    path: Optional[str] = None
+    by: str = ""
+    reason: str = ""
+    role: Optional[str] = None
+
+
+# Classic Governance page rule (app/pages/8_Governance.py APPROVER): only the control owner submits
+# or activates a settings change. aegis.governance has no role concept, so the API checks it (D-054).
+CHANGE_ROLES = {"control owner", "control_owner"}
+CHANGE_ROLE_REFUSED = "Only the control owner can request or activate a settings change."
+
+
+def _change_role_ok(role: Optional[str]) -> bool:
+    return (role or "").strip().lower() in CHANGE_ROLES
 
 
 @app.get("/api/settings", tags=["settings"])
@@ -825,7 +877,7 @@ def get_changes() -> list[dict]:
     from aegis.governance.change import read_change_log
 
     try:
-        log_rows = read_change_log()
+        log_rows = read_change_log(_gov_settings())
     except Exception as exc:  # noqa: BLE001
         raise _settings_error(exc) from None
     return views.json_safe(list(reversed(log_rows)))
@@ -838,6 +890,8 @@ def post_change(body: ChangeBody):
     Its refusals (ChangeRefused) end the job as REFUSED with the message verbatim."""
     from aegis.config import ConfigError, load_app_settings
 
+    if not _change_role_ok(body.role):
+        return _error(403, CHANGE_ROLE_REFUSED)
     fields = []
     if not (body.param or "").strip():
         fields.append({"field": "param", "message": "Please choose the setting to change."})
@@ -850,7 +904,8 @@ def post_change(body: ChangeBody):
     except ConfigError as exc:
         raise _settings_error(exc) from None
     kwargs = {"param": body.param.strip(), "value": body.value, "requested_by": body.requested_by,
-              "reason": body.reason, "approved_by": (body.approved_by or None)}
+              "reason": body.reason, "approved_by": (body.approved_by or None),
+              "activate": bool(body.activate), "settings_path": _gov_settings_path()}
     if jobs.registry.running() is not None:
         return _error(409, "A check is already running. Please wait until it has finished.")
     try:
@@ -859,6 +914,75 @@ def post_change(body: ChangeBody):
         return _error(409, "A check is already running. Please wait until it has finished.")
     return JSONResponse(status_code=202, headers={"Cache-Control": "no-store"},
                         content={"job_id": job.job_id, "kind": "change", "status": job.status})
+
+
+@app.post("/api/profiles/activate", tags=["settings"])
+def post_activate_profile(body: ActivateBody):
+    """Make another existing, valid profile version the active one, e.g. roll back (D-053):
+    aegis.governance.change.activate_profile (appends governance/active_profile.jsonl, edits
+    nothing). Only files listed by profile_versions() can be chosen."""
+    from aegis.config import ConfigError
+    from aegis.governance.change import activate_profile, profile_versions
+
+    if not _change_role_ok(body.role):
+        return _error(403, CHANGE_ROLE_REFUSED)
+    fields = []
+    if not (body.version or body.path):
+        fields.append({"field": "version", "message": "Please choose the settings version to make active."})
+    if not (body.by or "").strip():
+        fields.append({"field": "by", "message": "Please type your name or ID."})
+    if not (body.reason or "").strip():
+        fields.append({"field": "reason", "message": "A reason is required."})
+    try:
+        versions = [v for v in profile_versions(_gov_settings()) if v.get("valid")]
+    except Exception as exc:  # noqa: BLE001
+        raise _settings_error(exc) from None
+    target = None
+    if body.path:
+        target = next((v for v in versions if v.get("path") == body.path or v.get("file") == body.path), None)
+        if target is None:
+            fields.append({"field": "path", "message": f"There is no valid settings file {body.path}."})
+    elif body.version:
+        hits = sorted((v for v in versions if str(v.get("version")) == str(body.version)),
+                      key=lambda v: not v.get("active"))
+        target = hits[0] if hits else None
+        if target is None:
+            fields.append({"field": "version", "message": f"There is no valid settings version {body.version}."})
+    if fields:
+        return _error(422, "Some values are missing or not valid.", fields=fields)
+    try:
+        rec = activate_profile(target["path"], body.by.strip(), body.reason.strip(),
+                               settings_path=_gov_settings_path())
+    except (ConfigError, ValueError, OSError) as exc:
+        return _error(409, str(exc))
+    return views.json_safe({**rec, "message": f"Version {rec.get('version')} is now active."})
+
+
+@app.get("/api/reviewer-time/sessions/{session_id}/results.md", tags=["reviewer-time"])
+def get_rt_results_md(session_id: str):
+    """Results of one session as Markdown (reviewer_time.results_markdown), as the classic page."""
+    rt = _rt()
+    try:
+        rt.load_session(session_id)
+    except rt.ReviewerTimeError as exc:
+        raise HTTPException(404, str(exc)) from None
+    md = rt.results_markdown(rt.summarize(session_id))
+    return Response(content=md.encode("utf-8"), media_type="text/markdown; charset=utf-8",
+                    headers={"Cache-Control": "no-store",
+                             "Content-Disposition": f'attachment; filename="{session_id}_results.md"'})
+
+
+@app.get("/api/reviewer-time/summary.md", tags=["reviewer-time"])
+def get_rt_summary_md(label: Optional[str] = None):
+    """Results over all sessions (optionally one label) as Markdown (results_markdown)."""
+    rt = _rt()
+    if label and label not in rt.load_settings()["labels"]:
+        return _error(422, "Some values are missing or not valid.",
+                      fields=[{"field": "label", "message": "Use real or rehearsal."}])
+    md = rt.results_markdown(rt.summarize(None, label=label))
+    name = f"reviewer_time_results{'_' + label if label else ''}.md"
+    return Response(content=md.encode("utf-8"), media_type="text/markdown; charset=utf-8",
+                    headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"],

@@ -324,7 +324,7 @@ export default function Alerts() {
 
       {!error && (!data || data.total > 0) && (
         <div className="flex flex-wrap items-start gap-5">
-          <div className="card min-w-0 flex-[3_1_520px] overflow-x-auto rounded-panel p-2" aria-busy={loading}>
+          <div className="card min-w-0 flex-[3_1_480px] overflow-x-auto rounded-panel p-2" aria-busy={loading}>
             {!data ? (
               <div className="p-4">
                 <Loading text="Loading the alerts…" />
@@ -338,27 +338,27 @@ export default function Alerts() {
               </div>
             ) : (
               <>
-                <table className="w-full min-w-[560px] border-collapse text-sm">
+                <table className="w-full min-w-[460px] border-collapse text-sm">
                   <caption className="sr-only">
                     Alerts of the selected check, most important first. Press Enter on a row to see it on the right.
                   </caption>
                   <thead>
                     <tr className="text-left text-xs text-ink-muted">
-                      <th scope="col" className="w-[6%] border-b border-line px-2.5 py-3 font-semibold">#</th>
-                      <th scope="col" className="w-[16%] border-b border-line px-2.5 py-3 font-semibold">Importance</th>
-                      <th scope="col" className="w-[26%] border-b border-line px-2.5 py-3 font-semibold">Where</th>
-                      <th scope="col" className="w-[28%] border-b border-line px-2.5 py-3 font-semibold">Why it was flagged</th>
-                      <th scope="col" className="w-[8%] border-b border-line px-2.5 py-3 text-center font-semibold" title="How many ways AEGIS found this number unusual">
+                      <th scope="col" className="w-[5%] border-b border-line px-2 py-3 font-semibold">#</th>
+                      <th scope="col" className="w-[16%] border-b border-line px-2 py-3 font-semibold">Importance</th>
+                      <th scope="col" className="w-[27%] border-b border-line px-2 py-3 font-semibold">Where</th>
+                      <th scope="col" className="w-[26%] border-b border-line px-2 py-3 font-semibold">Why it was flagged</th>
+                      <th scope="col" className="w-[8%] border-b border-line px-2 py-3 text-center font-semibold" title="How many ways AEGIS found this number unusual">
                         Ways
                       </th>
-                      <th scope="col" className="w-[16%] border-b border-line px-2.5 py-3 font-semibold">Your decision</th>
+                      <th scope="col" className="w-[18%] border-b border-line px-2 py-3 font-semibold">Your decision</th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.slice(0, shown).map((r, i) => {
                       const on = r.alert_id === selectedId;
                       const ways = r.methods?.length || 1;
-                      const cell = `border-b border-chip px-2.5 py-3 ${on ? "bg-chip" : ""}`;
+                      const cell = `border-b border-chip px-2 py-3 ${on ? "bg-chip" : ""}`;
                       return (
                         <tr
                           key={r.alert_id}
@@ -380,7 +380,7 @@ export default function Alerts() {
                           <td className={cell}>{label("reason", r.reason_code)}</td>
                           <td className={`${cell} text-center font-semibold`}>{ways}</td>
                           <td className={cell}>
-                            <DecisionChip status={r.review_status} />
+                            <DecisionChip status={r.review_status} wrap />
                           </td>
                         </tr>
                       );
@@ -409,7 +409,7 @@ export default function Alerts() {
             )}
           </div>
 
-          <div className="min-w-0 flex-[2_1_340px]">
+          <div className="min-w-0 flex-[2_1_320px]">
             {selectedId && (data as (AlertsAnswer & { run_id?: string }) | null)?.run_id !== undefined &&
             (data as AlertsAnswer & { run_id?: string }).run_id !== selected.run_id ? (
               <aside className="panel" aria-label="Selected alert" aria-busy="true">

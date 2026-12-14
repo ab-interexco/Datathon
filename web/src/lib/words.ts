@@ -291,7 +291,6 @@ export type RoleCode = (typeof ROLES)[number]["code"];
 /** Fixed sentences used on several screens. */
 export const TEXT = {
   tagline: "Find it · Explain it · Prove it",
-  alertReminder: "An alert is something unusual to look at. It is never a proven mistake: a person decides.",
   auditorPrefix: "Technical detail for auditors:",
   genericError: "Something went wrong. Please try again in a moment.",
   serverDown: "AEGIS is not answering. Make sure the app was started with run_app.bat, then refresh this page.",

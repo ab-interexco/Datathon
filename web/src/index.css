@@ -6,6 +6,12 @@
   html {
     -webkit-text-size-adjust: 100%;
   }
+  /* keep focused or anchored elements clear of the sticky top bar */
+  @media (min-width: 768px) {
+    html {
+      scroll-padding-top: calc(var(--topbar-h, 77px) + 12px);
+    }
+  }
   body {
     @apply bg-page text-ink font-sans antialiased;
     margin: 0;

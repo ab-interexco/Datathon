@@ -52,8 +52,8 @@ Plan: docs/05_UI_REDESIGN.md. Chosen design: docs/design/D_*.dc.html. Business l
 |---|---|---|---|---|---|
 | B1 | API skeleton + React shell (top bar 2 logos, side menu, routing, empty pages) | pipeline-engineer, ui-ux-designer | Done | GATE PASSED (308 tests) | 2026-12-14 |
 | B2 | Start a check (real runs, live progress) | pipeline-engineer, ui-ux-designer | Done (open Minor D-06 narrow top bar, D-07 host-error JSON) | GATE PASSED (308 tests) | 2026-12-14 |
-| B3 | Things to check (table, filters, detail, chart) | pipeline-engineer, ui-ux-designer | Delivered (D-06, D-07 fixed) – QA in progress | – | 2026-12-14 |
-| B4 | You decide (forms, API errors, history, close review → v2) | pipeline-engineer, ui-ux-designer | Delivered – QA queued | – | 2026-12-14 |
+| B3 | Things to check (table, filters, detail, chart) | pipeline-engineer, ui-ux-designer | Done (D-06, D-07 verified; D-08 Minor open) | GATE PASSED (393) | 2026-12-14 |
+| B4 | You decide (forms, API errors, history, close review → v2) | pipeline-engineer, ui-ux-designer | Done | GATE PASSED (470) | 2026-12-14 |
 | B5 | Proof folder (verify, replay, report, downloads) | pipeline-engineer, ui-ux-designer | Delivered – QA queued; user nav fix (D-054) in progress | – | 2026-12-14 |
-| B6 | Practice, past checks, timing test, trends, settings | pipeline-engineer, ui-ux-designer | API in progress | – | 2026-12-14 |
+| B6 | Practice, past checks, timing test, trends, settings | pipeline-engineer, ui-ux-designer | API delivered; screens in progress | – | 2026-12-14 |
 | B7 | Polish + QA + screenshots + docs | | Not started | | |

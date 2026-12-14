@@ -1,8 +1,21 @@
+import { useEffect, useRef } from "react";
 import { Outlet } from "react-router-dom";
 import { TopBar } from "./TopBar";
 import { SideMenu } from "./SideMenu";
 
 export function Layout() {
+  // The top bar stays at the top (md+); the side menu sits right under it. Its height is measured so
+  // the menu can fill the rest of the window and scroll on its own.
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--topbar-h", `${Math.round(el.getBoundingClientRect().height)}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
     <div className="flex min-h-screen flex-col bg-page font-sans text-ink">
       <a
@@ -11,8 +24,10 @@ export function Layout() {
       >
         Skip to the page content
       </a>
-      <TopBar />
-      <div className="flex flex-1 flex-col md:flex-row">
+      <div ref={barRef} className="md:sticky md:top-0 md:z-40">
+        <TopBar />
+      </div>
+      <div className="flex flex-1 flex-col md:flex-row md:items-start">
         <SideMenu />
         <main id="main" tabIndex={-1} className="flex min-w-0 max-w-[1180px] flex-1 flex-col gap-7 px-5 pb-14 pt-9 md:px-10">
           <Outlet />
