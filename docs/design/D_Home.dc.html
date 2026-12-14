@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AEGIS – Start a check</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FAFAFA}
+a{color:#111111;text-decoration:underline;text-underline-offset:3px}a:hover{color:#C8102E}
+.nav a{color:#3D3D3D}.nav a:hover{color:#C8102E}
+</style>
+</helmet>
+<div style="min-height: 1340px; font-family: Inter, system-ui, sans-serif; color: #111111; background: #FAFAFA; display: flex; flex-direction: column">
+  <header style="background: #FFFFFF; border-bottom: 1px solid #EBEBEB; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 14px">
+      <svg width="38" height="38" viewBox="0 0 40 40" role="img" aria-label="AEGIS logo"><path d="M20 3 L35 9 V20 C35 29 28.5 35 20 37 C11.5 35 5 29 5 20 V9 Z" fill="#111111"/><path d="M20 8 L30 12 V20 C30 26.5 25.8 30.6 20 32 Z" fill="#C8102E"/><path d="M13.5 20.5 L18 25 L27 15" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div style="display: flex; flex-direction: column">
+        <span style="font-family: Manrope, sans-serif; font-weight: 800; font-size: 22px; letter-spacing: 0.04em; color: #111111">AEGIS</span>
+        <span style="font-size: 12px; color: #5C5C5C">Find it · Explain it · Prove it</span>
+      </div>
+      <span style="width: 1px; height: 32px; background: #EBEBEB; margin: 0 6px"></span>
+      <img src="/_blob/22b5e98176298612b222746b22878a7b" alt="Société Générale" style="height: 30px; width: auto; display: block">
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+      <span style="font-size: 13px; color: #5C5C5C">You are</span>
+      <span style="font-size: 13px; font-weight: 600; background: #F2F2F2; color: #111111; padding: 8px 12px; border-radius: 999px">Reviewer</span>
+      <span style="width: 34px; height: 34px; border-radius: 50%; background: #111111; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">AB</span>
+    </div>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; flex: 1">
+    <nav class="nav" aria-label="Main menu" style="flex: 1 1 240px; max-width: 260px; background: #FFFFFF; border-right: 1px solid #EBEBEB; padding: 24px 16px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box">
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #6B6B6B; padding: 0 12px 8px">YOUR 3 MOVES</span>
+      <a href="D_Home.dc.html" style="text-decoration: none; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; background: #111111; color: #FFFFFF; font-weight: 700; font-size: 15px"><span style="width: 26px; height: 26px; border-radius: 50%; background: #C8102E; display: flex; align-items: center; justify-content: center; font-size: 13px">1</span>Start a check</a>
+      <a href="D_Alerts.dc.html" style="text-decoration: none; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; font-size: 15px"><span style="width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #BDBDBD; display: flex; align-items: center; justify-content: center; font-size: 13px">2</span>Things to check<span style="margin-left: auto; background: #C8102E; color: #FFFFFF; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px">82</span></a>
+      <a href="D_Decide.dc.html" style="text-decoration: none; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; font-size: 15px"><span style="width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #BDBDBD; display: flex; align-items: center; justify-content: center; font-size: 13px">3</span>You decide</a>
+      <a href="D_Proof.dc.html" style="text-decoration: none; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; font-size: 15px"><span style="width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #BDBDBD; display: flex; align-items: center; justify-content: center; font-size: 13px">4</span>Proof folder</a>
+      <span style="height: 1px; background: #EBEBEB; margin: 14px 8px"></span>
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #6B6B6B; padding: 0 12px 8px">MORE</span>
+      <a href="D_Practice.dc.html" style="text-decoration: none; padding: 10px 12px; border-radius: 10px; font-size: 14px">Practice results</a>
+      <a href="#" style="text-decoration: none; padding: 10px 12px; border-radius: 10px; font-size: 14px">All past checks</a>
+      <a href="#" style="text-decoration: none; padding: 10px 12px; border-radius: 10px; font-size: 14px">Reviewer timing test</a>
+      <a href="#" style="text-decoration: none; padding: 10px 12px; border-radius: 10px; font-size: 14px">Trends over time</a>
+      <a href="#" style="text-decoration: none; padding: 10px 12px; border-radius: 10px; font-size: 14px">Settings &amp; changes</a>
+      <div style="margin-top: 24px; background: #FAFAFA; border-left: 3px solid #C8102E; border-radius: 4px; padding: 12px 14px; font-size: 13px; line-height: 1.5; color: #4A4A4A">An <b style="color: #111111">alert</b> is something unusual to look at. It is never a proven mistake: a person decides.</div>
+    </nav>
+    <main style="flex: 999 1 560px; min-width: 0; padding: 36px 40px 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px; max-width: 1180px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 13px; font-weight: 700; color: #C8102E; letter-spacing: 0.08em">STEP 1 OF 4</span>
+<h1 style="margin: 0; font-family: Manrope, sans-serif; font-weight: 800; letter-spacing: -0.01em; font-size: 40px; line-height: 1.1; color: #111111">Check a dataset in 3 simple moves</h1>
+        <p style="margin: 0; font-size: 17px; line-height: 1.5; color: #5C5C5C; max-width: 720px">AEGIS finds unusual numbers in bank data, explains each one in plain words, lets you decide what it means, and keeps a proof folder anyone can check later.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+        <div style="background: #FFFFFF; border: 1px solid #EBEBEB; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+          <span style="width: 40px; height: 40px; border-radius: 12px; background: #F2F2F2; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span>
+          <span style="font-family: Manrope, sans-serif; font-weight: 800; font-size: 19px">1 · AEGIS finds</span>
+          <span style="font-size: 14px; line-height: 1.5; color: #5C5C5C">Opens the file, checks nothing is missing, and spots numbers that look unusual.</span>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #EBEBEB; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+          <span style="width: 40px; height: 40px; border-radius: 12px; background: #FEF0E1; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B54708" stroke-width="2" aria-hidden="true"><path d="M12 3v3M5 12H2M22 12h-3M7 7 5 5M17 7l2-2"/><circle cx="12" cy="14" r="5"/></svg></span>
+          <span style="font-family: Manrope, sans-serif; font-weight: 800; font-size: 19px">2 · You decide</span>
+          <span style="font-size: 14px; line-height: 1.5; color: #5C5C5C">Read why each one was flagged, then choose: real problem, normal, false alarm or later.</span>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #EBEBEB; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+          <span style="width: 40px; height: 40px; border-radius: 12px; background: #E7F6EE; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#067647" stroke-width="2" aria-hidden="true"><path d="M4 7h6l2 2h8v10H4z"/><path d="M9 14l2 2 4-4"/></svg></span>
+          <span style="font-family: Manrope, sans-serif; font-weight: 800; font-size: 19px">3 · AEGIS proves</span>
+          <span style="font-size: 14px; line-height: 1.5; color: #5C5C5C">Saves every step in a proof folder with fingerprints, so the check can be run again.</span>
+        </div>
+      </div>
+      <section style="background: #FFFFFF; border: 1px solid #EBEBEB; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+        <h2 style="margin: 0; font-family: Manrope, sans-serif; font-weight: 800; font-size: 24px">Start a new check</h2>
+        <fieldset style="border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+          <legend style="font-size: 14px; font-weight: 600; margin-bottom: 10px">Which data do you want to check?</legend>
+          <button onClick="{{ pickOriginal }}" style="text-align: left; cursor: pointer; font: inherit; color: inherit; background: {{ origBg }}; border: 2px solid {{ origBorder }}; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 6px; min-height: 44px">
+            <span style="font-weight: 700; font-size: 16px">Original data</span>
+            <span style="font-size: 14px; color: #5C5C5C; line-height: 1.45">The real BIS numbers, untouched. 6 countries, 2010 to 2026, 1,188 numbers.</span>
+          </button>
+          <button onClick="{{ pickPractice }}" style="text-align: left; cursor: pointer; font: inherit; color: inherit; background: {{ pracBg }}; border: 2px solid {{ pracBorder }}; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 6px; min-height: 44px">
+            <span style="font-weight: 700; font-size: 16px">Practice data</span>
+            <span style="font-size: 14px; color: #5C5C5C; line-height: 1.45">A copy with 11 mistakes hidden on purpose, to test if AEGIS finds them.</span>
+          </button>
+        </fieldset>
+        <div style="display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; flex: 1 1 260px">Your name or ID
+            <input placeholder="e.g. ahlem.b" style="font: inherit; font-weight: 400; padding: 12px 14px; border: 1px solid #CFCFCF; border-radius: 10px; min-height: 44px; box-sizing: border-box">
+          </label>
+          <button style="font: inherit; font-weight: 600; font-size: 16px; background: #111111; color: #FFFFFF; border: 0; border-radius: 12px; padding: 14px 28px; min-height: 48px; cursor: pointer">Start the check →</button>
+          <span style="font-size: 13px; color: #5C5C5C; padding-bottom: 14px">Takes less than a minute.</span>
+        </div>
+      </section>
+      <section style="background: #FFFFFF; border: 1px solid #EBEBEB; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <h2 style="margin: 0; font-family: Manrope, sans-serif; font-weight: 800; font-size: 24px">Your last check is ready</h2>
+            <span style="font-size: 14px; color: #5C5C5C">Practice data · today 15:29 · by ahlem.b · <span style="font-family: ui-monospace, monospace; font-size: 12px">RUN-20261214-152922-test-592b</span></span>
+          </div>
+          <span style="background: #E7F6EE; color: #067647; font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 999px">✓ Finished</span>
+        </div>
+        <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px">
+          <li style="display: flex; flex-direction: column; gap: 8px; font-size: 13px"><span style="height: 6px; border-radius: 3px; background: #067647"></span><b>Open the file</b><span style="color: #5C5C5C">Done</span></li>
+          <li style="display: flex; flex-direction: column; gap: 8px; font-size: 13px"><span style="height: 6px; border-radius: 3px; background: #067647"></span><b>Check quality</b><span style="color: #5C5C5C">Done</span></li>
+          <li style="display: flex; flex-direction: column; gap: 8px; font-size: 13px"><span style="height: 6px; border-radius: 3px; background: #067647"></span><b>Find unusual values</b><span style="color: #5C5C5C">Done</span></li>
+          <li style="display: flex; flex-direction: column; gap: 8px; font-size: 13px"><span style="height: 6px; border-radius: 3px; background: #067647"></span><b>Explain</b><span style="color: #5C5C5C">Done</span></li>
+          <li style="display: flex; flex-direction: column; gap: 8px; font-size: 13px"><span style="height: 6px; border-radius: 3px; background: #F79009"></span><b>You decide</b><span style="color: #B54708; font-weight: 600">82 waiting</span></li>
+          <li style="display: flex; flex-direction: column; gap: 8px; font-size: 13px"><span style="height: 6px; border-radius: 3px; background: #067647"></span><b>Save the proof</b><span style="color: #5C5C5C">Done</span></li>
+        </ol>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+          <div style="background: #FAFAFA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5C5C5C">Things to check</span>
+            <span style="font-family: Manrope, sans-serif; font-weight: 800; letter-spacing: -0.01em; font-size: 40px; font-weight: 800">82</span>
+            <span style="font-size: 13px"><b style="color: #C8102E">22 check first</b> · <b style="color: #B54708">60 check soon</b></span>
+          </div>
+          <div style="background: #FAFAFA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5C5C5C">Proof folder</span>
+            <span style="font-family: Manrope, sans-serif; font-weight: 800; letter-spacing: -0.01em; font-size: 40px; font-weight: 800; color: #067647">100%</span>
+            <span style="font-size: 13px; color: #5C5C5C">Complete — nothing missing</span>
+          </div>
+          <div style="background: #FAFAFA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5C5C5C">Numbers read</span>
+            <span style="font-family: Manrope, sans-serif; font-weight: 800; letter-spacing: -0.01em; font-size: 40px; font-weight: 800">1,188</span>
+            <span style="font-size: 13px; color: #5C5C5C">6 countries · 3 series · 66 quarters</span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap">
+          <a href="D_Alerts.dc.html" style="text-decoration: none; font-weight: 600; font-size: 16px; background: #111111; color: #FFFFFF; border-radius: 12px; padding: 14px 24px; min-height: 48px; box-sizing: border-box; display: inline-flex; align-items: center">Start deciding →</a>
+          <a href="D_Proof.dc.html" style="text-decoration: none; font-weight: 600; font-size: 16px; border: 1px solid #CFCFCF; color: #111111; border-radius: 12px; padding: 14px 24px; min-height: 48px; box-sizing: border-box; display: inline-flex; align-items: center">Open the proof folder</a>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1340}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { data: 'practice' }; }
+  renderVals() {
+    const o = this.state.data === 'original';
+    return {
+      pickOriginal: () => this.setState({ data: 'original' }),
+      pickPractice: () => this.setState({ data: 'practice' }),
+      origBg: o ? '#F2F2F2' : '#FFFFFF', origBorder: o ? '#111111' : '#EBEBEB',
+      pracBg: o ? '#FFFFFF' : '#F2F2F2', pracBorder: o ? '#EBEBEB' : '#111111'
+    };
+  }
+}
+</script>
+</body>
+</html>

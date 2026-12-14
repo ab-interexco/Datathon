@@ -41,3 +41,12 @@ Every assumption or design decision taken without asking the user. Newest at the
 | D-035 | 2026-12-14 | Reviewer-time test: no human reviewers are available inside the build session, so the Lead ran an automated TOOL REHEARSAL (2 sessions, orders AB and BA, 12 alerts each from the official test run, 48 decisions by a scripted rule; seconds = machine time). Labelled `rehearsal` everywhere; medians 0.0 s; no time saving claimed. The real human session remains a manual task for the team (see REVIEWER_TIME_TEST.md). | DoD item 8 allows clearly labelled rehearsal data; honesty about measurements. | reviewer_time/REHEARSAL_SUMMARY.md |
 | D-036 | 2026-12-14 | Playwright (screenshots, dev-only) goes in `requirements-dev.txt`, not `requirements.txt`; it drives the installed Microsoft Edge (no browser download). The rehearsal folder `reviewer_time/` is kept and committed. | Keep the runtime install minimal. | README mentions it. |
 | D-037 | 2026-12-14 | Streamlit bound to localhost (`server.address`): no login exists, so the app is reachable only from this PC; also stops Streamlit's public-IP lookup in headless mode. | QA D-05; NFR-07. | README §2, LIMITATIONS §7. |
+
+## UI redesign mission (React, branch v1) – from 2026-12-14
+
+| ID | Date | Decision | Why | Impact |
+|---|---|---|---|---|
+| D-038 | 2026-12-14 | The React redesign is done on a new git branch `v1`; `v0` (accepted MVP) is never touched. | User instruction. | Push v1 separately. |
+| D-039 | 2026-12-14 | Fonts: Manrope 800 (titles, big numbers) + Inter (text), per 05_UI_REDESIGN §4 "CHOSEN VERSION"; §3 mentions Space Grotesk, which belongs to the earlier option – §4 wins. Loaded locally via @fontsource (offline). | Chosen design D_*. | web/ |
+| D-040 | 2026-12-14 | New app on http://localhost:8501 (run_app.bat → uvicorn api.main:app); the classic Streamlit fallback `run_app_classic.bat` uses port 8502 so both can never collide. | Both must work until QA passes. | README. |
+| D-041 | 2026-12-14 | New Python dependencies for the API: fastapi, uvicorn, httpx (TestClient for API tests) pinned in requirements.txt. No change to aegis/. | Thin API layer (05 §3). | setup.bat installs them. |
