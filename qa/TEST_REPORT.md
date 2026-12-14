@@ -97,3 +97,17 @@ Full suite: **228 passed, 1 xfailed (D-04), 0 failed**. New defect: D-04 Minor (
 
 ### Run 9 – 2026-12-14 (D-04 re-test)
 xfail marker removed from `test_FR_UI_08_reviewer_time_invalid_session_writes_nothing`: passes -> **D-04 Verified**. Full suite: **229 passed, 0 failed, 0 xfail**. Real `runs/`, `reviewer_time/`, `governance/` byte-identical before and after the suite (hash of every file compared). Open defects: none.
+
+## Final acceptance (SRS §6, clean copy)
+
+### Run 10 – 2026-12-14 (commit 25cdefa)
+- Fresh `git clone` into a scratch folder, README only: `setup.bat` (non-interactive) → `.venv` + pinned requirements, "AEGIS 1.0.0 is ready." (scikit-learn note, D-014, expected).
+- `pytest -q` in the clone: **229 passed, 0 failed** (64.9 s); clone unchanged by the suite.
+- CLI in the clone (scratch runs folder): reference COMPLETED 61 alerts, test COMPLETED 82 alerts, both evidence v1 100% COMPLETE; alert IDs identical to the official runs. `list` OK. `verify` official reference and test: 22/22 intact. `replay` official reference: 61/61 IDs identical, max score diff 0.
+- UI in the clone (AppTest): 9/9 pages, 0 exceptions, on the official reference run and a UI-created test run; Run button for both datasets → COMPLETED + COMPLETE. Streamlit headless start: health ok, HTTP 200, stopped by PID.
+- Official test run: frozen.json hashes recomputed and equal; evaluation written after freeze; 11/11 found, recall 1.0, precision 0.2805 (no evaluate run by QA).
+- REFERENCE_RUN_NOTES covers 44/44 groups; 11 docs present and non-trivial; 166 relative links checked (only the link to this final report was missing before it was written).
+- New defect: D-05 Minor (ui-ux-designer, Streamlit listens on all interfaces / public-IP lookup when headless). Details and the 10-item table: [FINAL_QA_REPORT.md](FINAL_QA_REPORT.md). Verdict: **GATE PASSED**.
+
+### Run 11 – 2026-12-14 (D-05 re-test)
+`.streamlit/config.toml` now has `[server] address = "localhost"`. Headless start: health ok on localhost, refused on the LAN address, banner shows a single local URL (no public-IP lookup); stopped by PID. **D-05 Verified.** Full suite in the working copy: **229 passed, 0 failed, 0 xfail** (63.4 s). Open defects: none. FINAL_QA_REPORT updated; verdict unchanged: **GATE PASSED**.

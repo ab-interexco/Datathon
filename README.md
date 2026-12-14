@@ -24,7 +24,7 @@ Built by the MBA Big Data & AI team (SG GSC × MBA ESG datathon, December 2026).
 
 **Step 2 – Get the project folder.** Copy or clone the project, for example to `C:\Users\PC\Desktop\Datathon`. Keep the folder structure as it is.
 
-**Step 3 – Install the libraries.** Double-click `setup.bat`. It:
+**Step 3 – Install the libraries.** Double-click `setup.bat`. (From a terminal, run it from the project folder, e.g. `cd C:\Users\PC\Desktop\Datathon` then `setup.bat`, or call it by its full path.) It:
 - creates a **virtual environment** in `.venv` (a private Python folder for this project, so nothing else on the PC changes);
 - installs the exact library versions listed in [requirements.txt](requirements.txt) ("pinned" versions, so every PC gets the same software);
 - checks that the main libraries load and prints `AEGIS 1.0.0 is ready.`
@@ -53,6 +53,7 @@ Then open <http://localhost:8501> (the browser usually opens by itself).
 
 - **First launch:** Streamlit (the web framework used for the interface) may ask for an email address in the terminal. Just press **Enter**; nothing is sent.
 - **No data leaves the PC.** Streamlit usage statistics are switched off in [.streamlit/config.toml](.streamlit/config.toml) (`gatherUsageStats = false`, D-032). The app makes no calls to external services or AI models.
+- **Only this PC can open the app.** It listens on `localhost` only (`server.address = "localhost"` in [.streamlit/config.toml](.streamlit/config.toml)), so colleagues on the same network cannot open it. This is deliberate: there is no login ([docs/LIMITATIONS.md](docs/LIMITATIONS.md)).
 - **Stop the app:** press **Ctrl+C** in the terminal window, or close it.
 
 ### The pages

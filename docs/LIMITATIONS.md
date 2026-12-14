@@ -76,6 +76,7 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 - **Data age:** the load check LD-05 warns when the BIS download is older than 400 days (profile). The run continues.
 - **Fixed series grid:** the profile expects quarterly data (`YYYY-Qn`). Monthly or daily data would need code changes.
 - **Integrity, not protection:** SHA-256 fingerprints detect changes to evidence files; they do not prevent them. There is no digital signature or write-protected storage.
+- **No authentication, local-only access:** the app listens only on this PC (`localhost`, `.streamlit/config.toml`), so nobody on the network can open it; this compensates for the missing login, but also means it cannot be shared as a team service without adding authentication first.
 - **Single user, local:** no multi-user locking. Two people saving decisions on the same run at the same time from two app windows is not tested.
 - **Retention is recorded, not enforced:** AEGIS writes `retention_until` but never deletes or archives runs.
 - **`run.json`** is written twice (RUNNING at start, final status at the end) so a crash leaves a visible status; afterwards it is never changed (D-013).

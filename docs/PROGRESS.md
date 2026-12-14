@@ -9,7 +9,7 @@ Deadline: Wed 16 Dec 2026, 12:00 Paris. Target: done and verified Tue 15 Dec eve
 | 0 Foundations | Done | GATE PASSED (35 passed, 1 skipped) | 2026-12-14 |
 | 1 Build the parts | Done | GATE PASSED (201 passed) | 2026-12-14 |
 | 2 Integrate | Done | GATE PASSED (228 passed; §6 items 1,4,5,6,7 PASS; 2 mechanics PASS) | 2026-12-14 |
-| 3 Results, docs, demo | In progress | – | 2026-12-14 |
+| 3 Results, docs, demo | Done | FINAL ACCEPTANCE GATE PASSED – all 10 SRS §6 items PASS from a clean copy (qa/FINAL_QA_REPORT.md); 229 tests; D-01..D-05 Verified | 2026-12-14 |
 
 ## Tasks
 
@@ -27,9 +27,9 @@ Deadline: Wed 16 Dec 2026, 12:00 Paris. Target: done and verified Tue 15 Dec eve
 | 2 | End-to-end tests SRS §6 items 1-7 (CLI + UI review → v2, governance, reviewer-time) | qa-tester | §6 1-7 | Done: GATE PASSED (tests/test_e2e.py 29 tests); D-04 fixed & Verified (229 passed) | 0 | 2026-12-14 |
 | 3 | Official runs, replay, freeze, evaluate (11/11), reviewer-time tool rehearsal | Lead | §6 items 2, 6, 8 | Done | 0 | 2026-12-14 |
 | 3 | METHODS.md official results section | detection-scientist | FR-EVAL-03 | Done | 0 | 2026-12-14 |
-| 3 | README + 8 deliverable docs | tech-writer | §6 item 10, FR-EVAL-04/05 | In progress | – | 2026-12-14 |
-| 3 | UI polish + screenshots | ui-ux-designer | FR-UI-12 | In progress | – | 2026-12-14 |
-| 3 | Final acceptance from clean copy, FINAL_QA_REPORT | qa-tester | §6 all | Waiting for docs/UI | – | 2026-12-14 |
+| 3 | README + 8 deliverable docs | tech-writer | §6 item 10, FR-EVAL-04/05 | Done | 0 | 2026-12-14 |
+| 3 | UI polish + 14 screenshots (role-selector bug fixed) | ui-ux-designer | FR-UI-12 | Done | 0 | 2026-12-14 |
+| 3 | Final acceptance from clean copy, FINAL_QA_REPORT | qa-tester | §6 all | Done: GATE PASSED (D-05 local-only access fixed & Verified) | 0 | 2026-12-14 |
 
 ## Official runs
 
@@ -37,3 +37,8 @@ Deadline: Wed 16 Dec 2026, 12:00 Paris. Target: done and verified Tue 15 Dec eve
 |---|---|---|---|
 | Reference | RUN-20261214-152919-reference-539c | COMPLETED, evidence v1 100% COMPLETE | 1,188 rows, 11/11 checks PASS, 61 alerts (High 11, Medium 50) in groups; replayed as RUN-20261214-152928-reference-7c3d: 61/61 IDs identical, max score diff 0; verify: 22/22 files intact |
 | Test | RUN-20261214-152922-test-592b | COMPLETED, evidence v1 100% COMPLETE; frozen (alert ids sha 8b570c59…) then evaluated | 82 alerts (High 22, Medium 60). **Found 11/11 (recall 100%)**, precision 23/82 = 28.0% (groups 12/54 = 22.2%). All 59 unmatched alerts have the same alert_id as an alert on the untouched reference (genuine movements); all 22 alerts new in the test set match a deliberate error. Register hash matches. |
+
+## Remaining manual tasks (team)
+1. Real reviewer-time test with humans (page 6, label "real"), then fill docs/REVIEWER_TIME_TEST.md §6.
+2. Rehearse the demo (docs/DEMO_SCRIPT.md); confirm slot length (brief §6.4 says 12 min + 8 min questions).
+3. Submit before Wed 16 Dec 2026, 12:00 Paris (docs/SUBMISSION_CHECKLIST.md).

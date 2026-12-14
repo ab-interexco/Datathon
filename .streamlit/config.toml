@@ -10,6 +10,7 @@ font = "sans serif"
 [server]
 headless = false
 runOnSave = false
+address = "localhost"  # only this PC can open the app (QA D-05; no login, NFR-07)
 
 [browser]
 gatherUsageStats = false
