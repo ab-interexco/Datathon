@@ -132,6 +132,28 @@ const DICTS = {
     closed_by: { label: "Your name or ID", official: "closed_by", help: "" },
   } as Dict,
 
+  /** The 10 components of the proof folder (brief Appendix B), "What's inside". */
+  evidenceItem: {
+    run_identity: { label: "Who ran it and when", official: "Run identity" },
+    input: { label: "The exact file used, with its fingerprint", official: "Input" },
+    configuration: { label: "The settings used", official: "Configuration" },
+    model: { label: "How each method works", official: "Model" },
+    execution: { label: "Step-by-step log", official: "Execution" },
+    alerts: { label: "Every alert with its explanation", official: "Alerts" },
+    review: { label: "Your decisions", official: "Review" },
+    output: { label: "Report and summary numbers", official: "Output" },
+    reproducibility: { label: "How to run it again", official: "Reproducibility" },
+    file_index: { label: "List of every file, with fingerprints", official: "File index" },
+  } as Dict,
+
+  /** Evidence controls (catalogue EV-01..EV-04). */
+  control: {
+    "EV-01": { label: "Enough of the folder is complete", official: "EV-01 Evidence completeness" },
+    "EV-02": { label: "Nothing essential is missing", official: "EV-02 Blocking items" },
+    "EV-03": { label: "Nothing was changed", official: "EV-03 Verify integrity" },
+    "EV-04": { label: "Running it again gives the same result", official: "EV-04 Replay" },
+  } as Dict,
+
   /** Feedback labels for a False alarm (profile review.feedback_labels). */
   feedback: {
     threshold_too_low: { label: "Limit too strict", official: "threshold_too_low" },

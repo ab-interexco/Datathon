@@ -1,21 +1,6 @@
 import { PageHeader } from "../components/PageHeader";
 import { ComingSoon } from "../components/States";
 
-export function Proof() {
-  return (
-    <>
-      <PageHeader
-        step={4}
-        title="Proof folder"
-        purpose="Everything AEGIS did is saved here, so anyone can check it later or run it again."
-      />
-      <ComingSoon>
-        What's inside the folder, "Check nothing was changed" and "Run it again and compare" arrive in a later batch.
-      </ComingSoon>
-    </>
-  );
-}
-
 export function Practice() {
   return (
     <>

@@ -16,7 +16,9 @@ B3 GET /api/runs/{run_id}/alerts, /alerts.csv, /alerts/{alert_id};
 B4 GET /api/review-rules, GET/POST /api/runs/{run_id}/reviews, GET .../alerts/{alert_id}/reviews,
 POST /api/runs/{run_id}/close-review;
 B5 GET /api/runs/{run_id}/evidence, POST .../verify, POST .../replay, GET .../files/{path},
-GET .../evidence/{version}/download.
+GET .../evidence/{version}/download;
+B6 practice (evaluation/freeze/evaluate), run list filters, reviewer timing test, monitoring,
+settings, catalogue, changes.
 SRS: FR-UI-01 (start page / last check), FR-UI-05 (run list), NFR-02 (UI and CLI share the same
 aegis functions), NFR-07 (local only).
 """
@@ -36,7 +38,7 @@ from starlette.routing import Match
 
 from aegis.version import AEGIS_VERSION
 from api import API_VERSION
-from api import alerts_view, evidence_view, jobs, review_view, views
+from api import alerts_view, evidence_view, jobs, more_view, practice_view, review_view, views
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 WEB_DIST = PROJECT_ROOT / "web" / "dist"
@@ -172,11 +174,35 @@ def health() -> dict:
 
 
 @app.get("/api/runs", tags=["runs"])
-def get_runs() -> list[dict]:
-    """All saved checks, newest first (aegis.pipeline.runs.list_runs; FR-UI-05)."""
+def get_runs(dataset: Optional[str] = None, status: Optional[str] = None, q: Optional[str] = None,
+             replay_of: Optional[str] = None, replays: Optional[str] = None,
+             date_from: Optional[str] = None, date_to: Optional[str] = None):
+    """All saved checks, newest first (aegis.pipeline.runs.list_runs; FR-UI-05). Optional filters
+    (B6): dataset, status (comma lists), q (free text), replay_of, replays=exclude|only,
+    date_from/date_to (YYYY-MM-DD, on started_at)."""
     from aegis.pipeline.runs import list_runs
 
-    return [views.run_list_row(r) for r in list_runs()]
+    fields = []
+    for name, v in (("date_from", date_from), ("date_to", date_to)):
+        if v and not _is_day(v):
+            fields.append({"field": name, "message": "Please give a date like 2026-12-14."})
+    if replays and replays not in ("exclude", "only"):
+        fields.append({"field": "replays", "message": "Use exclude or only."})
+    if fields:
+        return _error(422, "Some values are missing or not valid.", fields=fields)
+    rows = [views.run_list_row(r) for r in list_runs()]
+    return more_view.filter_runs(rows, dataset=dataset, status=status, q=q, replay_of=replay_of,
+                                 replays=replays, date_from=date_from, date_to=date_to)
+
+
+def _is_day(v: str) -> bool:
+    from datetime import date
+
+    try:
+        date.fromisoformat(v)
+        return len(v) == 10
+    except ValueError:
+        return False
 
 
 @app.get("/api/runs/{run_id}", tags=["runs"])
@@ -553,6 +579,286 @@ def get_alert(run_id: str, alert_id: str) -> dict:
     if out is None:
         raise HTTPException(404, f"No alert with the ID {alert_id} in this check.")
     return out
+
+
+# --------------------------------------------------------------------------- B6 endpoints
+class ByBody(BaseModel):
+    by: str = ""
+    role: Optional[str] = None
+
+
+def _need_name(value: str, field: str = "by") -> Optional[JSONResponse]:
+    if not (value or "").strip():
+        return _error(422, "Some values are missing or not valid.",
+                      fields=[{"field": field, "message": "Please type your name or ID."}])
+    return None
+
+
+# ---- Practice results (FR-UI-07, FR-EVAL-01..03). The API never opens data/sealed (CLAUDE.md §5.3).
+@app.get("/api/runs/{run_id}/evaluation", tags=["practice"])
+def get_evaluation(run_id: str) -> dict:
+    """Stored frozen.json / evaluation.json as they are, plus state flags (can_freeze, ...)."""
+    return practice_view.evaluation_payload(_run_dir(run_id))
+
+
+@app.post("/api/runs/{run_id}/freeze", tags=["practice"])
+def post_freeze(run_id: str, body: ByBody):
+    """Lock the answers (FR-EVAL-01): aegis.evaluation.freeze.freeze. Refusal -> 409, verbatim.
+    Already frozen -> 200 with already_frozen true (nothing written)."""
+    run_dir = _run_dir(run_id)
+    bad = _need_name(body.by)
+    if bad:
+        return bad
+    from aegis.evaluation.freeze import FreezeRefused
+
+    try:
+        out = practice_view.do_freeze(run_dir, body.by.strip())
+    except FreezeRefused as exc:
+        return _error(409, str(exc))
+    return out
+
+
+@app.post("/api/runs/{run_id}/evaluate", tags=["practice"])
+def post_evaluate(run_id: str, body: ByBody):
+    """Open the answer card and compare (FR-EVAL-03): aegis.evaluation.evaluate.evaluate, which
+    refuses unfrozen runs before reading the register. Refusals -> 409 with aegis' message.
+    ``by`` goes to the server log (evaluate has no parameter for it)."""
+    run_dir = _run_dir(run_id)
+    bad = _need_name(body.by)
+    if bad:
+        return bad
+    from aegis.config import ConfigError
+    from aegis.evaluation.evaluate import EvaluationRefused
+
+    log.info("Evaluation of %s requested by %s", run_id, body.by.strip())
+    try:
+        return practice_view.do_evaluate(run_dir)
+    except (EvaluationRefused, ConfigError, FileNotFoundError) as exc:
+        return _error(409, str(exc))
+
+
+# ---- Reviewer timing test (FR-UI-08) over aegis.evaluation.reviewer_time (its storage and checks)
+class RtSessionBody(BaseModel):
+    run_id: str = ""
+    reviewer_id: str = ""
+    format_order: str = "AB"
+    n_alerts: Optional[int] = None
+    alert_ids: Optional[list[str]] = None
+    label: str = "rehearsal"
+
+
+class RtDecisionBody(BaseModel):
+    format: str = ""
+    alert_id: str = ""
+    status: str = ""
+    seconds: Optional[float] = None
+    started_at: Optional[str] = None
+    ended_at: Optional[str] = None
+
+
+def _rt_error(exc: Exception) -> JSONResponse:
+    msg = str(exc)
+    return _error(422, msg, fields=[{"field": more_view.field_for(msg, more_view.RT_FIELD_HINTS),
+                                     "message": msg}])
+
+
+def _rt():
+    import importlib
+
+    return importlib.import_module("aegis.evaluation.reviewer_time")
+
+
+@app.get("/api/reviewer-time/settings", tags=["reviewer-time"])
+def get_rt_settings() -> dict:
+    """Limits and labels of the timing test (config/reviewer_time_test_v1.0.yaml)."""
+    s = dict(_rt().load_settings())
+    s.pop("_source", None)
+    s.pop("storage_dir", None)
+    return views.json_safe(s)
+
+
+@app.get("/api/reviewer-time/sessions", tags=["reviewer-time"])
+def get_rt_sessions(run_id: Optional[str] = None) -> list[dict]:
+    """All sessions (oldest first) with progress (reviewer_time.list_sessions)."""
+    return views.json_safe(_rt().list_sessions(run_id))
+
+
+@app.post("/api/reviewer-time/sessions", status_code=201, tags=["reviewer-time"])
+def post_rt_session(body: RtSessionBody):
+    """Set up a session (reviewer_time.create_session): 10-20 alerts picked by the existing seeded
+    selection (or given), reviewer, order AB/BA, label real/rehearsal. Refusal -> 422 verbatim."""
+    rt = _rt()
+    if not (body.run_id or "").strip():
+        return _error(422, "Some values are missing or not valid.",
+                      fields=[{"field": "run_id", "message": "Please choose the check to use."}])
+    _run_dir(body.run_id)  # 404 for an unknown check
+    try:
+        sess = rt.create_session(body.run_id, body.reviewer_id, body.format_order, alert_ids=body.alert_ids,
+                                 n_alerts=body.n_alerts, label=body.label)
+    except (rt.ReviewerTimeError, FileNotFoundError) as exc:
+        return _rt_error(exc)
+    return JSONResponse(status_code=201, content=views.json_safe(sess), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/reviewer-time/sessions/{session_id}", tags=["reviewer-time"])
+def get_rt_session(session_id: str):
+    """One session: its definition, every timed decision (all versions), latest per format+alert."""
+    rt = _rt()
+    try:
+        sess = rt.load_session(session_id)
+    except rt.ReviewerTimeError as exc:
+        raise HTTPException(404, str(exc)) from None
+    latest = rt.latest_decisions(session_id)
+    return views.json_safe({"session": sess, "decisions": rt.decisions(session_id),
+                            "latest": [d for _k, d in sorted(latest.items())],
+                            "progress": {f: sum(1 for (fmt, _a) in latest if fmt == f) for f in rt.FORMATS},
+                            "n_alerts": sess.get("n_alerts")})
+
+
+@app.get("/api/reviewer-time/sessions/{session_id}/alerts", tags=["reviewer-time"])
+def get_rt_alerts(session_id: str, format: str = "A"):  # noqa: A002 - query name of the API
+    """Alerts of the session in format A (series, period, score) or B (explained, ranked)."""
+    rt = _rt()
+    try:
+        rt.load_session(session_id)
+    except rt.ReviewerTimeError as exc:
+        raise HTTPException(404, str(exc)) from None
+    try:
+        return views.json_safe(rt.session_alerts(session_id, format))
+    except rt.ReviewerTimeError as exc:
+        return _rt_error(exc)
+
+
+@app.post("/api/reviewer-time/sessions/{session_id}/decisions", status_code=201, tags=["reviewer-time"])
+def post_rt_decision(session_id: str, body: RtDecisionBody):
+    """Record one timed decision (reviewer_time.record_decision, append-only, version n+1)."""
+    rt = _rt()
+    try:
+        rt.load_session(session_id)
+    except rt.ReviewerTimeError as exc:
+        raise HTTPException(404, str(exc)) from None
+    try:
+        rec = rt.record_decision(session_id, body.format, body.alert_id, body.status, body.seconds,
+                                 started_at=body.started_at, ended_at=body.ended_at)
+    except rt.ReviewerTimeError as exc:
+        return _rt_error(exc)
+    return JSONResponse(status_code=201, content=views.json_safe(rec), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/reviewer-time/sessions/{session_id}/results", tags=["reviewer-time"])
+def get_rt_results(session_id: str):
+    """Results of one session (reviewer_time.summarize): median per format, agreement %, unresolved."""
+    rt = _rt()
+    try:
+        rt.load_session(session_id)
+    except rt.ReviewerTimeError as exc:
+        raise HTTPException(404, str(exc)) from None
+    return views.json_safe(rt.summarize(session_id))
+
+
+@app.get("/api/reviewer-time/summary", tags=["reviewer-time"])
+def get_rt_summary(label: Optional[str] = None):
+    """Results over all sessions (optionally only label=real or label=rehearsal)."""
+    rt = _rt()
+    if label and label not in rt.load_settings()["labels"]:
+        return _error(422, "Some values are missing or not valid.",
+                      fields=[{"field": "label", "message": "Use real or rehearsal."}])
+    return views.json_safe(rt.summarize(None, label=label))
+
+
+# ---- Trends over time (FR-UI-09)
+@app.get("/api/monitoring", tags=["trends"])
+def get_monitoring(dataset: Optional[str] = None, replays: Optional[str] = "exclude") -> dict:
+    """Per run (oldest first) counts as stored + evaluated runs + thresholds in use. aegis has no
+    monitoring function: assembled from the run summaries only (no new statistic)."""
+    from aegis.config import ConfigError, load_app_settings, load_profile
+    from aegis.context import default_profile_path
+    from aegis.pipeline.runs import list_runs
+
+    try:
+        prof = load_profile(default_profile_path(load_app_settings()))
+    except ConfigError:
+        prof = None
+    rows = more_view.filter_runs(list_runs(), dataset=dataset, replays=replays)
+    return more_view.monitoring_payload(rows, prof)
+
+
+# ---- Settings & changes (FR-UI-10, FR-GOV-03)
+class ChangeBody(BaseModel):
+    param: str = ""
+    value: Any = None
+    requested_by: str = ""
+    reason: str = ""
+    approved_by: Optional[str] = None
+
+
+@app.get("/api/settings", tags=["settings"])
+def get_settings() -> dict:
+    """The active profile (read-only): version, full content, the thresholds in use."""
+    from aegis.config import load_profile
+    from aegis.governance.change import active_profile, active_profile_path
+
+    try:
+        active = active_profile()
+        prof = load_profile(active_profile_path())
+    except Exception as exc:  # noqa: BLE001
+        raise _settings_error(exc) from None
+    return more_view.settings_payload(active, prof)
+
+
+@app.get("/api/catalogue", tags=["settings"])
+def get_catalogue() -> dict:
+    """The control catalogue in use (app settings catalogue), every control with all its fields."""
+    from aegis.config import ConfigError, load_app_settings, load_catalogue
+
+    try:
+        app_settings = load_app_settings()
+        cat = load_catalogue(app_settings.catalogue_path)
+    except ConfigError as exc:
+        raise _settings_error(exc) from None
+    return more_view.catalogue_payload(cat, app_settings.catalogue_path)
+
+
+@app.get("/api/changes", tags=["settings"])
+def get_changes() -> list[dict]:
+    """The change log, newest first (aegis.governance.change.read_change_log)."""
+    from aegis.governance.change import read_change_log
+
+    try:
+        log_rows = read_change_log()
+    except Exception as exc:  # noqa: BLE001
+        raise _settings_error(exc) from None
+    return views.json_safe(list(reversed(log_rows)))
+
+
+@app.post("/api/changes", status_code=202, tags=["settings"])
+def post_change(body: ChangeBody):
+    """Request a settings change (FR-GOV-03): aegis.governance.change.request_change in a background
+    job (kind "change"): new profile version, old one kept, non-regression (two runs), change log.
+    Its refusals (ChangeRefused) end the job as REFUSED with the message verbatim."""
+    from aegis.config import ConfigError, load_app_settings
+
+    fields = []
+    if not (body.param or "").strip():
+        fields.append({"field": "param", "message": "Please choose the setting to change."})
+    if body.value is None or (isinstance(body.value, str) and not body.value.strip()):
+        fields.append({"field": "value", "message": "Please give the new value."})
+    if fields:
+        return _error(422, "Some values are missing or not valid.", fields=fields)
+    try:
+        runs_root = load_app_settings().runs_path
+    except ConfigError as exc:
+        raise _settings_error(exc) from None
+    kwargs = {"param": body.param.strip(), "value": body.value, "requested_by": body.requested_by,
+              "reason": body.reason, "approved_by": (body.approved_by or None)}
+    if jobs.registry.running() is not None:
+        return _error(409, "A check is already running. Please wait until it has finished.")
+    try:
+        job = jobs.registry.start_change(kwargs, runs_root=runs_root)
+    except jobs.JobBusy:
+        return _error(409, "A check is already running. Please wait until it has finished.")
+    return JSONResponse(status_code=202, headers={"Cache-Control": "no-store"},
+                        content={"job_id": job.job_id, "kind": "change", "status": job.status})
 
 
 @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"],

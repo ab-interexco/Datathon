@@ -1,6 +1,6 @@
 # AEGIS – Web API (for the React interface)
 
-Version 1.5 · batches B1–B5 (+ D-043…D-051, defect D-07) · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`, `api/review_view.py`, `api/evidence_view.py`
+Version 1.6 · batches B1–B6 (+ D-043…D-051, defect D-07) · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`, `api/review_view.py`, `api/evidence_view.py`, `api/practice_view.py`, `api/more_view.py`
 
 A thin local API over the existing `aegis` package (docs/05_UI_REDESIGN.md §3). **No business logic lives in the API:** every endpoint calls an existing `aegis` function and returns its result as JSON. Official names (statuses, severities, review statuses, control results) are returned exactly as stored; the interface turns them into simple words (`web/src/lib/words.ts`).
 
@@ -390,16 +390,61 @@ A file of the run folder, `path` relative to it (e.g. `evidence_v1/report.html`,
 ### GET /api/runs/{run_id}/evidence/{version}/download[?include=manifest]
 Zip built in memory (nothing written to disk). Default: the folder `evidence_v<k>` (entries `<run_id>_evidence_v<k>/evidence_v<k>/…`), file `<run_id>_evidence_v<k>.zip`. `?include=manifest`: also every run file listed in its manifest (input copy, config snapshot, stage files, logs…) = the complete pack, file `<run_id>_evidence_v<k>_full.zip`. 404 if the version does not exist.
 
-## 7. Planned endpoints (B6) – real `aegis` functions they will call
+## 7. Endpoints delivered (B6 – Practice results, All past checks, Timing test, Trends, Settings)
 
-| Batch | Endpoint | Calls (existing, unchanged) | Notes |
-|---|---|---|---|
-| B6 | `POST /api/runs/{run_id}/freeze` `{frozen_by}` | `aegis.evaluation.freeze.freeze(run_id, frozen_by)`; `FreezeRefused` → 409 | planned (B6). |
-| B6 | `POST /api/runs/{run_id}/evaluate` | `aegis.evaluation.evaluate.evaluate(run_id)`; `EvaluationRefused` → 409 | planned (B6). Only after freeze; the API never reads `data/sealed` itself. |
-| B6 | `GET /api/runs/{run_id}/evaluation` | `load_run()["evaluation"]` (saved `evaluation.json`) | planned (B6). |
-| B6 | `GET /api/reviewer-time/sessions`, `POST /api/reviewer-time/sessions`, `GET /api/reviewer-time/sessions/{id}/alerts?format=A\|B`, `POST /api/reviewer-time/sessions/{id}/decisions`, `GET /api/reviewer-time/summary?session=&label=` | `aegis.evaluation.reviewer_time.list_sessions`, `create_session`, `session_alerts`, `record_decision`, `summarize` | planned (B6). `label` real / rehearsal always returned. |
-| B6 | `GET /api/catalogue` | `aegis.config.load_catalogue()` (path from `load_app_settings().catalogue_path`) | planned (B6). |
-| B6 | `GET /api/changes`, `POST /api/changes` `{param, value, requested_by, reason, approved_by?}` | `aegis.governance.change.read_change_log()`, `request_change()`; `ChangeRefused` → 422 | planned (B6). |
-| B6 | `GET /api/monitoring` | `aegis.pipeline.runs.list_runs()` + `load_run()` per run (counts per run, by method/severity/status) | planned (B6). Counting only, same as the classic Monitoring page. |
+### All past checks – filters on GET /api/runs (FR-UI-05)
+Optional query: `dataset=reference,test` · `status=COMPLETED,FAILED_LOAD` · `q=<text>` (run ID, dataset, started by, status, evidence status, replay_of) · `replay_of=<run_id>` · `replays=exclude|only` · `date_from=YYYY-MM-DD` · `date_to=YYYY-MM-DD` (on `started_at`). Same items as before, newest first. Bad date / `replays` value → 422 with `fields`.
 
-Refusals raised by `aegis` (`ReviewValidationError`, `ReplayRefused`, `FreezeRefused`, `EvaluationRefused`, `ChangeRefused`, `ReviewerTimeError`, `ConfigError`) will be returned with their own plain message (409 or 422), never as 500.
+### Practice results (FR-UI-07, FR-EVAL-01…03)
+**Sealed rule (CLAUDE.md §5.3, D-008): the API never opens `data/sealed`.** It reads the run's `frozen.json` / `evaluation.json` and only the `matching_rule` section of the matching-rule file (dataset, version – never the register path). Only `aegis.evaluation.evaluate.evaluate` reads the register, and it refuses an unfrozen run before touching it (checked in its code: `read_frozen` is its first test).
+
+`GET /api/runs/{run_id}/evaluation`
+```json
+{"run_id": "…", "dataset": "test",
+ "state": {"frozen": true, "evaluated": true, "can_freeze": false, "can_evaluate": false,
+           "alerts_unchanged_since_freeze": true, "practice_dataset": "test", "is_practice_dataset": true},
+ "matching_rule": {"id": "AEGIS-MATCHING-RULE", "version": "1.0", "applies_to_dataset": "test", "text": "…", "file": "matching_rule_v1.0.yaml"},
+ "frozen": {"run_id", "dataset", "frozen_at", "frozen_by", "file", "sha256", "alert_count", "alert_ids_sha256", "note"},   // frozen.json as stored, or null
+ "evaluation": {"run_id", "evaluated_at", "frozen", "matching_rule", "register", "counts": {"errors_total": 11, "errors_found": 11, "errors_missed": 0, "alerts_total": 82, "alerts_matching": 23, "alerts_unmatched": 59, "groups_total": 54, "groups_matching": 12},
+                "recall": 1.0, "precision": 0.2805, "group_precision": …, "by_error_type": {…}, "errors": […], "unmatched_alerts": […]}   // evaluation.json as stored, or null
+}
+```
+`can_freeze` / `can_evaluate` repeat the conditions aegis checks (COMPLETED run with alerts, not yet frozen / frozen, not evaluated, alerts unchanged since freezing, dataset = `practice_dataset`) so the screen can grey the buttons; aegis still decides.
+
+`POST /api/runs/{run_id}/freeze` body `{"by": "<name or ID>", "role"?}` → `aegis.evaluation.freeze.freeze(run, frozen_by=by)`: 200 = the frozen record + `already_frozen` (true → nothing written), `ok`, `message` (e.g. "82 alerts frozen; the run can now be evaluated."). Refusal (`FreezeRefused`: run not COMPLETED, no alerts) → 409 verbatim. Empty `by` → 422. aegis allows freezing any dataset; only the practice dataset can then be evaluated.
+
+`POST /api/runs/{run_id}/evaluate` body `{"by": "<name or ID>"}` → `aegis.evaluation.evaluate.evaluate(run)`: 200 = the evaluation result (same content as `evaluation.json` + `ok`, `message`, `already_evaluated` when it was already saved – then nothing is recomputed). Refusals (`EvaluationRefused`: not frozen, alerts changed since freezing, wrong dataset; missing register/matching rule) → 409 with the aegis message verbatim, e.g. "Run … is not frozen. Freeze it first (…); the register stays sealed until then." `by` is written to the server log only.
+
+### Reviewer timing test (FR-UI-08) – over `aegis.evaluation.reviewer_time` (its storage `reviewer_time/` and its checks, D-030/D-035, QA D-04)
+| Endpoint | Calls | Answer |
+|---|---|---|
+| `GET /api/reviewer-time/settings` | `load_settings()` | `{version, min_alerts: 10, max_alerts: 20, default_alerts: 12, one_alert_per_group, formats: {A, B}, orders: ["AB","BA"], labels: ["real","rehearsal"], max_seconds_per_decision}` |
+| `GET /api/reviewer-time/sessions[?run_id=]` | `list_sessions()` | `[{session_id, run_id, reviewer_id, format_order, label, n_alerts, created_at, decided_A, decided_B, complete}]` oldest first (includes the 2 rehearsal sessions) |
+| `POST /api/reviewer-time/sessions` `{run_id, reviewer_id, format_order: "AB"\|"BA", n_alerts?: 10–20, alert_ids?: [...], label: "real"\|"rehearsal"}` | `create_session()` (seeded selection, one alert per group) | 201 session `{session_id, run_id, dataset, reviewer_id, format_order, label, alert_ids, n_alerts, selection, created_at, timezone, settings_version, formats}` |
+| `GET /api/reviewer-time/sessions/{id}` | `load_session`, `decisions`, `latest_decisions` | `{session, decisions: [every version], latest: [...], progress: {A: n, B: n}, n_alerts}` |
+| `GET /api/reviewer-time/sessions/{id}/alerts?format=A\|B` | `session_alerts()` | A: `[{alert_id, series_id, period, score}]` (bare list); B: full stored alerts in rank order |
+| `POST /api/reviewer-time/sessions/{id}/decisions` `{format, alert_id, status, seconds, started_at?, ended_at?}` | `record_decision()` (append-only, version n+1) | 201 `{session_id, run_id, reviewer_id, label, format_order, format, position, alert_id, status, seconds, started_at, ended_at, version}` |
+| `GET /api/reviewer-time/sessions/{id}/results` | `summarize(id)` | `{label, label_note, sessions, reviewers, decisions, per_format, median_seconds_A, median_seconds_B, time_difference_pct, time_saving_note, agreement_pct, pairs_compared, disagreements, unresolved, unresolved_no_decision, unresolved_deferred, order_effect, per_session}` |
+| `GET /api/reviewer-time/summary[?label=real\|rehearsal]` | `summarize(None, label)` | same shape, over all sessions |
+
+Refusals (`ReviewerTimeError`) → 422 `{"detail": "<aegis message>", "fields": [{"field", "message"}]}` (e.g. "A reviewer ID is required." → `reviewer_id`; "Choose between 10 and 20 alerts (30 given)." → `n_alerts`; "Format must be A or B." → `format`; "Seconds must be between 0 and 3600." → `seconds`). Missing `run_id` → 422 "Please choose the check to use."; unknown run or session → 404. Every session and result carries `label` (real / rehearsal) so rehearsal data is never shown as a real measurement.
+
+### Trends over time (FR-UI-09) – GET /api/monitoring[?dataset=&replays=exclude|only]
+aegis has **no monitoring function** (the classic page assembles it from the run reader), so the API does the same from the stored run summaries only – no new statistic. Replays are excluded by default.
+```json
+{"source": "run summaries (aegis has no monitoring function)",
+ "runs": [{"run_id", "started_at", "dataset", "status", "replay_of", "profile_version", "alerts_total", "alerts_by_severity", "alerts_by_method",
+           "groups_total", "rows_excluded", "evidence_version", "evidence_status", "completion_pct", "review_status", "alerts_decided", "alerts_open"}],   // oldest first
+ "evaluations": [{"run_id", "started_at", "errors_total", "errors_found", "errors_missed", "recall", "precision", "evaluated_at"}],   // from stored evaluation.json
+ "thresholds": [{"method": "M2", "control_id": "DT-01", "param": "detection.robust_z.threshold", "setting": "Robust z-score alert limit", "value": 3.5}, "… 13 rows, same list as the classic Monitoring page"]}
+```
+
+### Settings & changes (FR-UI-10, FR-GOV-03)
+- `GET /api/profiles` (B2): active profile + all versions.
+- `GET /api/settings` → `{active: {path, version, set_at, set_by, change_id, source}, profile_id, version, content: <the whole active profile, read-only>, thresholds: [same rows as /api/monitoring]}`.
+- `GET /api/catalogue` → `{file: "control_catalogue_v1.1.yaml", version, effective_date, owner_role, severity_levels, controls: [{id, name, objective, type, stage, data, fields, rule, parameters, threshold, severity_on_fail, frequency, owner, reviewer_role, output, evidence, on_failure, resolution, version, effective_date}]}` (22 controls).
+- `GET /api/changes` → change log (`governance/change_log.jsonl`), newest first: `[{change_id, at, requested_by, approved_by, reason, param, old_value, new_value, profile_id, old_version, new_version, old_file, new_file, new_file_sha256, archived_copy, non_regression: {result, message, baseline, candidate, alerts_added, alerts_removed, …}, activated}]` (empty today).
+- `POST /api/changes` body `{param: "detection.robust_z.threshold", value: 4.0 | "4", requested_by, reason, approved_by?}` → **202** `{job_id, kind: "change", status: "RUNNING"}`. Runs `aegis.governance.change.request_change` in a background job: it creates the new profile version (old one kept, archived), runs the **non-regression check (two reference runs, a few seconds)**, appends the change log and activates the new version only if non-regression passes. Poll `GET /api/jobs/{job_id}` (`stages` is null for this kind): `COMPLETED` → `result` = the change-log record + `ok`, `message`; `REFUSED` → `message` = aegis' `ChangeRefused` text verbatim and `result: {"fields": [{"field": "requested_by"|"reason"|"param"|"value"|null, "message"}]}` (e.g. "'requested by' is required.", "'profile.version' is managed by the workflow and cannot be changed directly.", "Setting 'x' does not exist in the profile …", "'…' already has the value 3.5: nothing to change.", "New value … does not have the same type …"); `FAILED` otherwise. Empty `param` / `value` → 422 at once; another job running → 409. aegis defines no role for changes, so the API checks none.
+
+## 8. Endpoint index
+B1 `GET /api/health` · `GET /api/runs` · `GET /api/runs/{id}` — B2 `POST /api/runs` · `GET /api/jobs` · `GET /api/jobs/{job_id}` · `GET /api/datasets` · `GET /api/profiles` — B3 `GET /api/runs/{id}/alerts` · `GET /api/runs/{id}/alerts.csv` · `GET /api/runs/{id}/alerts/{alert_id}` — B4 `GET /api/review-rules` · `GET|POST /api/runs/{id}/reviews` · `GET /api/runs/{id}/alerts/{alert_id}/reviews` · `POST /api/runs/{id}/close-review` · `GET /api/runs/{id}/feedback.csv` — B5 `GET /api/runs/{id}/evidence` · `POST /api/runs/{id}/verify` · `POST /api/runs/{id}/replay` · `GET /api/runs/{id}/files/{path}` · `GET /api/runs/{id}/evidence/{k}/download` — B6 `GET /api/runs/{id}/evaluation` · `POST /api/runs/{id}/freeze` · `POST /api/runs/{id}/evaluate` · `GET /api/reviewer-time/settings` · `GET|POST /api/reviewer-time/sessions` · `GET /api/reviewer-time/sessions/{id}` · `GET /api/reviewer-time/sessions/{id}/alerts` · `POST /api/reviewer-time/sessions/{id}/decisions` · `GET /api/reviewer-time/sessions/{id}/results` · `GET /api/reviewer-time/summary` · `GET /api/monitoring` · `GET /api/settings` · `GET /api/catalogue` · `GET|POST /api/changes`.

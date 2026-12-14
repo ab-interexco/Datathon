@@ -171,6 +171,18 @@ export interface RunDetail extends RunSummary {
   };
   frozen?: boolean;
   evaluated?: boolean;
+  replays?: {
+    count?: number;
+    last?: {
+      original_run_id?: string;
+      replay_run_id?: string;
+      identical?: boolean;
+      max_score_diff?: number | null;
+      tolerance?: number | null;
+      replayed_at?: string;
+      message?: string;
+    } | null;
+  } | null;
 }
 
 export interface Health {
@@ -458,4 +470,104 @@ export interface CloseReviewAnswer {
 
 export function closeReview(runId: string, closedBy: string, role: string): Promise<CloseReviewAnswer> {
   return api.post(`/api/runs/${encodeURIComponent(runId)}/close-review`, { closed_by: closedBy, role });
+}
+
+/* ----------------------------------------------------------- B5: proof folder */
+export interface EvidenceItem {
+  id: string;
+  label?: string;
+  present: boolean;
+  applicable: boolean;
+  numerator?: number;
+  denominator?: number;
+  excluded?: number;
+  missing?: number;
+  pct?: number | null;
+}
+export interface ManifestFile {
+  path: string;
+  sha256?: string;
+  bytes?: number;
+  component?: string;
+  format?: string;
+  status?: string;
+  created_at?: string;
+}
+export interface EvidenceAnswer {
+  run_id: string;
+  version: number;
+  versions: number[];
+  latest_version?: number;
+  status: string;
+  status_reason?: string | null;
+  completion_pct?: number | null;
+  threshold?: number | null;
+  numerator?: number | null;
+  denominator?: number | null;
+  excluded_count?: number | null;
+  missing_count?: number | null;
+  missing?: Array<{ item?: string; reason?: string; item_id?: string; section?: string; required?: boolean }>;
+  blockers?: Array<Record<string, unknown> | string>;
+  controls?: Record<string, { result?: string; plain?: string; detail?: string }>;
+  items?: EvidenceItem[];
+  created_at?: string | null;
+  trigger?: string | null;
+  manifest?: { file_count?: number; hash_algorithm?: string; files?: ManifestFile[]; note?: string } | null;
+  folder_files?: string[];
+  report_path?: string | null;
+  download_path?: string | null;
+  [key: string]: unknown;
+}
+
+export function getEvidence(runId: string, version?: number | null, signal?: AbortSignal): Promise<EvidenceAnswer> {
+  const q = version ? `?version=${version}` : "";
+  return api.get<EvidenceAnswer>(`/api/runs/${encodeURIComponent(runId)}/evidence${q}`, signal);
+}
+
+export interface VerifyAnswer {
+  version?: number;
+  intact: boolean;
+  checked: number;
+  ok: number;
+  changed: string[];
+  missing: string[];
+  appended?: string[];
+  extra?: string[];
+  verified_at?: string;
+  message?: string;
+}
+
+export function verifyEvidence(runId: string, version?: number | null): Promise<VerifyAnswer> {
+  return api.post(`/api/runs/${encodeURIComponent(runId)}/verify`, version ? { version } : {});
+}
+
+export interface ReplayResult {
+  original_run_id?: string;
+  replay_run_id?: string;
+  identical?: boolean;
+  ids_identical?: boolean;
+  alerts_compared?: number;
+  alerts_original?: number;
+  alerts_replay?: number;
+  max_score_diff?: number | null;
+  tolerance?: number | null;
+  only_in_original?: string[];
+  only_in_replay?: string[];
+  scores_over_tolerance?: unknown[];
+  replayed_at?: string;
+  message?: string;
+  [key: string]: unknown;
+}
+
+export function startReplay(runId: string, runBy: string): Promise<StartRunAnswer & { replay_of?: string }> {
+  return api.post(`/api/runs/${encodeURIComponent(runId)}/replay`, { run_by: runBy });
+}
+
+/** Address of a file of the run folder (each path segment encoded). */
+export function runFileUrl(runId: string, path: string): string {
+  return `/api/runs/${encodeURIComponent(runId)}/files/${path.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+export function evidenceZipUrl(runId: string, version: number, full = false): string {
+  return `/api/runs/${encodeURIComponent(runId)}/evidence/${version}/download${full ? "?include=manifest" : ""}`;
 }

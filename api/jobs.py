@@ -112,7 +112,7 @@ class Job:
                 stages = views.job_stages(self.runs_root / run_id, running=self.status == RUNNING)
             except Exception:  # noqa: BLE001 - polling must never fail
                 stages = None
-        if stages is None:
+        if stages is None and self.kind != "change":
             stages = views.empty_stages(starting=self.status == RUNNING)
         extra = {"replay_of": self.replay_of} if self.kind == "replay" else {}  # B2 run-job keys unchanged
         return views.json_safe(extra | {
@@ -176,6 +176,39 @@ class JobRegistry:
         threading.Thread(target=self._replay, args=(job, Path(run_dir)), name=job.job_id,
                          daemon=True).start()
         return job
+
+    def start_change(self, kwargs: dict, *, runs_root: Path) -> Job:
+        """Start aegis.governance.change.request_change(**kwargs) in a background thread: it creates
+        the new profile version and runs the non-regression check (two runs). Raises JobBusy."""
+        job = Job("change", "", kwargs.get("requested_by") or "", runs_root, "UTC")
+        job.message = "The settings change is being checked (two test runs)."
+        self._register(job)
+        threading.Thread(target=self._change, args=(job, dict(kwargs)), name=job.job_id,
+                         daemon=True).start()
+        return job
+
+    @staticmethod
+    def _change(job: Job, kwargs: dict) -> None:
+        import importlib
+
+        from api.more_view import CHANGE_FIELD_HINTS, field_for
+
+        mod = importlib.import_module("aegis.governance.change")
+        try:
+            rec = mod.request_change(**kwargs)
+            job.result = views.json_safe(rec)
+            job.message = rec.get("message") or "The settings change is recorded."
+            job.status = "COMPLETED"
+        except mod.ChangeRefused as exc:
+            job.result = {"fields": [{"field": field_for(str(exc), CHANGE_FIELD_HINTS), "message": str(exc)}]}
+            job.message = str(exc)
+            job.status = REFUSED
+        except Exception as exc:  # noqa: BLE001
+            views.log.exception("Job %s: settings change failed", job.job_id)
+            job.message = f"The settings change could not be completed: {exc}"
+            job.status = "FAILED"
+        finally:
+            job.ended_at = datetime.now().astimezone().isoformat(timespec="seconds")
 
     @staticmethod
     def _replay(job: Job, run_dir: Path) -> None:
