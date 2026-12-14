@@ -161,9 +161,10 @@ def _cmd_reviewer_time(args: argparse.Namespace) -> int:
 
 def list_runs(dataset: Optional[str] = None, status: Optional[str] = None) -> list[dict]:
     """Runs of the runs folder (newest first) via aegis.pipeline.runs, optionally filtered."""
+    from aegis.context import runs_root
     from aegis.pipeline.runs import list_runs as _list_runs
 
-    rows = _list_runs()
+    rows = _list_runs(runs_root())  # runs_root() reports settings problems (e.g. a bad env var)
     if dataset:
         rows = [r for r in rows if r.get("dataset") == dataset]
     if status:

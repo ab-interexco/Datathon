@@ -300,7 +300,10 @@ def test_FR_EVD_09_replay_identical_ids_and_scores(which, request, tmp_path, rep
     assert out["same_input"]
     name = out["file"]
     assert (run_dir / name).is_file(), "replay file missing in the original run folder"
-    new_dir = session_app.runs_path / out["replay_run_id"]
+    # the replay run goes next to the original (runs_dir = original parent) or to the configured folder
+    candidates = [run_dir.parent / out["replay_run_id"], session_app.runs_path / out["replay_run_id"]]
+    new_dir = next((c for c in candidates if c.is_dir()), None)
+    assert new_dir is not None, "replay run folder not found"
     assert (new_dir / name).is_file(), "replay file missing in the replay run folder"
     assert read_json_file(new_dir / "run.json")["replay_of"] == read_json_file(run_dir / "run.json")["run_id"]
     from aegis.evidence.verify import verify

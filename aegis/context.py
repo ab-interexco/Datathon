@@ -378,7 +378,9 @@ def create_run_context(
     tz = ZoneInfo(profile.review.timezone)
     started = (now or (now_fn() if now_fn else datetime.now(tz))).astimezone(tz)
 
-    runs_root = app.runs_path
+    runs_root = resolve_path(request.runs_dir) if request.runs_dir else app.runs_path
+    if "sealed" in {part.lower() for part in runs_root.parts}:  # guard, decision D-008
+        raise ConfigError(f"The runs folder {runs_root} points into the sealed folder; not allowed")
     runs_root.mkdir(parents=True, exist_ok=True)
     run_dir: Optional[Path] = None
     run_id = ""

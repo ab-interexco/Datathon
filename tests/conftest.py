@@ -220,3 +220,48 @@ def test_run(session_app):
 def read_json_file(path: Path):
     with open(path, encoding="utf-8") as fh:
         return _json.load(fh)
+
+
+# =====================================================================================
+# Phase 2: isolate the whole application (CLI, UI, governance, reviewer-time) in tmp folders.
+# Uses the D-03 environment variables when the code honours them, and also patches
+# ``load_app_settings`` in every loaded aegis module so in-process calls never touch the real runs/.
+# =====================================================================================
+import os as _os
+import subprocess as _subprocess
+import sys as _sys
+
+
+def env_override_supported() -> bool:
+    """True when a fresh Python process honours AEGIS_RUNS_DIR (qa D-03)."""
+    probe = PROJECT_ROOT / "runs"  # any folder different from a marker
+    marker = "__qa_env_probe__"
+    env = dict(_os.environ, AEGIS_RUNS_DIR=str(Path(_os.environ.get("TEMP", ".")) / marker))
+    code = "from aegis.config import load_app_settings as l; print(l().runs_path)"
+    try:
+        out = _subprocess.run([_sys.executable, "-c", code], cwd=PROJECT_ROOT, env=env, capture_output=True,
+                              text=True, timeout=60)
+    except Exception:  # noqa: BLE001
+        return False
+    return out.returncode == 0 and marker in out.stdout and str(probe) not in out.stdout
+
+
+@pytest.fixture
+def isolated(tmp_path, monkeypatch):
+    """App settings with a tmp runs folder, active everywhere in this process (and via env vars)."""
+    import aegis.config as config
+
+    app = make_app_settings(tmp_path / "iso")
+    app_file = Path(app.source_path) if getattr(app, "source_path", None) else None
+    orig = config.load_app_settings
+
+    def fake(path=None):
+        return app if path is None else orig(path)
+
+    for name, mod in list(_sys.modules.items()):
+        if (name == "aegis" or name.startswith("aegis.")) and getattr(mod, "load_app_settings", None) is orig:
+            monkeypatch.setattr(mod, "load_app_settings", fake)
+    monkeypatch.setenv("AEGIS_RUNS_DIR", str(app.runs_path))
+    if app_file is not None:
+        monkeypatch.setenv("AEGIS_APP_SETTINGS", str(app_file))
+    return app

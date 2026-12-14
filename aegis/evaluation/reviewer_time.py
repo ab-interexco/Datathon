@@ -398,6 +398,51 @@ def summarize(session: Optional[str] = None, *, label: Optional[str] = None,
     }
 
 
+def _precheck_session(session: dict, order: str, decs: list, settings_path) -> None:
+    """Validate a whole session (settings, run, alerts, every decision) before anything is written."""
+    s = load_settings(settings_path)
+    if not str(session.get("reviewer_id") or "").strip():
+        raise ReviewerTimeError("A reviewer ID is required.")
+    norm = order.upper().replace("->", "").replace("→", "").replace(" ", "")
+    if norm not in s["orders"]:
+        raise ReviewerTimeError(f"Format order must be one of {', '.join(s['orders'])}.")
+    if session.get("label", "rehearsal") not in s["labels"]:
+        raise ReviewerTimeError(f"Label must be one of {', '.join(s['labels'])}.")
+    ids = list(dict.fromkeys(str(a) for a in (session.get("alert_ids") or [])))
+    lo, hi = int(s["min_alerts"]), int(s["max_alerts"])
+    if not lo <= len(ids) <= hi:
+        raise ReviewerTimeError(f"Choose between {lo} and {hi} alerts ({len(ids)} given).")
+    sid = session.get("session_id")
+    if sid and _session_path(str(sid), s).exists():
+        raise ReviewerTimeError(f"A session with ID {sid} already exists.")
+    try:
+        st = load_run_state(_run_dir(session.get("run_id")))
+    except FileNotFoundError as exc:
+        raise ReviewerTimeError(str(exc)) from exc
+    known = {str(a.get("alert_id")) for a in st.alerts}
+    unknown = [a for a in ids if a not in known]
+    if unknown:
+        raise ReviewerTimeError(f"Alert(s) not in run {st.run_id}: {', '.join(unknown[:5])}")
+    allowed = [x for x in (st.profile.review.statuses if st.profile else []) if x != "New"]
+    max_s = float(s.get("max_seconds_per_decision", 3600))
+    for d in decs:
+        if not isinstance(d, dict):
+            raise ReviewerTimeError("Each decision must be a dictionary.")
+        if str(d.get("format", "")).upper() not in FORMATS:
+            raise ReviewerTimeError("Each decision needs a format A or B.")
+        if str(d.get("alert_id")) not in ids:
+            raise ReviewerTimeError(f"Decision on alert {d.get('alert_id')} which is not in the session.")
+        if d.get("status") not in allowed:
+            raise ReviewerTimeError(f"Status must be one of: {', '.join(allowed)} "
+                                    f"(alert {d.get('alert_id')}, format {d.get('format')}).")
+        try:
+            secs = float(d.get("seconds"))
+        except (TypeError, ValueError) as exc:
+            raise ReviewerTimeError(f"Seconds must be a number (alert {d.get('alert_id')}).") from exc
+        if not 0 <= secs <= max_s:
+            raise ReviewerTimeError(f"Seconds must be between 0 and {max_s:g} (alert {d.get('alert_id')}).")
+
+
 def record_session(session: dict, *, settings_path: Optional[str | Path] = None) -> dict:
     """UI entry point: store a whole session at once (FR-UI-08).
 
@@ -410,11 +455,7 @@ def record_session(session: dict, *, settings_path: Optional[str | Path] = None)
         raise ReviewerTimeError("The session must be a dictionary.")
     order = str(session.get("order") or session.get("format_order") or "AB")
     decs = session.get("decisions") or []
-    for d in decs:  # check every decision before writing anything
-        if str(d.get("format", "")).upper() not in FORMATS:
-            raise ReviewerTimeError("Each decision needs a format A or B.")
-        if d.get("alert_id") not in (session.get("alert_ids") or []):
-            raise ReviewerTimeError(f"Decision on alert {d.get('alert_id')} which is not in the session.")
+    _precheck_session(session, order, decs, settings_path)  # qa D-04: nothing written if invalid
     sess = create_session(
         session.get("run_id"), session.get("reviewer_id"), order,
         alert_ids=session.get("alert_ids"), label=session.get("label", "rehearsal"),

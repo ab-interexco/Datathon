@@ -14,6 +14,7 @@ Every loaded object remembers its source file and SHA-256 (``.source_path``, ``.
 """
 from __future__ import annotations
 
+import os
 import re
 from datetime import date
 from pathlib import Path
@@ -625,10 +626,45 @@ def load_catalogue(path: str | Path) -> Catalogue:
     return _build(Catalogue, _read_yaml(p, "control catalogue"), p, "control catalogue")
 
 
+ENV_APP_SETTINGS = "AEGIS_APP_SETTINGS"
+ENV_RUNS_DIR = "AEGIS_RUNS_DIR"
+
+
+def _env(name: str) -> Optional[str]:
+    v = os.environ.get(name)
+    return v.strip() if v and v.strip() else None
+
+
 def load_app_settings(path: str | Path | None = None) -> AppSettings:
-    """Load config/app_settings_v1.0.yaml (dataset files, default config files, runs folder)."""
-    p = resolve_path(path) if path is not None else DEFAULT_APP_SETTINGS
-    return _build(AppSettings, _read_yaml(p, "application settings"), p, "application settings")
+    """Load the application settings (dataset files, default config files, runs folder).
+
+    Which file (NFR-05, QA defect D-03): ``path`` if given, else the file named by the environment
+    variable AEGIS_APP_SETTINGS (absolute or relative to the project root), else
+    config/app_settings_v1.0.yaml. Then, if AEGIS_RUNS_DIR is set, it replaces ``runs_dir`` (absolute
+    or relative to the project root) whatever the file says. Empty variables are ignored.
+    """
+    env_file = _env(ENV_APP_SETTINGS)
+    if path is not None:
+        p = resolve_path(path)
+    elif env_file:
+        p = resolve_path(env_file)
+        if not p.is_file():
+            raise ConfigError(
+                f"The environment variable {ENV_APP_SETTINGS} points to {p}, which is not a file."
+            )
+    else:
+        p = DEFAULT_APP_SETTINGS
+    data = _read_yaml(p, "application settings")
+    runs_override = _env(ENV_RUNS_DIR)
+    if runs_override:
+        data = {**data, "runs_dir": runs_override}
+    try:
+        return _build(AppSettings, data, p, "application settings")
+    except ConfigError as exc:
+        if runs_override:
+            raise ConfigError(f"{exc}\n  (runs_dir comes from the environment variable "
+                              f"{ENV_RUNS_DIR}={runs_override!r})") from exc
+        raise
 
 
 def load_all(
@@ -683,6 +719,8 @@ __all__ = [
     "load_catalogue",
     "load_all",
     "load_app_settings",
+    "ENV_APP_SETTINGS",
+    "ENV_RUNS_DIR",
     "load_yaml_version",
     "profile_hash",
     "catalogue_hash",

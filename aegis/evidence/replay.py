@@ -102,7 +102,8 @@ def replay(run_id: str | Path, run_by: str = "replay") -> dict:
     tol = float(state.snapshot_profile.evidence.replay_score_tolerance)
 
     req = RunRequest(dataset=state.dataset or "replay", input_path=str(orig_dir / state.input_files[0]),
-                     config_dir=str(snap), replay_of=state.run_id, run_by=run_by)
+                     config_dir=str(snap), replay_of=state.run_id, run_by=run_by,
+                     runs_dir=str(orig_dir.parent))
     result = run(req)
     new_dir = Path(result.run_dir)
     new_alerts = _alerts(new_dir) or {}

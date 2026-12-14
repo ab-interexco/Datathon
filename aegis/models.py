@@ -274,6 +274,8 @@ class RunRequest(_Model):
     #                                  input_path, else the meta of the dataset in app settings
     config_dir: Optional[str] = None  # replay: folder holding a config_snapshot
     replay_of: Optional[str] = None  # replay: run_id of the original run
+    runs_dir: Optional[str] = None  # folder where the new run folder is created (default: app
+    #                                 settings runs folder; replay passes the original run's parent)
 
 
 class RunIdentity(_Model):

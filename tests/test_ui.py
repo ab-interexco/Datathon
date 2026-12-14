@@ -1,8 +1,8 @@
 """UI smoke and behaviour tests (FR-UI-01..12) with streamlit.testing.v1.AppTest (no server started).
 
-Runs root: the app reads it from config/app_settings (no override yet, qa D-03). Until an override
-exists the tests patch ``aegis.config.load_app_settings`` in-process so the app reads a tmp runs
-folder (empty -> sample fixture; or the session's real reference/test runs).
+Runs root: the app is pointed at a tmp app-settings file / runs folder with the environment variables
+AEGIS_APP_SETTINGS and AEGIS_RUNS_DIR (qa D-03 fix): empty folder -> sample fixture; or the session's
+real reference/test runs.
 SAFETY: the "Open error register and compare" button is never clicked; evaluate() is never called.
 """
 from __future__ import annotations
@@ -38,13 +38,12 @@ def point_app_at(monkeypatch):
     """Factory: point_app_at(app_settings) – the app (state.app_settings) then reads that runs folder."""
     import streamlit as st
 
-    import aegis.config as config
-
     if str(APP) not in sys.path:
         sys.path.insert(0, str(APP))
 
     def _point(app_settings):
-        monkeypatch.setattr(config, "load_app_settings", lambda path=None: app_settings)
+        monkeypatch.setenv("AEGIS_APP_SETTINGS", str(app_settings.source_path))
+        monkeypatch.setenv("AEGIS_RUNS_DIR", str(app_settings.runs_path))
         st.cache_resource.clear()
         st.cache_data.clear()
 
