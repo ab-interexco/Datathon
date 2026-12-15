@@ -55,13 +55,13 @@ def load_settings() -> dict:
     s = doc.get("identity_settings") if isinstance(doc, dict) else None
     if not isinstance(s, dict):
         raise ConfigError(f"The identity settings file {path.name} has no 'identity_settings' section.")
-    missing = [k for k in ("email_pattern", "max_length", "cookie_name", "max_age_hours", "find_pattern")
-               if k not in s]
+    missing = [k for k in ("email_pattern", "max_length", "cookie_name", "max_age_hours") if k not in s]
     if missing:
         raise ConfigError(f"The identity settings file {path.name} is missing: {', '.join(missing)}.")
     s = dict(s)
+    # one pattern for both (defect D-21): an address that can be signed in with is always found and masked
     s["_email_re"] = re.compile(str(s["email_pattern"]))
-    s["_find_re"] = re.compile(str(s["find_pattern"]))
+    s["_find_re"] = re.compile(str(s["email_pattern"]), re.IGNORECASE)
     with _lock:
         _cache.update(key=(str(path), mtime), value=s)
     return s
@@ -73,7 +73,7 @@ def normalise(email: Any) -> str:
 
 
 def valid_email(email: str, s: dict) -> bool:
-    return 0 < len(email) <= int(s["max_length"]) and bool(s["_email_re"].match(email))
+    return 0 < len(email) <= int(s["max_length"]) and s["_email_re"].fullmatch(email) is not None
 
 
 # --------------------------------------------------------------------------- cookie

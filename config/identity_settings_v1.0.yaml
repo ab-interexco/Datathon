@@ -7,8 +7,10 @@
 
 identity_settings:
   version: "1.0"
-  # A simple check: one @, no spaces, a dot in the part after the @, at most 254 characters.
-  email_pattern: '^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$'
+  # Plain ASCII work emails only (defect D-21): the part before the @ uses a-z 0-9 . _ % + -, the domain
+  # labels a-z 0-9 -, ending with a top-level domain of letters; at most 254 characters, compared in lower
+  # case. The SAME pattern finds the addresses to mask, so every accepted address is always fully masked.
+  email_pattern: '[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}'
   max_length: 254
   cookie_name: aegis_identity
   max_age_hours: 12
@@ -17,8 +19,6 @@ identity_settings:
   mask_in_public_mode: true
   mask_keep_chars: 1              # characters kept before the @  (anna@x.fr -> a***@x.fr)
   mask_text: "***"
-  # How addresses are found in answers and downloads to be masked.
-  find_pattern: '[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+'
   # Downloads masked in public mode (by content type); ZIP files are masked member by member.
   mask_content_types: [application/json, text/, application/zip, application/octet-stream, application/vnd.ms-excel,
                        application/x-yaml, application/yaml, application/x-ndjson]

@@ -60,7 +60,10 @@ def loc():
 
 def test_D065_unusual_addresses_recorded_as_signed_in_email(pub) -> None:
     accepted = {k: v for k, v in pub["signin"].items() if v[0] == 200}
-    assert {"plain", "apostrophe", "umlaut", "plus", "upper"} <= set(accepted)
+    assert {"plain", "plus", "upper"} <= set(accepted)
+    # D-21 fix: only plain ASCII work emails are accepted; the others get the 422 sign-in message
+    refused = {k for k, v in pub["signin"].items() if v[0] == 422}
+    assert {"apostrophe", "umlaut", "idn", "underscore", "ampersand", "xss", "quote"} <= refused, pub["signin"]
     assert all(v[2] == 201 for v in accepted.values()), accepted
     assert "spoofed-name" not in pub["stored_reviewers"]  # client person fields ignored (D-069)
     assert "victim.upper@interexco.fr" in pub["stored_reviewers"]  # lower case
@@ -77,15 +80,12 @@ def test_D065_masking_ordinary_addresses_public(pub) -> None:
     assert bad == [], "\n".join(bad[:10])
 
 
-@pytest.mark.xfail(strict=True, reason="QA defect D-20: byte-range requests return unmasked parts of addresses")
 def test_D065_D20_masking_byte_ranges_public(pub) -> None:
     assert pub["ranges"] and all(v == 206 or v == 200 for v in pub["ranges"].values())
     bad = [x for x in pub["leaks"] if x.startswith("RANGE")]
     assert bad == [], "\n".join(bad[:10])
 
 
-@pytest.mark.xfail(strict=True, reason="QA defect D-21: accepted addresses with accents, IDN/underscore domains or "
-                                       "' & \" are shown in full or partly unmasked")
 def test_D065_D21_masking_unusual_addresses_public(pub) -> None:
     bad = [x for x in pub["leaks"] if not x.startswith("RANGE")]
     assert bad == [], "\n".join(bad[:10])

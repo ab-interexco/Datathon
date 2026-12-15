@@ -1,0 +1,65 @@
+# AEGIS AI suggestion for reviewers (decision D-070). Owner: pipeline-engineer. Read by api/assist.py only.
+#
+# The AI only SUGGESTS a status and a draft reason ("AI suggestion – you decide"); a person always saves
+# the decision. Detection, alerts, scores and replay do not use it. Every call is appended to
+# runs/<run_id>/ai_suggestions.jsonl (evidence). Off on the online demo.
+# The API key is NEVER written here: only the name of the environment variable, and the name of a
+# git-ignored file the user creates (KEY=VALUE lines) that is read only when the variable is not set.
+
+ai_assist_settings:
+  version: "1.0"
+  provider: anthropic                # anthropic | local | off   ("local" = placeholder for a later version)
+  model: claude-opus-5-5
+  effort: low                        # output_config.effort: low | medium | high
+  max_tokens: 16000
+  timeout_seconds: 60
+  max_retries: 2
+  # server-side fallback when the model declines (beta header + "default" fallback chain)
+  fallback_beta: server-side-fallback-2026-07-01
+  fallbacks: default
+  api_key_env: ANTHROPIC_API_KEY
+  secrets_file: secrets.local.env    # project-root file, git-ignored; read only if the variable is unset
+  enabled_in_public_mode: false
+  log_file: ai_suggestions.jsonl     # in the run folder, append-only
+  # RV-03 (accepted-proposal check): alert when this share of decided suggestions was accepted unchanged
+  rv03_accept_unchanged_threshold_pct: 80
+  # Limits checked on every answer (the answer is refused with a plain message otherwise)
+  reason_max_words: 60
+  what_to_check_max_items: 3
+  what_to_check_max_words: 20
+  confidence_levels: [low, medium, high]
+  # Size limits of what is sent (public BIS data of one alert only)
+  max_supporting_observations: 24
+  max_previous_decisions: 5
+
+  prompt:
+    version: "ai-assist-prompt v1.0"
+    system: |
+      You help a business reviewer decide what to do with ONE alert raised by AEGIS, a data-quality
+      checker for public BIS credit statistics. Rules you must follow:
+      - An alert is a possible issue, never a confirmed error. The person decides; you only suggest.
+      - Answer only from the data given in the message. Do not use outside facts you are not sure of.
+        If the data is not enough to choose, say so: pick "Deferred" and give low confidence.
+      - Choose suggested_status from the allowed statuses only. "Confirmed anomaly" means the value
+        looks wrong in the data; "Expected movement" means a genuine, explainable movement;
+        "False positive" means the check fired although nothing is unusual (give a feedback_label);
+        "Deferred" means more information is needed.
+      - reason_draft: at most {reason_max_words} words, plain English, no jargon, no certainty you do not
+        have. Never write that the value is an error for sure.
+      - feedback_label: only for "False positive", one of the allowed labels; otherwise null.
+      - confidence: low, medium or high.
+      - what_to_check: at most {what_to_check_max_items} short things the reviewer should check
+        (at most {what_to_check_max_words} words each).
+    user: |
+      Allowed statuses and the fields each one needs when the person saves it:
+      {statuses_json}
+
+      Allowed feedback labels (False positive only): {feedback_labels_json}
+
+      The alert (public BIS data):
+      {alert_json}
+
+      Earlier decisions on this alert (newest last; may be empty):
+      {previous_json}
+
+      Suggest a status and a short draft reason for the reviewer.

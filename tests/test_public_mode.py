@@ -37,6 +37,9 @@ BAD_HOST = "This address is not allowed for this application."
 READ_ONLY_POSTS = {"POST /api/unlock", "POST /api/lock", "POST /api/runs/{run_id}/verify",
                    "POST /api/identity", "POST /api/identity/sign-out"}  # D-065: sign-in needs no passcode
 SETTINGS_POSTS = {"POST /api/changes", "POST /api/profiles/activate"}
+AI_OFF = "The AI assistant is switched off on the online demo."  # D-070: refused online, lock or not
+AI_POSTS = {"POST /api/runs/{run_id}/alerts/{alert_id:path}/suggest",
+            "POST /api/runs/{run_id}/alerts/{alert_id:path}/suggest/{suggestion_id}/outcome"}
 
 
 # --------------------------------------------------------------------------- scratch copy + probe
@@ -93,6 +96,8 @@ def test_D064_every_write_route_enumerated_and_401_without_cookie(pub) -> None:
     for name, (status, detail) in writes.items():
         if name in SETTINGS_POSTS:
             assert (status, detail) == (403, SETTINGS_OFF), name
+        elif name in AI_POSTS:
+            assert (status, detail) == (403, AI_OFF), name
         elif name in READ_ONLY_POSTS:
             assert status != 401 and detail not in (LOCKED, SETTINGS_OFF), name
         else:

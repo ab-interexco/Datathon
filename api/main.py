@@ -38,7 +38,7 @@ from starlette.routing import Match
 
 from aegis.version import AEGIS_VERSION
 from api import API_VERSION
-from api import (alerts_view, evidence_view, identity, imports_view, jobs, more_view, practice_view, public_mode,
+from api import (alerts_view, assist, evidence_view, identity, imports_view, jobs, more_view, practice_view, public_mode,
                  review_view, views)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -129,6 +129,10 @@ def _public_refusal(request: Request) -> Optional[JSONResponse]:
         return _error(404, f"There is no API address {path}.")
     if public_mode.is_settings_change(method, path, s) and not s.get("settings_changes_enabled_online"):
         return _error(403, public_mode.SETTINGS_OFF)
+    if method == "POST":
+        ai_off = assist.public_refusal(path)  # D-070: AI assistant off online (before the editing lock)
+        if ai_off:
+            return _error(403, ai_off)
     if public_mode.is_write(method, path, s) and not public_mode.can_edit(request, s):
         return _error(401, public_mode.LOCKED)
     return None
@@ -142,6 +146,10 @@ async def _guard(request: Request, call_next):
     message; the traceback is logged, never returned."""
     public = public_mode.is_public()
     if public:
+        if request.url.path.startswith("/api/"):
+            # defect D-20: no byte ranges in public mode, so every answer is the full, masked body
+            request.scope["headers"] = [(k, v) for k, v in request.scope["headers"]
+                                        if k.lower() not in (b"range", b"if-range")]
         try:
             refusal = _public_refusal(request)
         except Exception:  # noqa: BLE001 - settings missing: refuse rather than open
@@ -163,6 +171,8 @@ async def _guard(request: Request, call_next):
         response.headers.setdefault("Cache-Control", "no-store")
         if public:
             response = await _masked(request, response)
+            if "accept-ranges" in response.headers:
+                del response.headers["accept-ranges"]
     return _with_security_headers(response) if public else response
 
 
@@ -592,8 +602,11 @@ def get_review_rules(run_id: Optional[str] = None) -> dict:
 @app.get("/api/runs/{run_id}/reviews", tags=["review"])
 def get_reviews(run_id: str) -> dict:
     """Every decision version (append-only reviews.jsonl), latest per alert, current status,
-    counts, overdue Deferred reminders (RV-02)."""
-    return review_view.reviews_payload(_run_dir(run_id))
+    counts, overdue Deferred reminders (RV-02), and the RV-03 AI suggestion summary (D-070)."""
+    run_dir = _run_dir(run_id)
+    out = review_view.reviews_payload(run_dir)
+    out["ai_assist"] = _ai_summary(run_dir)
+    return out
 
 
 @app.post("/api/runs/{run_id}/reviews", status_code=201, tags=["review"])
@@ -613,8 +626,10 @@ def post_review(run_id: str, body: DecisionBody, request: Request):
     if errors is not None:
         return JSONResponse(status_code=422, content=review_view.errors_payload(errors),
                             headers={"Cache-Control": "no-store"})
+    ai = assist.record_outcome_from_decision(run_dir, saved if isinstance(saved, dict) else data, who)
     return JSONResponse(status_code=201, headers={"Cache-Control": "no-store"},
-                        content=views.json_safe({"decision": saved, "progress": review_view.progress(run_dir)}))
+                        content=views.json_safe({"decision": saved, "progress": review_view.progress(run_dir),
+                                                 "ai_outcome": ai}))
 
 
 @app.post("/api/runs/{run_id}/close-review", tags=["review"])
@@ -669,6 +684,7 @@ def get_evidence(run_id: str, version: Optional[int] = None) -> dict:
         if not evidence_view.versions_of(run_dir):
             raise HTTPException(404, "This check has no proof folder yet.")
         raise HTTPException(404, f"There is no proof folder version {version} for this check.")
+    out["ai_assist"] = _ai_summary(run_dir)
     return out
 
 
@@ -741,6 +757,68 @@ def get_evidence_zip(run_id: str, version: int, include: Optional[str] = None):
     name = f"{run_id}_evidence_v{version}{'_full' if include == 'manifest' else ''}.zip"
     return Response(content=data, media_type="application/zip",
                     headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{name}"'})
+
+
+# --------------------------------------------------------------------------- D-070 AI suggestion
+class OutcomeBody(BaseModel):
+    outcome: str
+
+
+def _ai_summary(run_dir: Path) -> Optional[dict]:
+    try:
+        return assist.summary(run_dir)
+    except Exception:  # noqa: BLE001 - settings unreadable: no RV-03 block, never a failure
+        log.exception("AI summary unavailable")
+        return None
+
+
+def _assist_error(exc: "assist.AssistError") -> JSONResponse:
+    return _error(exc.status, exc.message)
+
+
+@app.get("/api/assist/status", tags=["ai-assist"])
+def get_assist_status() -> dict:
+    """D-070: {available, provider, model, reason_if_not}. Never reveals the key."""
+    return assist.status(public_mode.is_public())
+
+
+@app.get("/api/runs/{run_id}/assist/summary", tags=["ai-assist"])
+def get_assist_summary(run_id: str):
+    """RV-03: suggestions, decided after a suggestion, accepted unchanged / edited / rejected, share accepted
+    unchanged vs the threshold in config/ai_assist_settings_v1.0.yaml -> OK | ALERT."""
+    run_dir = _run_dir(run_id)
+    out = _ai_summary(run_dir)
+    if out is None:
+        return _error(503, assist.SETTINGS_BROKEN)
+    return out
+
+
+@app.post("/api/runs/{run_id}/alerts/{alert_id:path}/suggest/{suggestion_id}/outcome", status_code=201,
+          tags=["ai-assist"])
+def post_assist_outcome(run_id: str, alert_id: str, suggestion_id: str, body: OutcomeBody, request: Request):
+    """Record what the reviewer did with a suggestion (mainly "rejected"; saving a decision derives it)."""
+    who, refused = _who(request)
+    if refused:
+        return refused
+    run_dir = _run_dir(run_id)
+    try:
+        return views.json_safe(assist.record_outcome(run_dir, alert_id, suggestion_id, body.outcome, who))
+    except assist.AssistError as exc:
+        return _assist_error(exc)
+
+
+@app.post("/api/runs/{run_id}/alerts/{alert_id:path}/suggest", tags=["ai-assist"])
+def post_assist_suggest(run_id: str, alert_id: str, request: Request):
+    """D-070: ask the AI to suggest a status and a draft reason for one alert. The person decides.
+    Every call (exact prompt, raw answer, tokens, request id) is appended to the run's AI log."""
+    who, refused = _who(request)
+    if refused:
+        return refused
+    run_dir = _run_dir(run_id)
+    try:
+        return views.json_safe(assist.suggest(run_dir, alert_id, who, public_mode.is_public()))
+    except assist.AssistError as exc:
+        return _assist_error(exc)
 
 
 @app.get("/api/runs/{run_id}/alerts/{alert_id:path}/reviews", tags=["review"])
