@@ -238,3 +238,15 @@ Results
   - Full suite: **790 passed** (no skip, no xfail).
   - `v2_smoke` and `online_smoke` **PASS**.
   - Gate: **GATE PASSED**.
+- Run 19c, D-083 persistence re-gate (SQLite test double only, never a real database):
+  - New `tests/test_persist_qa.py` (5 tests):
+    - store rows pointing outside the kept folders are never written on restore (`../`, absolute, `C:/`, backslashes, `api/`, `config/roles`), and neither are secrets (`users/session.key`, `*.env`, `*secret*`) or the answer key (`data/sealed`, `*sealed*`);
+    - a damaged row is not restored;
+    - secrets, sealed files and files outside the kept folders are never uploaded, and no connection string or key ends up in the store;
+    - without DATABASE_URL nothing changes: no sync thread, status `enabled: false`, admin only (viewer 403, anonymous 401);
+    - render.yaml holds no secret values.
+  - `v2_smoke` now also checks the Storage card: "Stockage" is shown to the superadmin and hidden from the viewer.
+  - QA test fix: `test_public_mode::test_D064_dockerfile_and_dockerignore_exclude_answer_key` looked for the removed passcode key in render.yaml. It now checks that DATABASE_URL and AEGIS_MODEL_API_KEY are dashboard-only.
+  - Full suite: 811 passed, 1 failed (that QA test). After the fix, the file re-run passes.
+  - `v2_smoke` **PASS**.
+  - Gate: **GATE PASSED**.

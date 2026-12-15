@@ -286,8 +286,11 @@ def test_D064_dockerfile_and_dockerignore_exclude_answer_key() -> None:
     assert not any(ln.startswith("!") and "sealed" in ln for ln in ign)
     assert "data/raw/" in ign and ".git/" in ign
     rd = (PROJECT_ROOT / "render.yaml").read_text(encoding="utf-8")
-    block = rd.rsplit("key: AEGIS_EDITOR_PASSCODE", 1)[1].split("- key:", 1)[0]
-    assert "sync: false" in block and "value:" not in block  # the passcode is typed in the Render dashboard
+    # secrets are typed in the Render dashboard (V2: no passcode any more; DATABASE_URL and the model key)
+    for key in ("AEGIS_EDITOR_PASSCODE", "DATABASE_URL", "AEGIS_MODEL_API_KEY"):
+        if f"key: {key}" in rd:
+            block = rd.rsplit(f"key: {key}", 1)[1].split("- key:", 1)[0]
+            assert "sync: false" in block and "value:" not in block, key
 
 
 def test_D064_deploy_settings_hold_no_secret_values() -> None:
