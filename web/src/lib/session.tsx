@@ -1,60 +1,64 @@
 /**
- * Online demo "public mode" (D-063 / D-064). GET /api/session is read once at start (and after an
- * unlock). When the API is older or the call fails, the app behaves as on the team PC: nothing locked.
- * Any API answer 401 (editing locked) opens the "Unlock editing" dialog with the API message.
+ * Online demo "public mode" (D-063) and the session flags of GET /api/session. Read once at start
+ * (and again after sign-in). When the API is older or the call fails, the app behaves as on the team PC.
+ *
+ * V2 (D-076): the team passcode and the "Unlock editing" dialog are gone. What a person may change
+ * comes from the roles of their account (lib/identity.tsx useAccess); useEditGate and LockMark now
+ * take the permission a button needs. The server is always the real guard.
  */
 import { useT } from "./i18n";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, LOCKED_EVENT } from "./api";
-import { UnlockDialog } from "../components/UnlockDialog";
+import { api } from "./api";
+import { useAccess, useIdentity } from "./identity";
+import type { Permission } from "./words";
 
 export interface SessionInfo {
   public_mode: boolean;
-  can_edit: boolean;
   banner: string | null;
   settings_changes_enabled: boolean;
   compare_available: boolean;
-  passcode_set?: boolean | null;
+  /** Optional text for the sign-in page (from the server settings, when it sends one). */
+  sign_in_text?: string | null;
 }
 
 /** Team PC (or an older API without /api/session): everything as today. */
 const LOCAL: SessionInfo = {
   public_mode: false,
-  can_edit: true,
   banner: null,
   settings_changes_enabled: true,
   compare_available: true,
-  passcode_set: null,
+  sign_in_text: null,
 };
 
 interface SessionCtx {
   session: SessionInfo;
-  /** Online demo and editing not unlocked yet. */
-  locked: boolean;
   refresh: () => Promise<void>;
-  /** Open the unlock dialog (optional message from the API, shown as is). */
-  askUnlock: (message?: string) => void;
 }
 
-const Ctx = createContext<SessionCtx>({ session: LOCAL, locked: false, refresh: async () => {}, askUnlock: () => {} });
+const Ctx = createContext<SessionCtx>({ session: LOCAL, refresh: async () => {} });
 
 function normalise(d: unknown): SessionInfo {
   if (!d || typeof d !== "object") return LOCAL;
   const b = d as Record<string, unknown>;
-  if (b.public_mode !== true) return LOCAL; // nothing changes on the team PC
+  const signInText =
+    typeof b.sign_in_text === "string" && b.sign_in_text
+      ? b.sign_in_text
+      : typeof b.sign_in_note === "string" && b.sign_in_note
+        ? b.sign_in_note
+        : null;
+  if (b.public_mode !== true) return { ...LOCAL, sign_in_text: signInText }; // nothing else changes on the team PC
   return {
     public_mode: true,
-    can_edit: b.can_edit === true,
     banner: typeof b.banner === "string" && b.banner ? b.banner : null,
     settings_changes_enabled: b.settings_changes_enabled === true,
     compare_available: b.compare_available === true,
-    passcode_set: typeof b.passcode_set === "boolean" ? b.passcode_set : null,
+    sign_in_text: signInText,
   };
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<SessionInfo>(LOCAL);
-  const [dialog, setDialog] = useState<{ open: boolean; message?: string }>({ open: false });
+  const { email } = useIdentity();
 
   const refresh = useCallback(async () => {
     try {
@@ -64,43 +68,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // read at start and whenever the signed-in person changes
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+  }, [refresh, email]);
 
-  const askUnlock = useCallback((message?: string) => setDialog({ open: true, message }), []);
-
-  // A write refused with 401 anywhere in the app: open the dialog with the API message.
-  useEffect(() => {
-    const on = (e: Event) => {
-      const msg = (e as CustomEvent<string>).detail;
-      void refresh();
-      setDialog({ open: true, message: typeof msg === "string" ? msg : undefined });
-    };
-    window.addEventListener(LOCKED_EVENT, on);
-    return () => window.removeEventListener(LOCKED_EVENT, on);
-  }, [refresh]);
-
-  const value = useMemo<SessionCtx>(
-    () => ({ session, locked: session.public_mode && !session.can_edit, refresh, askUnlock }),
-    [session, refresh, askUnlock],
-  );
-
-  return (
-    <Ctx.Provider value={value}>
-      {children}
-      {dialog.open && (
-        <UnlockDialog
-          message={dialog.message}
-          onClose={() => setDialog({ open: false })}
-          onUnlocked={async () => {
-            await refresh();
-            setDialog({ open: false });
-          }}
-        />
-      )}
-    </Ctx.Provider>
-  );
+  const value = useMemo<SessionCtx>(() => ({ session, refresh }), [session, refresh]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export function useSession(): SessionCtx {
@@ -109,30 +83,35 @@ export function useSession(): SessionCtx {
 
 /**
  * For buttons that write: `if (guard()) return;` at the start of the click / submit handler.
- * When editing is locked online it opens the unlock dialog and returns true.
+ * `locked` is true when the person's roles do not give `perm`; `why` names the role needed
+ * (use it as the button's title). The server refuses anyway; this only avoids a useless click.
  */
-export function useEditGate(): { locked: boolean; guard: () => boolean } {
-  const { locked, askUnlock } = useSession();
-  const guard = useCallback(() => {
-    if (!locked) return false;
-    askUnlock();
-    return true;
-  }, [locked, askUnlock]);
-  return { locked, guard };
+export function useEditGate(perm: Permission): { locked: boolean; guard: () => boolean; why: string } {
+  const { can, why } = useAccess();
+  const locked = !can(perm);
+  const guard = useCallback(() => locked, [locked]);
+  return { locked, guard, why: why(perm) };
 }
 
-/** Small lock icon put inside a write button while editing is locked (nothing on the team PC). */
-export function LockMark() {
-  const { locked } = useSession();
+/** Small lock icon put inside a write button when the person's roles do not allow it. */
+export function LockMark({ perm }: { perm: Permission }) {
+  const { can, why } = useAccess();
   const { t } = useT();
-  if (!locked) return null;
+  if (can(perm)) return null;
   return (
     <>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
         <rect x="4" y="11" width="16" height="10" rx="2" />
         <path d="M8 11V7a4 4 0 0 1 8 0v4" />
       </svg>
-      <span className="sr-only"> {t("(locked: needs the team passcode)")}</span>
+      <span className="sr-only"> {t("(not allowed: {why})", { why: why(perm) })}</span>
     </>
   );
+}
+
+/** Grey line under a locked button, so the reason is visible without hovering (touch screens too). */
+export function NeedsRole({ perm, className = "" }: { perm: Permission; className?: string }) {
+  const { can, why } = useAccess();
+  if (can(perm)) return null;
+  return <p className={`m-0 text-sm text-ink-muted ${className}`}>{why(perm)}</p>;
 }

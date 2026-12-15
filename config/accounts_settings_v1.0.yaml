@@ -1,0 +1,53 @@
+# AEGIS accounts settings (V2, decisions D-076 / D-078). Owner: pipeline-engineer. Read by api/accounts.py only.
+#
+# D-078 (final design, at the user's request): no passwords, no links, no emails sent. An administrator
+# adds a person (email + roles, config/roles_v1.0.yaml); the person signs in by typing that email. Only
+# ACTIVE accounts get in. The superadmin below exists automatically (created on first start if missing).
+# SECURITY NOTE: this is identification, not proof of identity - anyone who types an allowed address
+# (the superadmin's too) is signed in as that person. Accepted for the demo (docs/LIMITATIONS.md).
+# Nothing secret is written in this file.
+
+accounts_settings:
+  version: "1.0"
+  superadmin_email: admin@societe-generale.fr      # compared in lower case; cannot be deactivated or lose admin
+  allowed_domains: [societe-generale.fr]           # only these addresses can get an account (exact domain)
+  roles_file: config/roles_v1.0.yaml
+  timezone: Europe/Paris                           # times written in the users file and change log
+
+  # Storage (api/accounts_store.py). Only "file" exists today: users.json = current state,
+  # users_log.jsonl = every change (append-only), session.key = cookie signing key.
+  # TODO later: "postgres" (e.g. Neon, DATABASE_URL from secrets.local.env), same interface.
+  store: file
+  users_dir: users                                 # relative to the project folder; git-ignored, not in the image
+  users_dir_env: AEGIS_USERS_DIR                   # override (tests, online copy, Docker volume e.g. /data/users)
+
+  # Session cookie: HttpOnly, SameSite=Lax, Secure on HTTPS (public mode, a direct HTTPS request, or
+  # X-Forwarded-Proto: https behind a trusted proxy). It carries the email and a session version:
+  # signing out ends every session of the person; deactivation and role changes apply at once.
+  cookie_name: aegis_session
+  session_days: 30                                 # a sign-in lasts this long ...
+  session_sliding: true                            # ... and is renewed while the person keeps using AEGIS
+  session_renew_after_minutes: 60                  # renew at most once per hour of use
+  # Cookie signing key: AEGIS_SESSION_SECRET if set (name in the deploy settings); else, when true, a random
+  # key kept by the store (users/session.key) so a restart does not sign everybody out.
+  persist_session_key: true
+
+  # Behind a reverse proxy (e.g. Caddy with HTTPS on the server): honour X-Forwarded-Proto and
+  # X-Forwarded-For. Keep false when the app is reached directly. Environment override: AEGIS_TRUST_PROXY=1.
+  trust_proxy_headers: false
+  trust_proxy_env: AEGIS_TRUST_PROXY
+
+  # Sign-in brake: refused sign-ins (unknown or deactivated email) from one connection.
+  login_max_failures: 10                           # refused attempts allowed ...
+  login_window_minutes: 15                         # ... within this many minutes, then "please wait" (429)
+
+  # TODO (not implemented): true would make administrators sign in with a one-time link sent by email.
+  # Must stay false today (the app refuses to start the accounts with true).
+  admin_requires_link: false
+
+  # Reading needs a signed-in account too (viewer role or more). Only the endpoints listed under
+  # open_endpoints in the roles file answer without sign-in.
+  reads_require_sign_in: true
+
+  # Text the sign-in page shows under the email field (sent by GET /api/session as sign_in_note).
+  sign_in_note: "Type the email address your administrator added for you. There is no password."

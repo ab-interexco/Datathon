@@ -15,7 +15,7 @@ datasets:
 
 default_profile: config/profile_bis_credit_v1.1.yaml   # v1.1 with M5 (D-067, D-073); used when governance/ has no active profile, e.g. the online copy
 catalogue: config/control_catalogue_v1.1.yaml   # v1.1 = v1.0 with quoting fixed (D-010)
-evidence_checklist: config/evidence_checklist_v1.1.yaml   # v1.1 = v1.0 + AI log append-only (D-071)
+evidence_checklist: config/evidence_checklist_v1.2.yaml   # v1.2 = v1.1 + model opinion log append-only (D-074); v1.1 = v1.0 + AI log (D-071)
 matching_rule: config/matching_rule_v1.0.yaml
 runs_dir: runs
 reviewer_time_settings: config/reviewer_time_test_v1.0.yaml

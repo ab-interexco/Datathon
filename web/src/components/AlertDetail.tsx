@@ -7,6 +7,7 @@ import { OriginalText } from "./OriginalText";
 import { MovementsTable } from "./MovementsTable";
 import { DecisionChip, ImportanceChip } from "./Chips";
 import { ErrorBox, Loading } from "./States";
+import { AlertModelOpinion } from "./ModelOpinion";
 import { parseLevels, parseOther, parsePeerChanges, parsePeers, parsePoints, parseRange } from "./chartData";
 // Recharts lives in its own file, loaded only when a chart is shown (keeps the first download small).
 const SeriesChart = lazy(() => import("./AlertChart").then((m) => ({ default: m.SeriesChart })));
@@ -271,6 +272,8 @@ export function AlertDetail({ runId, alertId, search }: Props) {
       <Link to={decidePath(a.alert_id)} className="btn-primary w-full">
         {t("Decide on this →")}
       </Link>
+
+      <AlertModelOpinion runId={runId} alertId={a.alert_id} />
 
       <span className="auditor">
         {text("auditorPrefix")} {a.anomaly_code ? `${a.anomaly_code} · ` : ""}

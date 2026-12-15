@@ -211,22 +211,26 @@ def test_FR_REV_02_non_text_value_is_plain_422(env) -> None:
     assert r.status_code == 422 and "Traceback" not in r.text
 
 
-# --------------------------------------------------------------------------- role (FR-UI-11)
-@pytest.mark.parametrize("role", ["auditor", "production_analyst", "control_owner", "data_specialist",
-                                  "", None, "admin", "reviewerX"])
-def test_FR_UI_11_only_a_reviewer_saves(env, role) -> None:
-    runs, c = env
-    body = complete(alert_ids(REF_ID)[0], "Expected movement")
-    if role is None:
-        body.pop("role")
-    else:
-        body["role"] = role
+# --------------------------------------------------------------------------- role (FR-UI-11 -> V2 D-076)
+# Only an account holding the reviewer role (permissions reviews.decide / reviews.close) saves decisions
+# or closes the review; the body "role" is ignored.
+DECIDE_REFUSED = "Your role does not allow you to save a decision on an alert. Ask an administrator if you need it."
+CLOSE_REFUSED = "Your role does not allow you to close the review of a check. Ask an administrator if you need it."
+
+
+@pytest.mark.parametrize("roles", [["viewer"], ["analyst"], ["approver"], ["analyst", "approver"]])
+def test_FR_UI_11_only_a_reviewer_saves(env, roles) -> None:
+    runs, _c = env
+    from api.main import app
+
+    c = sign_in(TestClient(app, raise_server_exceptions=False), "qa.notreviewer@example.com", roles=roles)
+    body = complete(alert_ids(REF_ID)[0], "Expected movement", role="reviewer")
     r = post(c, REF_ID, body)
-    assert r.status_code == 403, (role, r.status_code)
-    assert r.json() == {"detail": "Only a reviewer can save a decision."}
+    assert r.status_code == 403, (roles, r.status_code)
+    assert r.json() == {"detail": DECIDE_REFUSED}
     assert reviews_bytes(runs, REF_ID) == b""
-    r = c.post(f"/api/runs/{REF_ID}/close-review", json={"closed_by": "qa", "role": role})
-    assert r.status_code == 403 and r.json()["detail"] == "Only a reviewer can close the review."
+    r = c.post(f"/api/runs/{REF_ID}/close-review", json={"closed_by": "qa", "role": "reviewer"})
+    assert r.status_code == 403 and r.json()["detail"] == CLOSE_REFUSED
     assert not (runs / REF_ID / "evidence_v2").exists()
 
 
@@ -324,8 +328,12 @@ def test_FR_REV_04_close_review_makes_v2_and_keeps_v1(env) -> None:
         assert r.status_code == 201, (aid, r.text)
     prog = r.json()["progress"]
     assert prog == {"total": 61, "decided": 61, "open": 0, "all_decided": True}
-    # refusals first: wrong role -> nothing built (D-065: closed_by is the signed-in email, never asked)
-    r = c.post(f"/api/runs/{REF_ID}/close-review", json={"closed_by": "  ", "role": "auditor"})
+    # refusals first: no reviewer role -> nothing built (V2 D-076: roles of the account; closed_by is the
+    # signed-in email, never asked)
+    from api.main import app
+
+    viewer = sign_in(TestClient(app, raise_server_exceptions=False), "qa.viewer@example.com", roles=["viewer"])
+    r = viewer.post(f"/api/runs/{REF_ID}/close-review", json={"closed_by": "  ", "role": "reviewer"})
     assert r.status_code == 403
     assert not (run_dir / "evidence_v2").exists()
     r = c.post(f"/api/runs/{REF_ID}/close-review", json={"closed_by": "qa-closer", "role": "reviewer"})

@@ -1,0 +1,59 @@
+# AEGIS V2 on the team's own OVH server (VPS), next to the model service. Guide: docs/DEPLOY_V2.md.
+#
+# Start (from the repository folder):   docker compose -f deploy/docker-compose.aegis.yaml up -d --build
+# Logs:                                 docker compose -f deploy/docker-compose.aegis.yaml logs -f aegis-app
+# Stop (keeps all data):                docker compose -f deploy/docker-compose.aegis.yaml down
+# NEVER use "down -v": it deletes the volumes (checks, decisions, accounts).
+#
+# Settings come from deploy/.env (copy deploy/.env.example, fill it in, never commit it).
+# No public port: Caddy (already running for the model service) proxies <your-domain> to aegis-app:8000
+# over the shared Docker network (deploy/Caddyfile.snippet).
+
+name: aegis
+
+services:
+  aegis-app:
+    build:
+      context: ..                  # the repository root (the Dockerfile copies only a whitelist; data/sealed never)
+      dockerfile: Dockerfile
+    image: aegis-app:v2
+    container_name: aegis-app      # the name Caddy uses: reverse_proxy aegis-app:8000
+    restart: unless-stopped
+    env_file:
+      - .env                       # AEGIS_MODEL_API_KEY, AEGIS_MODEL_SERVICE_URL, AEGIS_MODEL_SERVICE_PREFIX, ...
+    expose:
+      - "8000"                     # port of the Dockerfile (PORT unset -> 8000); reachable only inside the network
+    # No "ports:" section on purpose: the app is reached only through Caddy (HTTPS).
+    # If Caddy runs directly on the host (not in Docker), add instead:
+    # ports:
+    #   - "127.0.0.1:8000:8000"
+    volumes:
+      # Named volumes: on first start Docker fills them from the image (official runs, reviewer_time
+      # files) and gives them to the app user. They survive rebuilds and restarts.
+      - aegis-runs:/app/runs                    # every check and its proof folder (incl. model_opinions.jsonl)
+      - aegis-users:/app/users                  # accounts: users.json, users_log.jsonl, session.key
+      - aegis-governance:/app/governance        # settings change log, approvals, active profile
+      - aegis-imported:/app/data/imported       # uploaded CSV files ("Import new data")
+      - aegis-reviewer-time:/app/reviewer_time  # reviewer timing test sessions
+    networks:
+      - models
+
+volumes:
+  aegis-runs:
+    name: aegis-runs
+  aegis-users:
+    name: aegis-users
+  aegis-governance:
+    name: aegis-governance
+  aegis-imported:
+    name: aegis-imported
+  aegis-reviewer-time:
+    name: aegis-reviewer-time
+
+networks:
+  models:
+    # The EXISTING network of the model stack (the one where aegis-api and Caddy are).
+    # Find its name with:  docker network ls   (or: docker inspect aegis-api --format '{{json .NetworkSettings.Networks}}')
+    # Put it in deploy/.env as AEGIS_MODELS_NETWORK=<name>. Compose stops with a clear message if it is missing.
+    external: true
+    name: ${AEGIS_MODELS_NETWORK:?Set AEGIS_MODELS_NETWORK in deploy/.env (docker network ls)}

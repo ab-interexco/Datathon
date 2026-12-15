@@ -306,14 +306,80 @@ def isolated(tmp_path, monkeypatch):
     return app
 
 
-# --------------------------------------------------------------------------- sign-in (D-065)
-# Every API write that records a person takes it from the email sign-in cookie; client-sent
-# person fields are ignored. API tests sign their TestClient in with this helper.
+# --------------------------------------------------------------------------- sign-in (D-065 -> V2 D-076/D-078)
+# Every API answer needs a signed-in AEGIS account with the right role. There are no passwords and no
+# links (D-078): a person an administrator added signs in by typing their email. Client-sent person
+# fields are ignored. API tests sign their TestClient in with ``sign_in``, which creates the account (in a
+# SCRATCH users folder, never the real users/) with the roles it needs, then signs in by email.
+#
+# The whole suite runs with AEGIS_USERS_DIR = a temporary folder and AEGIS_ACCOUNTS_SETTINGS = a scratch
+# copy of config/accounts_settings_v1.0.yaml whose allowed_domains also hold the test domains below
+# (tests/test_accounts.py checks the real file's domain rule separately). Set in pytest_configure, i.e.
+# before any test module is imported, and inherited by CLI subprocesses.
 QA_EMAIL = "qa.tester@example.com"
+QA_TEST_DOMAINS = ["example.com", "interexco.fr"]
+QA_DEFAULT_ROLES = ["viewer", "reviewer", "analyst", "approver"]  # every permission except users.manage
+REAL_ACCOUNTS_SETTINGS = PROJECT_ROOT / "config" / "accounts_settings_v1.0.yaml"
+QA_ACCOUNTS: dict = {}
 
 
-def sign_in(client: Any, email: str = QA_EMAIL) -> Any:
-    """Sign a FastAPI TestClient in (POST /api/identity) and return it."""
-    r = client.post("/api/identity", json={"email": email})
+def pytest_configure(config) -> None:
+    import tempfile
+
+    root = Path(tempfile.mkdtemp(prefix="qa_accounts_"))
+    data = _read_yaml(REAL_ACCOUNTS_SETTINGS)
+    s = data["accounts_settings"]
+    s["allowed_domains"] = list(s["allowed_domains"]) + [d for d in QA_TEST_DOMAINS if d not in s["allowed_domains"]]
+    s["users_dir"] = (root / "users").as_posix()
+    scratch = root / "accounts_settings_qa.yaml"
+    _write_yaml(scratch, data)
+    QA_ACCOUNTS.update(root=root, settings=scratch, users=root / "users",
+                       old_env={k: _os.environ.get(k) for k in ("AEGIS_USERS_DIR", "AEGIS_ACCOUNTS_SETTINGS")})
+    _os.environ["AEGIS_USERS_DIR"] = str(root / "users")
+    _os.environ["AEGIS_ACCOUNTS_SETTINGS"] = str(scratch)
+
+
+def pytest_unconfigure(config) -> None:
+    for k, v in (QA_ACCOUNTS.get("old_env") or {}).items():
+        if v is None:
+            _os.environ.pop(k, None)
+        else:
+            _os.environ[k] = v
+    if QA_ACCOUNTS.get("root"):
+        shutil.rmtree(QA_ACCOUNTS["root"], ignore_errors=True)
+
+
+def ensure_user(email: str = QA_EMAIL, roles: list[str] | None = None) -> str:
+    """Create (or update) a test account with exactly ``roles`` (default QA_DEFAULT_ROLES), active.
+    Returns the email (lower case)."""
+    from api import accounts
+
+    email = email.strip().lower()
+    roles = list(roles if roles is not None else QA_DEFAULT_ROLES)
+    u = accounts.get_user(email)
+    if u is None:
+        accounts.create_user(email, roles, None)
+        return email
+    if not u.get("active"):
+        accounts.update_user(email, None, active=True)
+    if sorted(u.get("roles") or []) != sorted(roles):
+        accounts.update_user(email, None, roles=roles)
+    return email
+
+
+def sign_in(client: Any, email: str = QA_EMAIL, roles: list[str] | None = None) -> Any:
+    """Sign a FastAPI TestClient in by email (POST /api/auth/login, D-078) for a test account holding
+    ``roles`` (default: every role except admin) and return it."""
+    email = ensure_user(email, roles)
+    r = client.post("/api/auth/login", json={"email": email})
     assert r.status_code == 200, r.text
     return client
+
+
+@pytest.fixture(autouse=True)
+def _reset_sign_in_brake():
+    """Refused sign-ins are counted per connection (all test clients share one address): start clean."""
+    mod = sys.modules.get("api.accounts")
+    if mod is not None:
+        mod.reset_brake()
+    yield

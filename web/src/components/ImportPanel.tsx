@@ -1,5 +1,5 @@
 import { useIdentity } from "../lib/identity";
-import { LockMark, useEditGate, useSession } from "../lib/session";
+import { LockMark, NeedsRole, useEditGate, useSession } from "../lib/session";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { ApiError, importTemplateUrl, listImports, uploadImport, type DatasetInfo, type ImportInfo } from "../lib/api";
 import { useT } from "../lib/i18n";
@@ -79,7 +79,7 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
   const [earlier, setEarlier] = useState<ImportInfo[] | null>(null);
   const [tick, setTick] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { guard } = useEditGate();
+  const { guard, locked, why } = useEditGate("imports.upload");
   const { session } = useSession();
   const { email } = useIdentity();
 
@@ -201,7 +201,7 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
             type="file"
             accept=".csv,text/csv"
             className="peer sr-only"
-            disabled={disabled || busy}
+            disabled={disabled || busy || locked}
             onClick={(e) => {
               if (guard()) e.preventDefault();
             }}
@@ -217,13 +217,16 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
             onClick={(e) => {
               if (guard()) e.preventDefault();
             }}
+            title={why || undefined}
+            aria-disabled={locked || undefined}
             className={`btn-primary peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent ${
-              disabled || busy ? "cursor-not-allowed opacity-60" : ""
+              disabled || busy || locked ? "cursor-not-allowed opacity-60" : ""
             }`}
           >
-            <LockMark />
+            <LockMark perm="imports.upload" />
             {t("Choose a file")}
           </label>
+          <NeedsRole perm="imports.upload" />
           <span id="import-help" className="text-xs text-ink-muted">
             {email ? t("CSV only. Saved with the file as uploaded by {email}.", { email }) : t("CSV only. Your name or ID (below) is saved with the file.")}
           </span>

@@ -37,3 +37,10 @@ AEGIS_prototype_v1.8/
 
 secrets.local.env
 *.local.env
+
+# V2 accounts (D-076): never ship the users of the team PC
+users/
+
+.env
+deploy/.env
+users/

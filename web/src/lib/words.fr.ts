@@ -18,6 +18,7 @@
  */
 import type { DICTS, RoleCode, ScreenKey, WordKind } from "./words";
 import { TEXT } from "./words";
+import { UI_V2_FR } from "./words.v2.fr";
 
 export interface FrWord {
   /** Simple label shown first. */
@@ -429,22 +430,10 @@ export const UI_FR = {
   "Loading the trends…": "Chargement des évolutions…",
   "Sign in · AEGIS": "Connexion · AEGIS",
   "Sign in": "Connexion",
-  "Please type your work email.": "Veuillez saisir votre e-mail professionnel.",
-  "Type your work email. It is saved with every decision you make.":
-    "Saisissez votre e-mail professionnel. Il est enregistré avec chacune de vos décisions.",
   "Work email": "E-mail professionnel",
-  "name@company.com": "nom@entreprise.com",
-  "Signing in…": "Connexion…",
-  "No password: this names you in the records, it does not check who you are.":
-    "Pas de mot de passe : l'e-mail vous identifie dans les enregistrements, il ne vérifie pas qui vous êtes.",
 
   /* ---------- Layout / TopBar / SideMenu / UnlockDialog / LanguageSwitch */
-  "Online demo – anyone can look; changes need the team passcode and are temporary.":
-    "Démo en ligne – tout le monde peut regarder ; les modifications demandent le code de l'équipe et sont temporaires.",
   "Skip to the page content": "Aller au contenu de la page",
-  "You typed the team passcode: you can make changes on this online demo.":
-    "Vous avez saisi le code de l'équipe : vous pouvez faire des modifications sur cette démo en ligne.",
-  "Editing unlocked": "Modification déverrouillée",
   "Unlock editing": "Déverrouiller la modification",
   "Signed in as {email}": "Connecté en tant que {email}",
   "Signed in as": "Connecté en tant que",
@@ -452,8 +441,6 @@ export const UI_FR = {
   "AEGIS home: Start a check": "Accueil AEGIS : Lancer une vérification",
   "AEGIS logo": "Logo AEGIS",
   "You are:": "Vous êtes :",
-  "Your role decides what you can do. Only a Reviewer can save decisions.":
-    "Votre rôle décide de ce que vous pouvez faire. Seul un réviseur peut enregistrer des décisions.",
   "Main menu": "Menu principal",
   "YOUR 3 MOVES": "VOS 3 GESTES",
   "MORE": "PLUS",
@@ -461,13 +448,8 @@ export const UI_FR = {
   "({n} alert not decided yet)": "({n} alerte pas encore décidée)",
   "({n} alerts not decided yet)": "({n} alertes pas encore décidées)",
   "Please type the team passcode.": "Veuillez saisir le code de l'équipe.",
-  "On the online demo anyone can look. To start a check, import a file or save a decision, type the team passcode.":
-    "Sur la démo en ligne, tout le monde peut regarder. Pour lancer une vérification, importer un fichier ou enregistrer une décision, saisissez le code de l'équipe.",
-  "Changes made online are temporary.": "Les modifications faites en ligne sont temporaires.",
-  "Team passcode": "Code de l'équipe",
   "Hide": "Masquer",
   "Show": "Afficher",
-  "(locked: needs the team passcode)": "(verrouillé : il faut le code de l'équipe)",
   "Language": "Langue",
   "English": "English",
   "French": "Français",
@@ -752,7 +734,6 @@ export const UI_FR = {
     "La version {v} du dossier de preuves (créée {when}) contient déjà ces {n} décisions : rien n'a changé depuis. Clôturer à nouveau crée une nouvelle version avec les mêmes décisions.",
   "Updating the proof folder…": "Mise à jour du dossier de preuves…",
   "Close the review and update the proof folder": "Clôturer la revue et mettre à jour le dossier de preuves",
-  "Only a Reviewer can close the review.": "Seul un réviseur peut clôturer la revue.",
   "Decision history": "Historique des décisions",
   "Every decision is kept as a new version. Nothing is erased.": "Chaque décision est gardée comme une nouvelle version. Rien n'est effacé.",
   "No decision yet. Yours will be version 1.": "Pas encore de décision. La vôtre sera la version 1.",
@@ -773,8 +754,6 @@ export const UI_FR = {
   "See the chart and all numbers": "Voir le graphique et tous les chiffres",
   "{decided} of {total} alerts decided in this check": "{decided} alertes décidées sur {total} dans cette vérification",
   "What do you think it is?": "Selon vous, de quoi s'agit-il ?",
-  "You are looking as {role}. Only a {reviewer} can save a decision, so the form is read-only. You can still read the alert and its history.":
-    "Vous consultez en tant que {role}. Seul un {reviewer} peut enregistrer une décision : le formulaire est donc en lecture seule. Vous pouvez quand même lire l'alerte et son historique.",
   "Reviewer": "Réviseur",
   "Choose one of the four answers above: the questions to answer appear here.":
     "Choisissez une des quatre réponses ci-dessus : les questions à remplir apparaissent ici.",
@@ -1011,7 +990,6 @@ export const UI_FR = {
   "Ask for a change": "Demander une modification",
   "A change never edits the current settings: AEGIS saves a new version and keeps the old one. It then runs a safety test (the original data is checked again with the old and the new settings, a few seconds) and records everything in the change log.":
     "Une modification ne touche jamais aux réglages actuels : AEGIS enregistre une nouvelle version et garde l'ancienne. Il lance ensuite un test de sécurité (les données d'origine sont vérifiées à nouveau avec l'ancien et le nouveau réglage, quelques secondes) et note tout dans le journal des modifications.",
-  "ask for a settings change": "demander une modification des réglages",
   "Setting to change": "Réglage à modifier",
   "Today: {value}": "Aujourd'hui : {value}",
   "Choose a setting…": "Choisissez un réglage…",
@@ -1024,8 +1002,6 @@ export const UI_FR = {
   "Approved by (control owner)": "Approuvée par (responsable du contrôle)",
   "Optional. The name of the control owner who approved this change; written in the change log.":
     "Facultatif. Le nom du responsable du contrôle qui a approuvé cette modification ; noté dans le journal des modifications.",
-  "Use the new version straight away if the safety test passes": "Mettre la nouvelle version en service tout de suite si le test de sécurité réussit",
-  "Official: activate if the non-regression test passes": "Officiel : activate if the non-regression test passes",
   "Checking the change…": "Contrôle de la modification…",
   "Ask for this change": "Demander cette modification",
   "The settings change is being checked.": "La modification des réglages est en cours de contrôle.",
@@ -1038,7 +1014,6 @@ export const UI_FR = {
     "Choisissez une autre version enregistrée à utiliser désormais. Rien n'est supprimé : le changement est noté avec votre nom et la raison.",
   "There is only one settings version (version {v}), so there is nothing to go back to.":
     "Il n'existe qu'une seule version des réglages (version {v}) : il n'y a donc rien vers quoi revenir.",
-  "switch the settings version": "changer de version des réglages",
   "Version to use": "Version à utiliser",
   "Choose a version…": "Choisissez une version…",
   " (from {date})": " (depuis le {date})",
@@ -1217,8 +1192,6 @@ export const UI_FR = {
   "Source: {source}": "Source : {source}",
 
   /* ---------- Settings (step 2) */
-  "Only the {owner} can {what}. You are using AEGIS as {role}, so this part is read-only. If you are the {ownerLower}, choose that role at the top right.":
-    "Seul le {owner} peut {what}. Vous utilisez AEGIS en tant que {role}, cette partie est donc en lecture seule. Si vous êtes le {ownerLower}, choisissez ce rôle en haut à droite.",
   "Today: {value} · {setting}": "Aujourd'hui : {value} · {setting}",
   "{name} (today {value})": "{name} (aujourd'hui {value})",
   "{name}: {old} → {new} · version {ov} → {nv}": "{name} : {old} → {new} · version {ov} → {nv}",
@@ -1306,49 +1279,8 @@ export const UI_FR = {
   /* ---------- M5 movements table 3 */
   "Outside the usual range": "En dehors de la plage habituelle",
 
-  /* ---------- AI suggestion (D-070) */
-  "Confidence: low": "Confiance : faible",
-  "Confidence: medium": "Confiance : moyenne",
-  "Confidence: high": "Confiance : élevée",
-  "AI suggestions are switched off on the online demo.":
-    "Les suggestions de l'IA sont désactivées sur la démo en ligne.",
-  "AI suggestions are not available on this server.":
-    "Les suggestions de l'IA ne sont pas disponibles sur ce serveur.",
-  "The AI could not answer. You can still decide on your own.":
-    "L'IA n'a pas pu répondre. Vous pouvez quand même décider vous-même.",
-  "Ask AI for a suggestion": "Demander une suggestion à l'IA",
-  "Optional. The AI only suggests; you decide and save.":
-    "Facultatif. L'IA ne fait que suggérer ; c'est vous qui décidez et enregistrez.",
-  "The AI is reading this alert…": "L'IA lit cette alerte…",
-  "This can take 10 to 30 seconds ({s} s).": "Cela peut prendre de 10 à 30 secondes ({s} s).",
-  "AI suggestion – you decide": "Suggestion de l'IA – vous décidez",
-  "Suggested decision": "Décision suggérée",
-  "Draft reason": "Brouillon de raison",
-  "What to check": "Ce qu'il faut vérifier",
-  "Copied into the form below. Check it, change what you need, then click “Save my decision”.":
-    "Copié dans le formulaire ci-dessous. Relisez-le, modifiez ce qu'il faut, puis cliquez sur « Enregistrer ma décision ».",
-  "Use this suggestion": "Utiliser cette suggestion",
-  "Ignore": "Ignorer",
-  "This answer cannot be chosen for this alert, so it cannot be copied.":
-    "Cette réponse ne peut pas être choisie pour cette alerte, elle ne peut donc pas être copiée.",
-  "Made by {model}. Nothing is saved until you click “Save my decision”.":
-    "Produit par {model}. Rien n'est enregistré tant que vous ne cliquez pas sur « Enregistrer ma décision ».",
-  "AI suggestions in this check": "Suggestions de l'IA dans cette vérification",
-  "Above the limit": "Au-dessus de la limite",
-  "Within the limit": "Dans la limite",
-  "Nobody has asked the AI for a suggestion in this check yet.":
-    "Personne n'a encore demandé de suggestion à l'IA dans cette vérification.",
-  "AI suggestions accepted without change: {a} of {n} ({pct}) – limit {limit}":
-    "Suggestions de l'IA acceptées sans modification : {a} sur {n} ({pct}) – limite {limit}",
-  "Changed before saving: {e} · Ignored: {r}": "Modifiées avant l'enregistrement : {e} · Ignorées : {r}",
-  "Why we watch this: if almost every AI suggestion is kept as it is, people may be approving it without checking. A person must always look at the alert and decide.":
-    "Pourquoi nous le suivons : si presque toutes les suggestions de l'IA sont gardées telles quelles, les personnes les approuvent peut-être sans vérifier. Une personne doit toujours examiner l'alerte et décider.",
-  "Official: {term} · status {status}": "Officiel : {term} · statut {status}",
-
-  /* ---------- AI suggestion (D-070) 2 */
-  "No decision has been saved after an AI suggestion yet.":
-    "Aucune décision n'a encore été enregistrée après une suggestion de l'IA.",
-  "AI suggestions asked: {n}": "Suggestions de l'IA demandées : {n}",
+  /* ---------- V2 screens (lib/words.v2.fr.ts) */
+  ...UI_V2_FR,
 } as const satisfies Record<string, string>;
 
 /** Every fixed sentence that t() accepts (the English text). */

@@ -226,7 +226,7 @@ def run(root: Path, shots: Path | None) -> list[str]:
         # serve a git-archive copy: the committed governance/ (the team's active profile) is removed,
         # so new checks use the app settings default profile as on a fresh install (D-24)
         from b6_smoke import archive_head
-        root = archive_head(tmp, "HEAD")
+        root = archive_head(tmp)  # working tree by default (QA_SMOKE_REF)
     runs = tmp / "runs"
     runs.mkdir()
     for rid in OFFICIAL_RUNS:

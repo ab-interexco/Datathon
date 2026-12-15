@@ -1,5 +1,5 @@
 import { RecordedAs, useIdentity } from "../lib/identity";
-import { LockMark, useEditGate } from "../lib/session";
+import { LockMark, NeedsRole, useEditGate } from "../lib/session";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
@@ -22,7 +22,6 @@ import {
 import { useRuns } from "../lib/state";
 import { useT, type UiKey } from "../lib/i18n";
 import { OriginalText, OriginalTextTag } from "../components/OriginalText";
-import { AiReviewPanel } from "../components/AiReviewPanel";
 
 const PLAIN_RESULT: Record<string, UiKey> = { Passed: "Passed", Failed: "Failed", Warning: "Warning", "Not run yet": "Not run yet" };
 
@@ -148,7 +147,7 @@ function VerifyCard({ runId, version }: { runId: string; version: number }) {
 
 /* ------------------------------------------------- run it again and compare */
 function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: string | null) => void }) {
-  const { guard } = useEditGate();
+  const { guard, locked, why } = useEditGate("runs.replay");
   const { email } = useIdentity();
   const { selectedDetail, selectRun } = useRuns();
   const navigate = useNavigate();
@@ -279,16 +278,17 @@ function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: st
         </div>
         )}
         <div className="pt-[25px]">
-          <button type="submit" disabled={running} className="btn-primary px-5 text-[15px] disabled:opacity-60">
+          <button type="submit" disabled={running || locked} title={why || undefined} className="btn-primary px-5 text-[15px] disabled:cursor-not-allowed disabled:opacity-60">
             {running ? t("Running it again…") : (
               <>
-                <LockMark />
+                <LockMark perm="runs.replay" />
                 {t("Run it again")}
               </>
             )}
           </button>
         </div>
       </form>
+      <NeedsRole perm="runs.replay" />
 
       {running && (
         <div className="flex flex-col gap-2" aria-busy="true">
@@ -620,8 +620,6 @@ export default function Proof() {
           }}
         />
       </div>
-
-      <AiReviewPanel runId={selected.run_id} />
 
       <div className="flex flex-wrap gap-3">
         {current.report_path && (

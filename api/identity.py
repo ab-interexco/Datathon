@@ -1,5 +1,9 @@
 """Sign-in by email: the person's identity for every record they make (user request, D-065).
 
+V2 (D-076/D-078): the identity is now the signed-in AEGIS account (api/accounts.py: only people an administrator
+added, active, with roles). This module keeps the email pattern, the masking of other people's addresses
+in public mode and the cookie secret; ``current()`` reads the account session.
+
 IDENTIFICATION, NOT PROOF OF IDENTITY: the person types an email address; there is no password and no
 email is sent. The address goes into the existing person fields of aegis (reviewer_id, run_by,
 closed_by, requested_by, approved_by, set_by, frozen_by, uploaded_by, timing-test reviewer); any
@@ -30,7 +34,7 @@ from aegis.config import ConfigError, resolve_path
 DEFAULT_SETTINGS = "config/identity_settings_v1.0.yaml"
 ENV_SETTINGS = "AEGIS_IDENTITY_SETTINGS"
 BAD_EMAIL = "Please type a valid email address, for example name@company.com."
-NOT_SIGNED_IN = "Please sign in with your email first."
+NOT_SIGNED_IN = "Please sign in first: type your email address on the sign-in page."  # V2 (D-078)
 TOO_MANY = "Too many attempts. Please wait {s} seconds and try again."
 _PURPOSE = b"aegis-identity|"  # domain separation from the editing cookie
 
@@ -117,12 +121,14 @@ def read_cookie(value: Optional[str], s: dict, now: Optional[float] = None) -> O
 
 
 def current(request: Any) -> Optional[str]:
-    """Email of the person signed in on this request, or None."""
-    try:
-        s = load_settings()
-    except ConfigError:
-        return None
-    return read_cookie(request.cookies.get(s["cookie_name"]), s)
+    """Email of the person signed in on this request, or None.
+
+    V2 (D-076): the person is the signed-in, active AEGIS account (api.accounts: email + password,
+    session cookie). The email-only cookie of D-065 is no longer accepted."""
+    from api import accounts
+
+    u = accounts.current_user(request)
+    return u["email"] if u else None
 
 
 # --------------------------------------------------------------------------- masking (public mode)

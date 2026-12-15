@@ -1,0 +1,44 @@
+# AEGIS online ("public mode") settings v1.1 - decisions D-063 / D-064, V2 D-076 / D-078 / D-080.
+# Owner: pipeline-engineer. v1.0 is kept unchanged. Changes from v1.0:
+# - allowed_hosts_env: extra host names from the environment (e.g. the team's own domain on the VPS);
+# - settings_changes_enabled_online: true (V2: accounts and the four-eyes approval protect changes);
+# - the team passcode block is retired (V2: sign-in by email + roles), so its keys are removed;
+# - banner text for V2.
+# Read by api/public_mode.py only. Public mode is ON only when the environment variable
+# AEGIS_PUBLIC_MODE=1 is set on the server; without it the app behaves exactly as on the team PC.
+# Secrets are NEVER written here: only the NAMES of the environment variables that hold them.
+
+deploy_settings:
+  version: "1.1"
+  public_mode_env: AEGIS_PUBLIC_MODE          # "1" = public mode on
+  # Host names the public instance answers to (shell-style patterns, lower case).
+  allowed_hosts: ["*.trycloudflare.com", "*.onrender.com", localhost, 127.0.0.1]
+  # Extra host names, comma-separated, merged with the list above (e.g. AEGIS_ALLOWED_HOSTS=aegis.example.org).
+  allowed_hosts_env: AEGIS_ALLOWED_HOSTS
+  # Network address uvicorn listens on in public mode (python -m api). 127.0.0.1 behind a local
+  # tunnel (Cloudflare quick tunnel); the Dockerfile for a cloud host passes --host 0.0.0.0 itself.
+  bind_host: 127.0.0.1
+  bind_host_env: AEGIS_BIND_HOST             # optional override of bind_host
+  port_env: PORT                             # port given by the host (python -m api), default below
+  default_port: 8000
+  # V2: who may read or change what comes from the accounts and roles (config/accounts_settings_v1.0.yaml,
+  # config/roles_v1.0.yaml), the same online and on the team PC. The session cookie secret:
+  session_secret_env: AEGIS_SESSION_SECRET    # set it on a server (else the key kept in the users folder)
+  # Client address for the sign-in brake (public mode): first header present wins, else the socket address.
+  client_ip_headers: [CF-Connecting-IP, X-Forwarded-For]
+  # V2: settings changes are allowed online - only an analyst can request one and only ANOTHER person with
+  # the approver role can make it active (four-eyes). The new profile file is written in config/.
+  settings_changes_enabled_online: true
+  # API documentation pages answered with 404 in public mode (kept on the team PC).
+  hidden_paths: [/api/docs, /api/docs/oauth2-redirect, /api/redoc, /api/openapi.json]
+  settings_change_paths: ["/api/changes", "/api/profiles/activate"]
+  banner_text: "Online version of AEGIS. Sign in with your AEGIS account; what you can do depends on your roles."
+  # Folders that must NOT exist in the deployed copy (the answer key stays on the team PC).
+  forbidden_folders: [data/sealed]
+  max_jobs: 1                                 # one check at a time (already enforced by the job registry)
+  # Security headers in public mode (CSP fits the built React app: everything from this site only).
+  security_headers:
+    X-Content-Type-Options: nosniff
+    Referrer-Policy: no-referrer
+    X-Frame-Options: DENY
+    Content-Security-Policy: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

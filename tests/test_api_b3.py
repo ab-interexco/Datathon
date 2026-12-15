@@ -26,7 +26,7 @@ from urllib.parse import quote
 
 import pytest
 
-from conftest import PROJECT_ROOT
+from conftest import PROJECT_ROOT, sign_in
 
 fastapi_testclient = pytest.importorskip("fastapi.testclient")
 TestClient = fastapi_testclient.TestClient
@@ -77,7 +77,7 @@ def client(runs_copy, monkeypatch):
     from api.main import app
 
     with TestClient(app, raise_server_exceptions=False) as c:
-        yield c
+        yield sign_in(c)  # V2 (D-076): reading needs a signed-in account
 
 
 @pytest.fixture
@@ -89,7 +89,7 @@ def own_copy(tmp_path, monkeypatch):
     from api.main import app
 
     with TestClient(app, raise_server_exceptions=False) as c:
-        yield runs, c
+        yield runs, sign_in(c)  # V2 (D-076)
 
 
 def _json(path: Path):

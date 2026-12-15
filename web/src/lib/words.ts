@@ -435,6 +435,50 @@ export const ROLES = [
 ] as const;
 export type RoleCode = (typeof ROLES)[number]["code"];
 
+/**
+ * V2 account roles (config/roles_v1.0.yaml, D-076). Several roles per person; the permissions add up.
+ * Labels and hints only: the server decides what each role may do (it is the real guard).
+ */
+export const ACCOUNT_ROLES = [
+  { code: "viewer", label: "Viewer", help: "Can look at everything. Cannot change anything." },
+  { code: "reviewer", label: "Reviewer", help: "Decides on alerts, closes reviews, takes the timing test." },
+  { code: "analyst", label: "Analyst", help: "Starts checks, imports files, runs checks again, locks and compares practice checks, asks for settings changes." },
+  { code: "approver", label: "Approver", help: "Approves settings changes – never one they asked for themselves." },
+  { code: "admin", label: "Administrator", help: "Manages people and their roles; can do everything." },
+] as const;
+export type AccountRole = (typeof ACCOUNT_ROLES)[number]["code"];
+
+/** Permissions the screens check (names as in config/roles_v1.0.yaml). */
+export type Permission =
+  | "runs.start"
+  | "runs.replay"
+  | "imports.upload"
+  | "practice.freeze"
+  | "practice.evaluate"
+  | "reviews.decide"
+  | "reviews.close"
+  | "model_opinion.ask"
+  | "timing.run"
+  | "settings.request"
+  | "settings.approve"
+  | "users.manage";
+
+/** Which roles give a permission, for the "needs the ... role" hints (administrators have every one). */
+export const PERMISSION_ROLES: Record<Permission, AccountRole[]> = {
+  "runs.start": ["analyst"],
+  "runs.replay": ["analyst"],
+  "imports.upload": ["analyst"],
+  "practice.freeze": ["analyst"],
+  "practice.evaluate": ["analyst"],
+  "reviews.decide": ["reviewer"],
+  "reviews.close": ["reviewer"],
+  "model_opinion.ask": ["reviewer", "analyst"],
+  "timing.run": ["reviewer"],
+  "settings.request": ["analyst"],
+  "settings.approve": ["approver"],
+  "users.manage": ["admin"],
+};
+
 /** Fixed sentences used on several screens. */
 export const TEXT = {
   tagline: "Find it · Explain it · Prove it",

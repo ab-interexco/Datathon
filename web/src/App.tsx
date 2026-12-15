@@ -40,7 +40,7 @@ function RouteEffects() {
   return null;
 }
 
-/** Every page needs a signed-in email; otherwise go to /sign-in and come back afterwards. */
+/** Every page needs a signed-in account; otherwise go to /sign-in and come back afterwards. */
 function RequireIdentity({ children }: { children: JSX.Element }) {
   const { ready, signedIn } = useIdentity();
   const { t } = useT();
@@ -65,14 +65,15 @@ export default function App() {
     <IdentityProvider>
     <SessionProvider>
     <RoleProvider>
-      <RunsProvider>
         <RouteEffects />
         <Routes>
           <Route path="sign-in" element={<SignIn />} />
           <Route
             element={
               <RequireIdentity>
-                <Layout />
+                <RunsProvider>
+                  <Layout />
+                </RunsProvider>
               </RequireIdentity>
             }
           >
@@ -97,7 +98,6 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
-      </RunsProvider>
     </RoleProvider>
     </SessionProvider>
     </IdentityProvider>

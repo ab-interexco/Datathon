@@ -23,3 +23,11 @@ secrets.local.env
 !runs/RUN-20261215-145947-reference-0bb2/
 !runs/RUN-20261215-145950-test-4bf3/
 !runs/RUN-20261215-150002-reference-6b69/
+
+# V2 accounts (D-076): people, password hashes and link hashes stay on this PC, never in git
+users/
+
+# deployment secrets (v2)
+.env
+deploy/.env
+!deploy/.env.example

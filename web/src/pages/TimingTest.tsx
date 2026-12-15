@@ -1,5 +1,5 @@
 import { RecordedAs, useIdentity } from "../lib/identity";
-import { LockMark, useEditGate } from "../lib/session";
+import { LockMark, NeedsRole, useEditGate } from "../lib/session";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
@@ -127,7 +127,7 @@ function ResultsView({ res, mdUrl, title }: { res: RtResults; mdUrl: string; tit
 
 /* ================================================================ running a session */
 function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
-  const { guard } = useEditGate();
+  const { guard, locked, why } = useEditGate("timing.run");
   const { t, label, official, help, text, fmt: nf } = useT();
   const formatNumber = nf.number;
   const [data, setData] = useState<RtSessionAnswer | null>(null);
@@ -279,8 +279,8 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
           <p className="m-0 text-[15px] text-ink-body">
             {t("The clock starts when an alert appears and stops when you choose. Decide as you would at work; there is no right answer to find.")}
           </p>
-          <button type="button" className="btn-primary" onClick={() => !guard() && setReadyFor(fmt)}>
-            <LockMark />
+          <button type="button" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={locked} title={why || undefined} onClick={() => !guard() && setReadyFor(fmt)}>
+            <LockMark perm="timing.run" />
             {t("Start {format}", { format: label("timingFormat", fmt).split(" –")[0] ?? "" })}
           </button>
         </section>
@@ -364,7 +364,7 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
 
 /* ================================================================ set up + past sessions */
 function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: string) => void }) {
-  const { guard } = useEditGate();
+  const { guard, locked, why } = useEditGate("timing.run");
   const { email } = useIdentity();
   const { runs, selected } = useRuns();
   const { t, tr, label, help, text, runDataLabel, fmt } = useT();
@@ -588,14 +588,15 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
           </fieldset>
           {error && <ErrorBox message={error} />}
           <div>
-            <button type="submit" disabled={busy} className="btn-primary disabled:opacity-60">
+            <button type="submit" disabled={busy || locked} title={why || undefined} className="btn-primary disabled:cursor-not-allowed disabled:opacity-60">
               {busy ? t("Setting up…") : (
                 <>
-                  <LockMark />
+                  <LockMark perm="timing.run" />
                   {t("Set up and begin →")}
                 </>
               )}
             </button>
+            <NeedsRole perm="timing.run" className="mt-2" />
           </div>
         </form>
       )}

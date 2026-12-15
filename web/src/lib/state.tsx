@@ -1,13 +1,13 @@
 /**
- * Shared UI state: the current role (FR-UI-11, stored in localStorage) and the list of
+ * Shared UI state: the current role (from the signed-in account, V2) and the list of
  * checks (runs) with the selected one. Nothing here computes business results.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ApiError, getRun, listRuns, type RunDetail, type RunSummary } from "./api";
-import { ROLES, type RoleCode } from "./words";
+import type { RoleCode } from "./words";
+import { useAccess } from "./identity";
 import { fixedText } from "./i18n";
 
-const ROLE_KEY = "aegis.role";
 const RUN_KEY = "aegis.selectedRun";
 
 function readStorage(key: string): string | null {
@@ -27,24 +27,26 @@ function writeStorage(key: string, value: string | null) {
 }
 
 /* ------------------------------------------------------------------- role */
+/**
+ * V2 (D-076): the role comes from the signed-in account (no more "You are:" choice). `role` is the
+ * legacy role code still sent in some request bodies (the server ignores it and uses the account);
+ * `canDecide` / `canClose` follow the account permissions.
+ */
 interface RoleState {
   role: RoleCode;
-  setRole: (r: RoleCode) => void;
-  /** Only the Reviewer can save decisions (FR-UI-11). */
+  /** Saving a decision needs the reviews.decide permission (Reviewer role). */
   canDecide: boolean;
+  /** Closing a review needs the reviews.close permission (Reviewer role). */
+  canClose: boolean;
 }
 const RoleCtx = createContext<RoleState | null>(null);
 
 export function RoleProvider({ children }: { children: ReactNode }) {
-  const [role, setRoleState] = useState<RoleCode>(() => {
-    const saved = readStorage(ROLE_KEY);
-    return (ROLES.find((r) => r.code === saved)?.code ?? "reviewer") as RoleCode;
-  });
-  const setRole = useCallback((r: RoleCode) => {
-    setRoleState(r);
-    writeStorage(ROLE_KEY, r);
-  }, []);
-  const value = useMemo(() => ({ role, setRole, canDecide: role === "reviewer" }), [role, setRole]);
+  const { can } = useAccess();
+  const canDecide = can("reviews.decide");
+  const canClose = can("reviews.close");
+  const role: RoleCode = canDecide ? "reviewer" : can("settings.request") ? "control_owner" : "auditor";
+  const value = useMemo(() => ({ role, canDecide, canClose }), [role, canDecide, canClose]);
   return <RoleCtx.Provider value={value}>{children}</RoleCtx.Provider>;
 }
 

@@ -38,8 +38,9 @@ from starlette.routing import Match
 
 from aegis.version import AEGIS_VERSION
 from api import API_VERSION
-from api import (alerts_view, assist, evidence_view, identity, imports_view, jobs, more_view, practice_view, public_mode,
-                 review_view, views)
+from api import (alerts_view, evidence_view, identity, imports_view, jobs, model_service, more_view,
+                 practice_view, public_mode, review_view, views)
+from api import accounts, accounts_api, approval_api  # V2 accounts and roles (D-076)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 WEB_DIST = PROJECT_ROOT / "web" / "dist"
@@ -129,12 +130,10 @@ def _public_refusal(request: Request) -> Optional[JSONResponse]:
         return _error(404, f"There is no API address {path}.")
     if public_mode.is_settings_change(method, path, s) and not s.get("settings_changes_enabled_online"):
         return _error(403, public_mode.SETTINGS_OFF)
-    if method == "POST":
-        ai_off = assist.public_refusal(path)  # D-070: AI assistant off online (before the editing lock)
-        if ai_off:
-            return _error(403, ai_off)
-    if public_mode.is_write(method, path, s) and not public_mode.can_edit(request, s):
-        return _error(401, public_mode.LOCKED)
+    mo_off = model_service.public_refusal(path)  # D-074: model service off online (any method)
+    if mo_off:
+        return _error(403, mo_off)
+    # V2 (D-076): the team-passcode editing lock is replaced by accounts and roles (_guard below).
     return None
 
 
@@ -142,7 +141,7 @@ def _public_refusal(request: Request) -> Optional[JSONResponse]:
 async def _guard(request: Request, call_next):
     """Local-only host check (NFR-07, D-037): a request addressed to another host name gets 400 in
     JSON (defect D-07). In public mode (D-064) the allowed hosts, the editing lock and the security
-    headers come from config/deploy_settings_v1.0.yaml. Any unexpected error -> 500 with a plain
+    headers come from config/deploy_settings_v1.1.yaml. Any unexpected error -> 500 with a plain
     message; the traceback is logged, never returned."""
     public = public_mode.is_public()
     if public:
@@ -162,12 +161,22 @@ async def _guard(request: Request, call_next):
         if host not in ALLOWED_HOSTS:
             return _error(400, "This application only answers on this computer: open it at "
                                "http://localhost:8501.")
+    if request.url.path.startswith("/api/"):
+        # V2 (D-076): sign-in and the role permission of this address (config/roles_v1.0.yaml)
+        try:
+            denied = accounts.authorize(request)
+        except Exception:  # noqa: BLE001 - settings missing: refuse rather than open
+            log.exception("Accounts settings could not be applied")
+            denied = (503, accounts_api.SETTINGS_BROKEN)
+        if denied is not None:
+            return _with_security_headers(_error(*denied)) if public else _error(*denied)
     try:
         response = await call_next(request)
     except Exception:  # noqa: BLE001 - last line of defence
         log.exception("Unexpected error on %s %s", request.method, request.url.path)
         response = _error(500, GENERIC_ERROR)
     if request.url.path.startswith("/api/"):
+        accounts.renew_session(request, response)  # D-078: sliding 30-day session
         response.headers.setdefault("Cache-Control", "no-store")
         if public:
             response = await _masked(request, response)
@@ -185,8 +194,9 @@ async def _masked(request: Request, response):
     except Exception:  # noqa: BLE001 - no settings: mask nothing rather than fail every answer
         log.exception("Identity settings could not be read")
         return response
-    if request.url.path.rstrip("/") in ("/api/identity", "/api/identity/sign-out"):
-        return response  # only the requester's own address
+    if request.url.path.rstrip("/") in ("/api/identity", "/api/identity/sign-out") or \
+            request.url.path.startswith(("/api/auth/", "/api/admin/")):
+        return response  # own address only, or the people list for administrators (D-076)
     if not identity.should_mask(response.headers.get("content-type", ""), s):
         return response
     body = b""
@@ -602,11 +612,8 @@ def get_review_rules(run_id: Optional[str] = None) -> dict:
 @app.get("/api/runs/{run_id}/reviews", tags=["review"])
 def get_reviews(run_id: str) -> dict:
     """Every decision version (append-only reviews.jsonl), latest per alert, current status,
-    counts, overdue Deferred reminders (RV-02), and the RV-03 AI suggestion summary (D-070)."""
-    run_dir = _run_dir(run_id)
-    out = review_view.reviews_payload(run_dir)
-    out["ai_assist"] = _ai_summary(run_dir)
-    return out
+    counts and overdue Deferred reminders (RV-02)."""
+    return review_view.reviews_payload(_run_dir(run_id))
 
 
 @app.post("/api/runs/{run_id}/reviews", status_code=201, tags=["review"])
@@ -620,16 +627,13 @@ def post_review(run_id: str, body: DecisionBody, request: Request):
     data = body.model_dump()
     data.update(body.model_extra or {})
     data["reviewer_id"] = who  # D-065: the client's reviewer_id is ignored
-    if not review_view.role_allowed(data.get("role")):
-        return _error(403, review_view.ROLE_REFUSED)
+    # V2 (D-076): the client's "role" is ignored; permission reviews.decide was checked by _guard
     saved, errors = review_view.record(run_dir, data)
     if errors is not None:
         return JSONResponse(status_code=422, content=review_view.errors_payload(errors),
                             headers={"Cache-Control": "no-store"})
-    ai = assist.record_outcome_from_decision(run_dir, saved if isinstance(saved, dict) else data, who)
     return JSONResponse(status_code=201, headers={"Cache-Control": "no-store"},
-                        content=views.json_safe({"decision": saved, "progress": review_view.progress(run_dir),
-                                                 "ai_outcome": ai}))
+                        content=views.json_safe({"decision": saved, "progress": review_view.progress(run_dir)}))
 
 
 @app.post("/api/runs/{run_id}/close-review", tags=["review"])
@@ -639,9 +643,7 @@ def post_close_review(run_id: str, body: CloseBody, request: Request):
     who, refused = _who(request)
     if refused:
         return refused
-    run_dir = _run_dir(run_id)
-    if not review_view.role_allowed(body.role):
-        return _error(403, review_view.CLOSE_ROLE_REFUSED)
+    run_dir = _run_dir(run_id)  # V2 (D-076): permission reviews.close checked by _guard
     log.info("Review of %s closed by %s", run_id, who)
     try:
         out = review_view.close(run_dir)
@@ -684,7 +686,6 @@ def get_evidence(run_id: str, version: Optional[int] = None) -> dict:
         if not evidence_view.versions_of(run_dir):
             raise HTTPException(404, "This check has no proof folder yet.")
         raise HTTPException(404, f"There is no proof folder version {version} for this check.")
-    out["ai_assist"] = _ai_summary(run_dir)
     return out
 
 
@@ -759,66 +760,52 @@ def get_evidence_zip(run_id: str, version: int, include: Optional[str] = None):
                     headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{name}"'})
 
 
-# --------------------------------------------------------------------------- D-070 AI suggestion
-class OutcomeBody(BaseModel):
-    outcome: str
-
-
-def _ai_summary(run_dir: Path) -> Optional[dict]:
-    try:
-        return assist.summary(run_dir)
-    except Exception:  # noqa: BLE001 - settings unreadable: no RV-03 block, never a failure
-        log.exception("AI summary unavailable")
-        return None
-
-
-def _assist_error(exc: "assist.AssistError") -> JSONResponse:
+# --------------------------------------------------------------------------- D-074 model service
+def _model_error(exc: "model_service.ModelServiceError") -> JSONResponse:
     return _error(exc.status, exc.message)
 
 
-@app.get("/api/assist/status", tags=["ai-assist"])
-def get_assist_status() -> dict:
-    """D-070: {available, provider, model, reason_if_not}. Never reveals the key."""
-    return assist.status(public_mode.is_public())
+@app.get("/api/model-service/status", tags=["model-service"])
+def get_model_service_status(request: Request, check: bool = False):
+    """D-074: {available, reason_if_not, label, note, engine, top_k, service_host, settings_version}.
+    No network call unless ``check=true`` (sign-in needed): then GET /health and /models of the service
+    are called now and ``check`` = {reachable, health, model_versions, latency_ms, error}. Never the key."""
+    public = public_mode.is_public()
+    if not check:
+        return model_service.status(public)
+    _who_email, refused = _who(request)
+    if refused:
+        return refused
+    return model_service.check(public)
 
 
-@app.get("/api/runs/{run_id}/assist/summary", tags=["ai-assist"])
-def get_assist_summary(run_id: str):
-    """RV-03: suggestions, decided after a suggestion, accepted unchanged / edited / rejected, share accepted
-    unchanged vs the threshold in config/ai_assist_settings_v1.0.yaml -> OK | ALERT."""
-    run_dir = _run_dir(run_id)
-    out = _ai_summary(run_dir)
-    if out is None:
-        return _error(503, assist.SETTINGS_BROKEN)
-    return out
-
-
-@app.post("/api/runs/{run_id}/alerts/{alert_id:path}/suggest/{suggestion_id}/outcome", status_code=201,
-          tags=["ai-assist"])
-def post_assist_outcome(run_id: str, alert_id: str, suggestion_id: str, body: OutcomeBody, request: Request):
-    """Record what the reviewer did with a suggestion (mainly "rejected"; saving a decision derives it)."""
+@app.get("/api/runs/{run_id}/quality/model-opinion", tags=["model-service"])
+def get_quality_model_opinion(run_id: str, request: Request):
+    """D-074: experimental volume-stability opinion (Stable / Drifting / Broken) from the run's stage 1/2
+    quality numbers. Information only: changes nothing. Logged in runs/<id>/model_opinions.jsonl."""
     who, refused = _who(request)
     if refused:
         return refused
     run_dir = _run_dir(run_id)
     try:
-        return views.json_safe(assist.record_outcome(run_dir, alert_id, suggestion_id, body.outcome, who))
-    except assist.AssistError as exc:
-        return _assist_error(exc)
+        return views.json_safe(model_service.quality_opinion(run_dir, who, public_mode.is_public()))
+    except model_service.ModelServiceError as exc:
+        return _model_error(exc)
 
 
-@app.post("/api/runs/{run_id}/alerts/{alert_id:path}/suggest", tags=["ai-assist"])
-def post_assist_suggest(run_id: str, alert_id: str, request: Request):
-    """D-070: ask the AI to suggest a status and a draft reason for one alert. The person decides.
-    Every call (exact prompt, raw answer, tokens, request id) is appended to the run's AI log."""
+@app.get("/api/runs/{run_id}/alerts/{alert_id:path}/model-opinion", tags=["model-service"])
+def get_alert_model_opinion(run_id: str, alert_id: str, request: Request):
+    """D-074: experimental model opinion on one alert: plausibility of its quarter (Plausible / Doubtful /
+    Implausible) and the controls that best match its summary. Information only: never changes the alert,
+    its score or severity. Each call is logged in runs/<id>/model_opinions.jsonl."""
     who, refused = _who(request)
     if refused:
         return refused
     run_dir = _run_dir(run_id)
     try:
-        return views.json_safe(assist.suggest(run_dir, alert_id, who, public_mode.is_public()))
-    except assist.AssistError as exc:
-        return _assist_error(exc)
+        return views.json_safe(model_service.alert_opinion(run_dir, alert_id, who, public_mode.is_public()))
+    except model_service.ModelServiceError as exc:
+        return _model_error(exc)
 
 
 @app.get("/api/runs/{run_id}/alerts/{alert_id:path}/reviews", tags=["review"])
@@ -1073,14 +1060,8 @@ class ActivateBody(BaseModel):
     role: Optional[str] = None
 
 
-# Classic Governance page rule (app/pages/8_Governance.py APPROVER): only the control owner submits
-# or activates a settings change. aegis.governance has no role concept, so the API checks it (D-054).
-CHANGE_ROLES = {"control owner", "control_owner"}
-CHANGE_ROLE_REFUSED = "Only the control owner can request or activate a settings change."
-
-
-def _change_role_ok(role: Optional[str]) -> bool:
-    return (role or "").strip().lower() in CHANGE_ROLES
+# V2 (D-076): who may request, approve or roll back a settings change comes from the account roles
+# (config/roles_v1.0.yaml: settings.request / settings.approve); the body "role" is ignored.
 
 
 @app.get("/api/settings", tags=["settings"])
@@ -1117,7 +1098,10 @@ def get_changes() -> list[dict]:
     from aegis.governance.change import read_change_log
 
     try:
-        log_rows = read_change_log(_gov_settings())
+        from aegis.governance.approval import with_approvals
+
+        gs = _gov_settings()
+        log_rows = with_approvals(read_change_log(gs), gs)  # D-076: + approval {status, by, at, reason}
     except Exception as exc:  # noqa: BLE001
         raise _settings_error(exc) from None
     return views.json_safe(list(reversed(log_rows)))
@@ -1133,9 +1117,7 @@ def post_change(body: ChangeBody, request: Request):
     who, refused = _who(request)
     if refused:
         return refused
-    if not _change_role_ok(body.role):
-        return _error(403, CHANGE_ROLE_REFUSED)
-    fields = []
+    fields = []  # V2 (D-076): permission settings.request checked by _guard; body.role ignored
     if not (body.param or "").strip():
         fields.append({"field": "param", "message": "Please choose the setting to change."})
     if body.value is None or (isinstance(body.value, str) and not body.value.strip()):
@@ -1146,9 +1128,11 @@ def post_change(body: ChangeBody, request: Request):
         runs_root = load_app_settings().runs_path
     except ConfigError as exc:
         raise _settings_error(exc) from None
+    # V2 four-eyes (D-076): the request never activates; another approver decides
+    # (POST /api/changes/{change_id}/approve | reject, api/approval_api.py). body.activate is ignored.
     kwargs = {"param": body.param.strip(), "value": body.value, "requested_by": who,
-              "reason": body.reason, "approved_by": who,
-              "activate": bool(body.activate), "settings_path": _gov_settings_path()}
+              "reason": body.reason, "approved_by": None,
+              "activate": False, "settings_path": _gov_settings_path()}
     if jobs.registry.running() is not None:
         return _error(409, "A check is already running. Please wait until it has finished.")
     try:
@@ -1170,9 +1154,7 @@ def post_activate_profile(body: ActivateBody, request: Request):
     who, refused = _who(request)
     if refused:
         return refused
-    if not _change_role_ok(body.role):
-        return _error(403, CHANGE_ROLE_REFUSED)
-    fields = []
+    fields = []  # V2 (D-076): permission settings.approve checked by _guard; body.role ignored
     if not (body.version or body.path):
         fields.append({"field": "version", "message": "Please choose the settings version to make active."})
     if not (body.reason or "").strip():
@@ -1319,134 +1301,65 @@ async def post_import(request: Request, file: Optional[UploadFile] = File(None),
     return JSONResponse(status_code=201, headers={"Cache-Control": "no-store"}, content=views.json_safe(rec))
 
 
-# ---- Sign-in by email (D-065): identification, NOT proof of identity (no password, no email sent)
-class IdentityBody(BaseModel):
-    email: Any = None
-
-
-def _identity_settings() -> dict:
-    from aegis.config import ConfigError
-
-    try:
-        return identity.load_settings()
-    except ConfigError as exc:
-        raise _settings_error(exc) from None
+# ---- Who is signed in (D-065 endpoints kept for the interface; V2 D-076/D-078: accounts, api/accounts_api.py)
+PASSCODE_GONE = ("The team passcode is no longer used: sign in with your AEGIS account; what you can do "
+                 "depends on your roles.")
 
 
 @app.get("/api/identity", tags=["identity"])
 def get_identity(request: Request) -> dict:
-    """Who is signed in on this browser: {signed_in, email}."""
+    """Who is signed in on this browser: {signed_in, email} (the AEGIS account, D-076)."""
     email = identity.current(request)
     return {"signed_in": bool(email), "email": email}
 
 
+class _IdentityBody(BaseModel):
+    email: Any = None
+
+
 @app.post("/api/identity", tags=["identity"])
-def post_identity(body: IdentityBody, request: Request):
-    """Sign in with an email (trimmed, lower case, checked against the settings pattern) -> signed
-    cookie (HttpOnly, SameSite=Strict, Secure in public mode). No passcode needed; in public mode
-    invalid tries are slowed down by the same brake as the passcode."""
-    s = _identity_settings()
-    public = public_mode.is_public()
-    ps = public_mode.load_settings() if public else {}
-    client = public_mode.client_ip(request, ps) if public else ""
-    scope = str(s.get("brake_scope") or "identity:")
-    if public:
-        wait = public_mode.blocked_for(client, ps, scope=scope)
-        if wait:
-            return JSONResponse(status_code=429, headers={"Retry-After": str(wait), "Cache-Control": "no-store"},
-                                content={"detail": identity.TOO_MANY.format(s=wait)})
-    email = identity.normalise(body.email if isinstance(body.email, str) else "")
-    if not identity.valid_email(email, s):
-        if public:
-            wait = public_mode.note_failure(client, ps, scope=scope)
-            if wait:
-                return JSONResponse(status_code=429, headers={"Retry-After": str(wait), "Cache-Control": "no-store"},
-                                    content={"detail": identity.TOO_MANY.format(s=wait)})
-        return _error(422, identity.BAD_EMAIL, fields=[{"field": "email", "message": identity.BAD_EMAIL}])
-    if public:
-        public_mode.note_success(scope + client)
-    value, max_age = identity.make_cookie(email, s)
-    resp = JSONResponse(content={"signed_in": True, "email": email}, headers={"Cache-Control": "no-store"})
-    resp.set_cookie(s["cookie_name"], value, max_age=max_age, httponly=True, secure=public,
-                    samesite="strict", path="/")
-    return resp
+def post_identity(body: _IdentityBody, request: Request):
+    """Same as POST /api/auth/login (D-078): only an email an administrator added and left active."""
+    return accounts_api.login_response(request, body.email)
 
 
 @app.post("/api/identity/sign-out", tags=["identity"])
-def post_identity_sign_out():
-    """Forget the sign-in cookie."""
-    s = _identity_settings()
-    resp = JSONResponse(content={"signed_in": False, "email": None}, headers={"Cache-Control": "no-store"})
-    resp.delete_cookie(s["cookie_name"], path="/", httponly=True, secure=public_mode.is_public(),
-                       samesite="strict")
-    return resp
+def post_identity_sign_out(request: Request):
+    """Same as POST /api/auth/logout (kept for the interface)."""
+    return accounts_api.logout_response(request)
 
 
-# ---- Online demo (public mode, D-064): session state, unlock / lock editing
-class UnlockBody(BaseModel):
-    passcode: str = ""
-
-
+# ---- Session state (public mode D-064; V2 D-076: roles instead of the team passcode)
 @app.get("/api/session", tags=["session"])
 def get_session(request: Request) -> dict:
-    """What this visitor may do: public_mode, can_edit, banner, settings_changes_enabled,
-    compare_available (answer key file present, checked by path only), passcode_set."""
+    """What this visitor may do: public_mode, can_edit (signed in with at least one permission), banner,
+    settings_changes_enabled, compare_available, passcode_set (always null), signed_in, email, roles,
+    permissions, is_superadmin."""
     return public_mode.session_payload(request)
 
 
 @app.post("/api/unlock", tags=["session"])
-def post_unlock(body: UnlockBody, request: Request):
-    """Public mode: check the team passcode (constant time) and set the signed editing cookie.
-    5 wrong tries from one client -> 429 for 60 s (settings). On the team PC: always unlocked."""
-    if not public_mode.is_public():
-        return {"can_edit": True, "message": "Editing is always open on this computer."}
-    s = public_mode.load_settings()
-    client = public_mode.client_ip(request, s)
-    wait = public_mode.blocked_for(client, s)
-    if wait:
-        return JSONResponse(status_code=429, headers={"Retry-After": str(wait), "Cache-Control": "no-store"},
-                            content={"detail": public_mode.TOO_MANY.format(s=wait)})
-    if not public_mode.passcode_set(s):
-        return _error(503, public_mode.NO_PASSCODE_SET)
-    if not (body.passcode or "").strip():
-        return _error(422, "Some values are missing or not valid.",
-                      fields=[{"field": "passcode", "message": "Please type the team passcode."}])
-    if not public_mode.passcode_ok(body.passcode, s):
-        wait = public_mode.note_failure(client, s)
-        log.warning("Wrong editor passcode from %s", client)
-        if wait:
-            return JSONResponse(status_code=429, headers={"Retry-After": str(wait), "Cache-Control": "no-store"},
-                                content={"detail": public_mode.TOO_MANY.format(s=wait)})
-        return _error(401, public_mode.WRONG_PASSCODE,
-                      fields=[{"field": "passcode", "message": public_mode.WRONG_PASSCODE}])
-    public_mode.note_success(client)
-    value, max_age = public_mode.make_cookie(s)
-    resp = JSONResponse(content={"can_edit": True, "message": "Editing is unlocked.",
-                                 "valid_hours": s.get("session_hours")},
-                        headers={"Cache-Control": "no-store"})
-    resp.set_cookie(s.get("cookie_name") or "aegis_editor", value, max_age=max_age, httponly=True,
-                    secure=bool(s.get("cookie_secure", True)), samesite="strict", path="/")
-    return resp
+def post_unlock():
+    """V2 (D-076): the team passcode is replaced by accounts and roles -> 410."""
+    return _error(410, PASSCODE_GONE)
 
 
 @app.post("/api/lock", tags=["session"])
 def post_lock():
-    """Public mode: forget the editing cookie (lock editing again)."""
-    if not public_mode.is_public():
-        return {"can_edit": True, "message": "Editing is always open on this computer."}
-    s = public_mode.load_settings()
-    resp = JSONResponse(content={"can_edit": False, "message": "Editing is locked."},
-                        headers={"Cache-Control": "no-store"})
-    resp.delete_cookie(s.get("cookie_name") or "aegis_editor", path="/", httponly=True,
-                       secure=bool(s.get("cookie_secure", True)), samesite="strict")
-    return resp
+    """V2 (D-076): the team passcode is replaced by accounts and roles -> 410."""
+    return _error(410, PASSCODE_GONE)
+
+
+# ---- V2 accounts, roles and four-eyes approvals (D-076): mounted before the catch-all below
+app.include_router(accounts_api.router)
+app.include_router(approval_api.router)
 
 
 @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"],
                include_in_schema=False)
 def api_not_found(rest: str, request: Request) -> JSONResponse:
     """Unknown /api address -> 404; known address with another method -> 405 (plain JSON)."""
-    for route in app.routes:
+    for route in accounts.all_routes(app):  # D-076: routers mounted by include_router too
         if route is not request.scope.get("route") and getattr(route, "path", "").startswith("/api/"):
             match, _ = route.matches(request.scope)
             if match == Match.PARTIAL:

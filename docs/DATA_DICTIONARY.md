@@ -1,8 +1,8 @@
 # AEGIS – Data dictionary
 
-Version 1.1 · 14 December 2026, updated 15 December 2026 (sections 10–12: alert fields incl. method M5, person fields filled from the sign-in, AI log fields) · owner: data engineer (sections 10–12: tech-writer) · requirement FR-DATA-07
+Version 1.1 · 14 December 2026, updated 15 December 2026 (sections 10–12: alert fields incl. method M5, person fields filled from the sign-in, AI log fields; V2: sections 13–14, model opinion log and accounts) · owner: data engineer (sections 10–12: tech-writer) · requirement FR-DATA-07
 
-This page explains, in plain words, every file, column, code and unit used by AEGIS for the BIS credit use case: the datasets (sections 1–9), the alerts AEGIS writes (section 10), the person fields (section 11) and the AI suggestion log (section 12). The evidence files around them are described in [EVIDENCE_FIELDS.md](EVIDENCE_FIELDS.md).
+This page explains, in plain words, every file, column, code and unit used by AEGIS for the BIS credit use case: the datasets (sections 1–9), the alerts AEGIS writes (section 10), the person fields (section 11), the AI suggestion log (section 12, v1 only), and in V2 the model opinion log (section 13) and the accounts (section 14). The evidence files around them are described in [EVIDENCE_FIELDS.md](EVIDENCE_FIELDS.md).
 
 ---
 
@@ -307,10 +307,13 @@ Since the email sign-in (decisions D-065, D-069), the new app fills every "who" 
 | `runs/<id>/run.json` | `run_by` | the signed-in email (start a check, run it again) |
 | `runs/<id>/reviews.jsonl` | `reviewer_id` | the email of the person who saved the decision |
 | `runs/<id>/frozen.json` | `frozen_by` | the email of the person who locked the answers |
-| `runs/<id>/ai_suggestions.jsonl` | `by` | the email of the person who asked for, or acted on, the suggestion (section 12) |
+| `runs/<id>/ai_suggestions.jsonl` (v1 only) | `by` | the email of the person who asked for, or acted on, the suggestion (section 12) |
+| `runs/<id>/model_opinions.jsonl` (V2) | `by` | the email of the person who clicked "Ask the models" (section 13) |
 | `data/imported/<file>.meta.json` | `uploaded_by` (also in `sources[0]`) | the email of the person who uploaded the file |
 | `reviewer_time/sessions/<id>.json` | `reviewer_id` | the participant = the signed-in person; only they can record that session's decisions |
-| `governance/change_log.jsonl` | `requested_by`, `approved_by` | both the signed-in Control owner (not a four-eyes approval) |
+| `governance/change_log.jsonl` | `requested_by`, `approved_by` | v1: both the signed-in Control owner (not a four-eyes approval). V2: `requested_by` = the signed-in analyst; `approved_by` stays empty, the approval is in `change_approvals.jsonl` |
+| `governance/change_approvals.jsonl` (V2) | `by`, `requested_by` | the approver (always a different person from the requester, four-eyes) and the requester |
+| `users/users.json`, `users/users_log.jsonl` (V2) | `created_by`, `updated_by`, `by` | the admin who added or changed the account; `system (first start)` for the superadmin; `command line` for `python -m aegis users add` (section 14) |
 | `governance/active_profile.jsonl` | `set_by` | the email of the person who made a version active |
 
 - "Who will follow up?" (`follow_up_owner`, required for Deferred / "Decide later") stays free text: it names another person (D-068).
@@ -318,7 +321,9 @@ Since the email sign-in (decisions D-065, D-069), the new app fills every "who" 
 - The command line and the classic Streamlit app still take a typed name or ID (`--run-by`, `--requested-by`, the Review page field). Records made before 15 December keep their typed names (e.g. `lead-official`); the official v1.1 runs were made from the command line (`run_by` = `aegis-lead`, `replay`; `frozen_by` = `cli`).
 - **Online demo:** other people's emails are masked in every answer and download, e.g. `a***@interexco.fr` (first character + `***` + domain); you see your own in full. The stored files are not changed.
 
-## 12. AI suggestion log (`runs/<id>/ai_suggestions.jsonl`)
+## 12. AI suggestion log (`runs/<id>/ai_suggestions.jsonl`) – v1 only
+
+> **V2:** the AI assistant is removed (D-075); V2 writes no new `ai_suggestions.jsonl`. Files written by v1 stay valid and verify. RV-03 is "Not active" in V2.
 
 Written only when someone clicks **Ask AI for a suggestion** on You decide (decision D-070); absent otherwise (absent in the official runs). JSON Lines: one record per line, UTF-8. **Append-only** (D-071): lines are only added; a changed or cut earlier line is an integrity problem. It joins the proof folder at the next "Close review" (component Review, with its SHA-256). Full API description: [API.md](API.md) §13. **The API key is never written in this file**, nor in any other run file, log or answer.
 
@@ -355,3 +360,57 @@ Written only when someone clicks **Ask AI for a suggestion** on You decide (deci
 | `at`, `by` | text | When and who (signed-in email) |
 
 **RV-03** (accepted-proposal check) is computed from these lines: share of suggestions with an outcome that were `accepted_unchanged`; ALERT when it is 80% or more (`rv03_accept_unchanged_threshold_pct`). Shown on the Proof folder page ("AI suggestions in this check") and in `GET /api/runs/{id}/assist/summary`. The AI output is **not** part of the alert record: alerts, scores, IDs and replay never use it.
+
+## 13. Model opinion log (`runs/<id>/model_opinions.jsonl`) – V2
+
+Written only when a signed-in person with the permission `model_opinion.ask` (reviewer, analyst, admin) clicks **Ask the models** (decisions D-074, D-079). It is absent otherwise, including in the official runs as committed. JSON Lines: one record per line, UTF-8. **Append-only:** lines are only added. It is listed in `append_only_files` of checklist v1.2 ([config/evidence_checklist_v1.2.yaml](../config/evidence_checklist_v1.2.yaml)). The result is an **experimental model opinion – for information only**. It changes no alert field, score, importance or evaluation. Full description: [API.md](API.md) §14, [EVIDENCE_FIELDS.md](EVIDENCE_FIELDS.md) §2.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `type` | text | always `model_opinion` |
+| `opinion_id` | text | `MO-<date>-<time>-<8 hex>`, e.g. `MO-20261215-101500-1a2b3c4d` |
+| `run_id` | text | the check the opinion is about |
+| `target` | object | `{"kind": "alert", "alert_id", "country", "period", "series_id", "method"}` for an alert, `{"kind": "quality"}` for the amount of data |
+| `at` | date-time | server time with offset |
+| `by` | text | signed-in email |
+| `service` | object | `url` actually called (base + prefix), `settings_version` of `config/model_service_settings_v1.x.yaml` |
+| `model_versions` | object or null | versions reported by the service's `/models` (service, registry date, per model: algorithm, validation scores, file) |
+| `models_answer_sha256` | text or null | SHA-256 of the `/models` answer used |
+| `feature_check` | object | only when the service lists other input names than AEGIS sends |
+| `calls[]` | list | one per part asked: `part` (`plausibility`, `controls`, `volume_stability`), `endpoint`, `request` (exact values sent), `status_code`, `latency_ms`, `ok`, `answer` (raw answer), `parsed`, `error` |
+| `plausibility_inputs`, `volume_inputs` | object | the values computed by AEGIS, how each was computed (`sources`), and `not_computed` (feature + why). A value that cannot be computed is sent as empty (null), never guessed |
+| `plausibility` | object | `label` (Plausible / Doubtful / Implausible), `probabilities`, `confidence_pct`, … |
+| `controls` | object | per engine: `top_control`, `top_confidence_pct`, `unsure` (true below 50 %), `top[]` (control ID, name, score, `in_aegis_catalogue`) |
+| `volume_stability` | object | `label` (Stable / Drifting / Broken), `probabilities`, `confidence_pct`, … |
+| `ok`, `error` | true/false, text | whether the request succeeded; plain message if not |
+| `experimental` | true | always true |
+
+**Inputs sent** (all derived from the public BIS data of the run, computed by AEGIS's own detection code; mapping in [API.md](API.md) §14):
+- **Plausibility** (for the alert's country and quarter): `credit_chg_pct`, `ratio_chg_pct`, `implied_gdp_chg_pct` (%), `credit_z`, `ratio_z` (robust z-scores), `peer_dev_credit`, `peer_dev_ratio` (gap to the median of the other countries).
+- **Controls sorter:** the alert's plain-English summary (stage 4).
+- **Volume stability** (for the whole check): `row_ratio_vs_baseline` (rows received ÷ expected), `missing_rate_pct`, `duplicate_rate_pct`, `drift_4q_pct` (%).
+
+The key is never in the file. The log joins the proof folder, with its fingerprint, at the next **Close review**.
+
+## 14. Accounts (`users/`) – V2
+
+A git-ignored folder on the server (path from `users_dir` in [config/accounts_settings_v1.0.yaml](../config/accounts_settings_v1.0.yaml), or the environment variable `AEGIS_USERS_DIR`; on the team's server a Docker volume). It is not part of any run's evidence pack and never goes into git or the Docker image. Decisions D-076, D-078; [API.md](API.md) §15.
+
+**`users.json`** – current state (format `aegis-users-1`, written atomically), with one entry per email under `users`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `email` | text | lower case; only `@societe-generale.fr` (setting `allowed_domains`) |
+| `roles` | list | any of `viewer`, `reviewer`, `analyst`, `approver`, `admin` ([config/roles_v1.0.yaml](../config/roles_v1.0.yaml)) |
+| `active` | true/false | only active accounts can sign in. Nobody is deleted, only deactivated |
+| `session_version` | number | raised on sign-out and deactivation, which ends every open session of the person |
+| `created_at`, `created_by` | date-time, text | when and by whom the account was added (`system (first start)` for the superadmin) |
+| `updated_at`, `updated_by` | date-time, text | last change |
+| `last_sign_in_at` | date-time or null | last successful sign-in |
+
+**`users_log.jsonl`** – every change, append-only: `at`, `action` (`user_added`, `roles_changed`, `deactivated`, `reactivated`, `signed_in`, `signed_out`), `email` (the account concerned), `by` (who did it; the person themselves for sign-in and sign-out; `command line` for the CLI), `details` (e.g. `roles`, or `old` / `new` for a role change).
+
+**`session.key`** – random key that signs the sign-in cookie, used only when `AEGIS_SESSION_SECRET` is not set. Never shown or copied.
+
+The superadmin `admin@societe-generale.fr` (setting `superadmin_email`) is created automatically the first time the accounts are read. **Known risk:** signing in is identification, not proof of identity ([LIMITATIONS.md](LIMITATIONS.md) §0).
+

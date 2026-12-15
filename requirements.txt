@@ -15,7 +15,5 @@ tzdata==2026.6
 # Web API for the React interface (docs/05_UI_REDESIGN.md §3, decision D-041)
 fastapi==0.168.0
 uvicorn==0.57.0
-httpx==0.29.0
+httpx==0.29.0          # also the client of the team's model service (api/model_service.py, D-074)
 python-multipart==0.0.34
-# AI suggestion for reviewers (decision D-070); the key is read from ANTHROPIC_API_KEY or secrets.local.env
-anthropic==2.21.0

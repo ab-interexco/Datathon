@@ -29,7 +29,7 @@ from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from b1_smoke import ROUTES, free_port, get_json, playwright_and_edge_available  # noqa: E402
-from b6_smoke import (OFFICIAL_RUN_IDS, PROJECT_ROOT, REAL_FOLDERS, Server, archive_head, real_changes,  # noqa: E402
+from b6_smoke import (DEFAULT_REF, OFFICIAL_RUN_IDS, PROJECT_ROOT, REAL_FOLDERS, Server, archive_head, real_changes,  # noqa: E402
                       scratch, snapshot)
 
 TEST_ID = "RUN-20261214-152922-test-592b"
@@ -224,8 +224,8 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
             exp = len(get_json(f"{base}/api/runs?min_completion=100"))
             page.wait_for_function("n => document.querySelectorAll('main table tbody tr').length === n", arg=exp, timeout=10000)
             page.goto(base + "/settings", wait_until="networkidle")
-            page.locator("#role-select").select_option("control_owner")
-            page.locator("#chg-param").wait_for(state="visible", timeout=10000)
+            check(page.locator("#role-select").count() == 0, "V2: the v1 role picker is still shown")
+            page.locator("#chg-param").wait_for(state="visible", timeout=10000)  # the account holds settings.request
             opts = page.locator("#chg-param option").evaluate_all("os => os.map(o => o.value)")
             d14 = ("load.expected_rows", "load.row_tolerance_pct", "load.max_data_age_days",
                    "quality.stop_if_excluded_pct_above", "detection.robust_z.min_history", "detection.changepoint.min_size",
@@ -236,12 +236,11 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
             for prm in d14:
                 check(prm in opts, f"D-14: setting {prm} not offered")
             check(page.locator("#chg-approved").count() == 0 and page.locator("#chg-by").count() == 0,
-                  "D-065: 'Approved by' / name field still asked (the email is requester and approver)")
+                  "D-065: 'Approved by' / name field still asked (four-eyes: approval is a separate step, D-076)")
             info.append(f"D-14: the change form offers {len([o for o in opts if o])} settings")
             page.locator("summary", has_text="list of controls").first.click()
             page.locator("#control-search").fill("DT-03")
             check(wait_text("DT-03"), "D-16: control search")
-            page.locator("#role-select").select_option("reviewer")
             page.goto(base + "/proof", wait_until="networkidle")
             page.locator("summary", has_text="For auditors").first.click()
             check(page.locator("#file-search").count() == 1, "D-16: file search on /proof missing")
@@ -347,7 +346,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--shots", type=Path, default=None)
     ap.add_argument("--worktree", action="store_true")
-    ap.add_argument("--ref", default="HEAD")
+    ap.add_argument("--ref", default=DEFAULT_REF)
     a = ap.parse_args()
     ok, why = playwright_and_edge_available()
     if not ok:

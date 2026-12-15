@@ -50,7 +50,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REF_ID = "RUN-20261214-152919-reference-539c"
 TEST_ID = "RUN-20261214-152922-test-592b"
 EMAIL = "qa.b6@example.com"
-REAL_FOLDERS = ["runs", "config", "governance", "reviewer_time"]
+REAL_FOLDERS = ["runs", "config", "governance", "reviewer_time", "users"]  # users/: V2 accounts, never touched
 # the three official runs: the only runs copied into scratch folders and compared byte for byte
 OFFICIAL_RUN_IDS = [REF_ID, TEST_ID, "RUN-20261214-152928-reference-7c3d"]
 PAGES = {
@@ -117,17 +117,42 @@ def real_changes(folder: str, before: dict[str, str], after: dict[str, str]) -> 
     return sorted(set(out))[:10]
 
 
-def archive_head(dest: Path, ref: str = "HEAD", pin_profile: str | None = "1.0") -> Path:
-    """git archive <ref> -> dest/project, without data/sealed (excluded by pathspec, never extracted)."""
-    tar = dest / "head.tar"
-    subprocess.run(["git", "-C", str(PROJECT_ROOT), "archive", "--format=tar", "-o", str(tar), ref,
-                    "--", ".", ":(exclude)data/sealed"], check=True, capture_output=True)
+# Which code the smokes serve: "WORKTREE" (default) = the files of the working tree that git tracks or would
+# track (tracked + untracked, not ignored; so never users/, secrets.local.env, runs of users), or a git ref.
+DEFAULT_REF = os.environ.get("QA_SMOKE_REF", "WORKTREE")
+
+
+def _worktree_copy(root: Path) -> None:
+    """Copy the working tree (tracked + untracked-not-ignored files) without data/sealed (skipped by path,
+    never opened)."""
+    out = subprocess.run(["git", "-C", str(PROJECT_ROOT), "ls-files", "-z", "--cached", "--others",
+                          "--exclude-standard"], check=True, capture_output=True).stdout.decode("utf-8")
+    for rel in sorted(set(x for x in out.split("\0") if x)):
+        if rel.replace("\\", "/").startswith(("data/sealed", "users/")) or rel == "secrets.local.env":
+            continue
+        src = PROJECT_ROOT / rel
+        if not src.is_file():  # deleted in the working tree
+            continue
+        dst = root / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dst)
+
+
+def archive_head(dest: Path, ref: str = DEFAULT_REF, pin_profile: str | None = "1.0") -> Path:
+    """git archive <ref> (or the working tree for "WORKTREE") -> dest/project, without data/sealed
+    (excluded by pathspec / skipped by path, never extracted or read)."""
     root = dest / "project"
     root.mkdir()
-    with tarfile.open(tar) as tf:
-        tf.extractall(root, members=[m for m in tf.getmembers() if not m.name.startswith("data/sealed")],
-                      filter="data")
-    tar.unlink()
+    if ref == "WORKTREE":
+        _worktree_copy(root)
+    else:
+        tar = dest / "head.tar"
+        subprocess.run(["git", "-C", str(PROJECT_ROOT), "archive", "--format=tar", "-o", str(tar), ref,
+                        "--", ".", ":(exclude)data/sealed"], check=True, capture_output=True)
+        with tarfile.open(tar) as tf:
+            tf.extractall(root, members=[m for m in tf.getmembers() if not m.name.startswith("data/sealed")],
+                          filter="data")
+        tar.unlink()
     if (root / "data" / "sealed").exists():
         shutil.rmtree(root / "data" / "sealed")  # defensive: delete without reading
     if (root / "governance").exists():
@@ -424,22 +449,33 @@ def walk(base: str, sc: dict, code_root: Path, shots: Path | None) -> list[str]:
         check("See the numbers" in main.inner_text(), "trends: 'See the numbers' table missing")
         shot("trends")
 
-        # ---- 6. settings: read-only for Reviewer, enabled for Control owner, refused change verbatim
+        # ---- 6. settings (V2 D-076): read-only for a viewer; change asked by EMAIL (analyst), approved by
+        #         ANOTHER person (four-eyes), refused change verbatim, roll back by an approver
+        check(page.locator("#role-select").count() == 0, "settings: the v1 role picker is still shown")
+        vctx = browser.new_context(viewport={"width": 1280, "height": 900})
+        sign_in(vctx, base, "qa.b6viewer@example.com", roles=["viewer"])
+        vpage = vctx.new_page()
+        vpage.goto(base + "/settings", wait_until="networkidle")
+        vpage.locator("main h1").first.wait_for(timeout=10000)
+        time.sleep(1)
+        vmain = vpage.locator("main").inner_text()
+        check("This part is read-only for you." in vmain, "settings: read-only note for a viewer missing")
+        check(vpage.locator("#chg-param").count() == 0 and vpage.locator("#rb-version").count() == 0,
+              "settings: change/roll-back form usable by a viewer")
+        r = vctx.request.post(base + "/api/changes", data={"param": "detection.robust_z.threshold", "value": "4.0",
+                                                            "reason": "viewer try"})
+        check(r.status == 403, f"settings: the API accepted a viewer's change request ({r.status})")
+        vctx.close()
         page.goto(base + "/settings", wait_until="networkidle")
         page.locator("main h1").first.wait_for(timeout=10000)
-        check(wait_text("Only the Control owner can ask for a settings change"),
-              "settings: read-only note for Reviewer missing")
-        check(page.locator("#chg-param").count() == 0 and page.locator("#rb-version").count() == 0,
-              "settings: change/roll-back form usable as Reviewer")
         check(wait_text("DT-01") and wait_text("EV-04"), "settings: control list missing")
-        page.locator("#role-select").select_option("control_owner")
         try:
             page.locator("#chg-param").wait_for(state="visible", timeout=10000)
-            check(page.locator("#chg-param").is_enabled(), "settings: change form disabled for Control owner")
-            # profile v1.1 (M5, D-067) is in config/: the roll-back form lists every other version
-            check(page.locator("#rb-version").count() == 1, "settings: roll-back form missing")
+            check(page.locator("#chg-param").is_enabled(), "settings: change form disabled for an analyst")
+            check(page.locator("#rb-version").count() == 1, "settings: roll-back form missing for an approver")
             check(page.locator("#chg-by").count() == 0 and page.locator("#chg-approved").count() == 0
                   and page.locator("#rb-by").count() == 0, "settings: a name / approved-by field is still asked (D-065)")
+            check(wait_text("Four-eyes rule"), "settings: four-eyes note missing")
             page.locator("#chg-param").select_option("detection.robust_z.threshold")
             page.locator("#chg-value").fill("3.5")
             page.locator("#chg-reason").fill("QA B6 refused change")
@@ -452,34 +488,65 @@ def walk(base: str, sc: dict, code_root: Path, shots: Path | None) -> list[str]:
             problems.append(f"settings flow: {exc}")
         check(snapshot(sc["gov"]) == {}, "settings: refused change wrote governance files")
         check(snapshot(code_root / "config") == cfg_before, "settings: config/ changed by a refused change")
-        if code_root != PROJECT_ROOT:  # success + roll back only on the git-archive copy (writes its config/)
+        if code_root != PROJECT_ROOT:  # success + roll back only on the scratch copy (writes its config/)
+            approver = "qa.b6approver@example.com"
             try:
                 page.locator("#chg-param").select_option("detection.robust_z.threshold")
                 page.locator("#chg-value").fill("4.0")
                 page.locator("#chg-reason").fill("QA B6 browser change")
                 page.get_by_role("button", name="Ask for this change").click()
-                check(wait_text("now in use", 120000), "settings: successful change not reported as in use")
+                check(wait_text("saved, not in use", 120000), "settings: the requested change is not 'saved, not in use'")
                 check(f"version 1.0 → {NEW_V}" in main.inner_text(), f"settings: version 1.0 -> {NEW_V} not shown")
-                shot("settings_change_done")
+                shot("settings_change_requested")
+                # four-eyes: the requester cannot approve
+                page.goto(base + "/settings", wait_until="networkidle")
+                own_btn = page.get_by_role("button", name="Approve", exact=True)
+                own_btn.first.wait_for(timeout=15000)
+                check(own_btn.first.is_disabled(), "settings: the requester can approve their own change")
+                check(wait_text("another approver must decide on it"), "settings: four-eyes reason not shown to the requester")
+                cid = json.loads((sc["gov"] / "change_log.jsonl").read_text(encoding="utf-8").splitlines()[0])["change_id"]
+                r = ctx.request.post(f"{base}/api/changes/{cid}/approve", data={"reason": "self"})
+                check(r.status == 403, f"settings: API let the requester approve ({r.status})")
+                # another person with the approver role approves in the browser
+                actx = browser.new_context(viewport={"width": 1280, "height": 900})
+                sign_in(actx, base, approver, roles=["approver"])
+                apage = actx.new_page()
+                apage.goto(base + "/settings", wait_until="networkidle")
+                abtn = apage.get_by_role("button", name="Approve", exact=True)
+                abtn.first.wait_for(timeout=15000)
+                check(abtn.first.is_enabled(), "settings: Approve disabled for another approver")
+                abtn.first.click()
+                apage.locator(f"#appr-{cid}").fill("QA B6 four-eyes approval")
+                apage.get_by_role("button", name="Approve and put in use").click()
+                apage.wait_for_function("t => document.querySelector('main').innerText.includes(t)",
+                                        arg=f"version {NEW_V} is now active", timeout=120000)
+                shot("settings_change_approved")
+                # roll back (one person with settings.approve)
+                page.goto(base + "/settings", wait_until="networkidle")
                 page.locator("#rb-version").wait_for(state="visible", timeout=15000)
                 page.locator("#rb-version").select_option("1.0")
                 page.locator("#rb-reason").fill("QA B6 roll back")
                 page.locator("section[aria-labelledby='rollback-title'] button[type='submit']").click()
                 check(wait_text("Version 1.0 is now active."), "settings: roll-back message missing")
+                actx.close()
                 log = (sc["gov"] / "change_log.jsonl").read_text(encoding="utf-8").splitlines()
-                act = (sc["gov"] / "active_profile.jsonl").read_text(encoding="utf-8").splitlines()
-                check(len(log) == 1 and json.loads(log[0])["new_version"] == NEW_V
-                      and json.loads(log[0])["requested_by"] == EMAIL == json.loads(log[0])["approved_by"],
-                      "settings: change log (version, requested/approved by the email)")
-                check([json.loads(x)["version"] for x in act] == [NEW_V, "1.0"], f"settings: active records {act}")
+                act = [json.loads(x) for x in (sc["gov"] / "active_profile.jsonl").read_text(encoding="utf-8").splitlines()]
+                appr = [json.loads(x) for x in (sc["gov"] / "change_approvals.jsonl").read_text(encoding="utf-8").splitlines()]
+                rec = json.loads(log[0])
+                check(len(log) == 1 and rec["new_version"] == NEW_V and rec["requested_by"] == EMAIL
+                      and rec.get("approved_by") is None and rec.get("activated") is False,
+                      f"settings: change log record {rec}")
+                check([(x.get("decision"), x.get("by")) for x in appr] == [("approved", approver)],
+                      f"settings: approvals {appr}")
+                check([x["version"] for x in act] == [NEW_V, "1.0"] and act[0].get("set_by") == approver
+                      and act[1].get("set_by") == EMAIL, f"settings: active records {act}")
                 after = snapshot(code_root / "config")
                 check({k: after.get(k) for k in cfg_before} == cfg_before
                       and sorted(set(after) - set(cfg_before)) == [f"profile_bis_credit_v{NEW_V}.yaml"],
                       f"settings: config/ not (only) extended with v{NEW_V}")
                 shot("settings_rolled_back")
             except Exception as exc:  # noqa: BLE001
-                problems.append(f"settings change/roll-back flow: {exc}")
-        page.locator("#role-select").select_option("reviewer")
+                problems.append(f"settings change/approval/roll-back flow: {exc}")
 
         # ---- 7. no sideways scroll, D-08 / D-09 / D-10
         first_alert = get_json(f"{base}/api/runs/{TEST_ID}/alerts")["alerts"][1]["alert_id"]
@@ -558,7 +625,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--shots", type=Path, default=None, help="folder for screenshots")
     ap.add_argument("--worktree", action="store_true", help="serve the working tree instead of git HEAD")
-    ap.add_argument("--ref", default="HEAD", help="git commit to archive and serve (default HEAD)")
+    ap.add_argument("--ref", default=DEFAULT_REF, help="WORKTREE (default) or a git commit to serve")
     a = ap.parse_args()
     ok, why = playwright_and_edge_available()
     if not ok:

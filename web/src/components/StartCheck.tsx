@@ -1,5 +1,5 @@
 import { RecordedAs, useIdentity } from "../lib/identity";
-import { LockMark, useEditGate } from "../lib/session";
+import { LockMark, NeedsRole, useEditGate } from "../lib/session";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ImportPanel, importName, UploadIcon } from "./ImportPanel";
@@ -80,7 +80,7 @@ interface Props {
 }
 
 export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
-  const { guard } = useEditGate();
+  const { guard, locked, why } = useEditGate("runs.start");
   const { email } = useIdentity();
   const i18n = useT();
   const { t, label, official, text, apiMsg } = i18n;
@@ -438,7 +438,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
             )}
 
             <div className="flex flex-wrap items-center gap-3.5 pt-[26px]">
-              <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={running || submitting}>
+              <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={running || submitting || locked} title={why || undefined}>
                 {running || submitting ? (
                   <>
                     <svg className="motion-safe:animate-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -449,7 +449,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
                   </>
                 ) : (
                   <>
-                    <LockMark />
+                    <LockMark perm="runs.start" />
                     {t("Start the check →")}
                   </>
                 )}
@@ -457,6 +457,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
               <span className="text-[13px] text-ink-muted">
                 {running ? t("Running for {s} s", { s: elapsed }) : t("Takes less than a minute.")}
               </span>
+              <NeedsRole perm="runs.start" className="basis-full" />
             </div>
           </div>
 

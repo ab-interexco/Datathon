@@ -1,3 +1,4 @@
+import { QualityModelOpinion } from "./ModelOpinion";
 import { LoadNote } from "./LoadNote";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -106,6 +107,8 @@ export function LastCheck({ run, fresh = false }: { run: RunSummary; fresh?: boo
           </span>
         </div>
       </div>
+
+      {detail && finished && <QualityModelOpinion runId={run.run_id} />}
 
       {error && <ErrorBox message={error} />}
       {detail?.failure_message && (

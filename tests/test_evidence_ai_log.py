@@ -6,7 +6,7 @@ FR-REV-04 (close review builds a new evidence version).
 
 Everything runs on COPIES in tmp folders with a scratch AEGIS_RUNS_DIR (``isolated``). The official
 runs in runs/ are only copied (read-only), never written. No AI call is made: the AI log lines are
-written by the test in the format of api/assist.py.
+written by the test in the format of the v1 AI assistant (D-070; removed in v2, D-075: old logs must still verify).
 """
 from __future__ import annotations
 
@@ -22,6 +22,8 @@ from conftest import PROJECT_ROOT, read_json_file, sha256_of
 AI_LOG = "ai_suggestions.jsonl"
 CHECKLIST_V10 = PROJECT_ROOT / "config" / "evidence_checklist_v1.0.yaml"
 CHECKLIST_V11 = PROJECT_ROOT / "config" / "evidence_checklist_v1.1.yaml"
+CHECKLIST_ACTIVE = PROJECT_ROOT / "config" / "evidence_checklist_v1.2.yaml"   # D-074: v1.1 + model_opinions.jsonl
+MODEL_LOG = "model_opinions.jsonl"
 OFFICIAL_RUNS = ["RUN-20261214-152919-reference-539c",   # reference (docs/PROGRESS.md)
                  "RUN-20261214-152922-test-592b",        # test (frozen, evaluated)
                  "RUN-20261214-152928-reference-7c3d"]   # replay of the reference
@@ -89,9 +91,10 @@ def test_checklist_v11_is_v10_plus_ai_log_only() -> None:
 
 
 def test_app_settings_choose_v11_for_new_runs() -> None:
+    """Since D-074 the active checklist is v1.2 (= v1.1 + the model opinion log); v1.1 is unchanged."""
     from aegis.config import load_app_settings
 
-    assert load_app_settings().checklist_path.resolve() == CHECKLIST_V11.resolve()
+    assert load_app_settings().checklist_path.resolve() == CHECKLIST_ACTIVE.resolve()
 
 
 def test_ai_log_component_is_review() -> None:
@@ -106,7 +109,7 @@ def test_ai_log_component_is_review() -> None:
 def test_new_run_snapshot_is_v11(reference_run) -> None:
     run_dir = Path(_ok_run(reference_run).run_dir)
     snaps = sorted(p.name for p in (run_dir / "config_snapshot").glob("evidence_checklist_*.yaml"))
-    assert snaps == ["evidence_checklist_v1.1.yaml"]
+    assert snaps == [CHECKLIST_ACTIVE.name]
     man = read_json_file(run_dir / "evidence_v1" / "manifest.json")
     assert AI_LOG in man["append_only_files"]
 
@@ -122,7 +125,7 @@ def test_manifest_with_ai_log_stays_intact_after_appends(reference_run, tmp_path
     entry = {e["path"]: e for e in man["files"]}[AI_LOG]
     assert entry["status"] == "OK" and entry["sha256"] == sha256_of(run_dir / AI_LOG)
     assert AI_LOG in man["append_only_files"]
-    assert man["append_only_sources"] == ["config_snapshot/evidence_checklist_v1.1.yaml"]
+    assert man["append_only_sources"] == [f"config_snapshot/{CHECKLIST_ACTIVE.name}"]
 
     _append_ai(run_dir, 3, start=2)                      # more AI calls after the review was closed
     v = verify(run_dir, version=2)
@@ -213,9 +216,9 @@ def test_official_run_copy_new_version_accepts_ai_log_growth(tmp_path, isolated)
     assert out["status"] == "COMPLETE", out["status_reason"]
     man = read_json_file(run_dir / f"evidence_v{k}" / "manifest.json")
     assert man["checklist_version"] == "1.0"
-    assert man["append_only_files"] == ["execution_log.jsonl", "reviews.jsonl", AI_LOG]
+    assert man["append_only_files"] == ["execution_log.jsonl", "reviews.jsonl", AI_LOG, MODEL_LOG]
     assert man["append_only_sources"] == ["config_snapshot/evidence_checklist_v1.0.yaml",
-                                          "config/evidence_checklist_v1.1.yaml"]
+                                          f"config/{CHECKLIST_ACTIVE.name}"]
     assert {e["path"]: e["component"] for e in man["files"]}[AI_LOG] == "Review"
     comp = read_json_file(run_dir / f"evidence_v{k}" / "completeness.json")
     assert comp["checklist_version"] == comp_v1["checklist_version"] == "1.0"
@@ -255,6 +258,6 @@ def test_replay_unaffected_by_ai_log(source, reference_run, tmp_path, replay_her
     assert out["max_score_diff"] <= 1e-9 and out["replay_status"] == "COMPLETED"
     new_dir = run_dir.parent / out["replay_run_id"]
     assert not (new_dir / AI_LOG).exists()               # AI output is never part of a replay
-    expected = "evidence_checklist_v1.0.yaml" if source == "official_reference" else "evidence_checklist_v1.1.yaml"
+    expected = "evidence_checklist_v1.0.yaml" if source == "official_reference" else CHECKLIST_ACTIVE.name
     assert [p.name for p in (new_dir / "config_snapshot").glob("evidence_checklist_*.yaml")] == [expected]
     assert verify(run_dir)["intact"]

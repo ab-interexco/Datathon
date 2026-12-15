@@ -2,7 +2,7 @@
 
 On the team PC (default): same as run_app.bat (decision D-040), host always 127.0.0.1 (local only,
 D-037, NFR-07). In public mode (AEGIS_PUBLIC_MODE=1, decision D-064) the address and port come from
-config/deploy_settings_v1.0.yaml (bind_host, overridable by AEGIS_BIND_HOST; port from $PORT), and
+config/deploy_settings_v1.1.yaml (bind_host, overridable by AEGIS_BIND_HOST; port from $PORT), and
 uvicorn trusts the forwarded headers of the tunnel / host proxy.
 """
 from __future__ import annotations

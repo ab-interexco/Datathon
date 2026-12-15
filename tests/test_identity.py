@@ -1,19 +1,18 @@
-"""Sign-in by email (D-065): identification, not proof of identity.
+"""The signed-in person in every record (D-065), now with V2 accounts (D-076).
 
-- POST /api/identity validates and normalises the email, sets a signed cookie; GET /api/identity,
-  /api/session show it; sign-out clears it.
-- Every write that records a person takes it from the cookie; client-sent person fields are ignored;
-  without sign-in -> 401 "Please sign in with your email first.".
+- Every write that records a person takes it from the signed-in AEGIS account; client-sent person fields
+  are ignored; without sign-in -> 401 "Please sign in first: type your email address on the sign-in page.".
 - Public mode: other people's emails are masked in answers and downloads (JSON, CSV, ZIP); the signed-in
   person sees their own in full. Local mode shows emails in full.
-Everything runs on scratch copies of the official runs (AEGIS_RUNS_DIR); the real runs/ is never written.
+The email-only sign-in, its cookie and the team passcode are gone (tests/test_accounts.py covers the new
+sign-in, cookies, lockout and roles). Everything runs on scratch copies of the official runs
+(AEGIS_RUNS_DIR); the real runs/ is never written.
 """
 from __future__ import annotations
 
 import io
 import json
 import shutil
-import time
 import zipfile
 from pathlib import Path
 
@@ -27,10 +26,9 @@ TestClient = fastapi_testclient.TestClient
 RUNS = PROJECT_ROOT / "runs"
 REF_ID = "RUN-20261214-152919-reference-539c"
 BAD_EMAIL = "Please type a valid email address, for example name@company.com."
-NOT_SIGNED_IN = "Please sign in with your email first."
+NOT_SIGNED_IN = "Please sign in first: type your email address on the sign-in page."
 ANNA = "anna.reviewer@interexco.fr"
 BOB = "bob.viewer@interexco.fr"
-PASS = "qa-identity-passcode"
 PUBLIC_HOST = "https://qa-identity.trycloudflare.com"
 
 
@@ -59,7 +57,6 @@ def public(monkeypatch, app):
     from api import public_mode
 
     monkeypatch.setenv("AEGIS_PUBLIC_MODE", "1")
-    monkeypatch.setenv("AEGIS_EDITOR_PASSCODE", PASS)
     monkeypatch.setattr(public_mode, "forbidden_folders_present", lambda s: [])
     public_mode._failures.clear()
     yield
@@ -75,73 +72,6 @@ def _decision(aid: str, **over) -> dict:
          "role": "reviewer"}
     d.update(over)
     return d
-
-
-# --------------------------------------------------------------------------- sign-in itself
-@pytest.mark.parametrize("raw,expected", [
-    ("Anna.Reviewer@InterExco.FR", "anna.reviewer@interexco.fr"),
-    ("  name@company.com  ", "name@company.com"),
-    ("a.b+tag@sub.example.co.uk", "a.b+tag@sub.example.co.uk"),
-])
-def test_D065_valid_email_normalised_and_shown(app, raw, expected) -> None:
-    c = TestClient(app)
-    assert c.get("/api/identity").json() == {"signed_in": False, "email": None}
-    r = c.post("/api/identity", json={"email": raw})
-    assert r.status_code == 200 and r.json() == {"signed_in": True, "email": expected}
-    sc = r.headers["set-cookie"]
-    assert sc.startswith("aegis_identity=") and "HttpOnly" in sc and "SameSite=strict" in sc
-    assert "Secure" not in sc  # local mode (http://localhost): Secure only in public mode
-    assert c.get("/api/identity").json() == {"signed_in": True, "email": expected}
-    assert c.get("/api/session").json()["email"] == expected
-
-
-@pytest.mark.parametrize("bad", ["", "   ", "no-at-sign", "two@@at.com", "a@b", "a@b.", "a@.com", "@company.com",
-                                 "name@company com", "na me@company.com", "x" * 250 + "@a.com", None, 5, ["a@b.com"]])
-def test_D065_invalid_email_422_plain_message(app, bad) -> None:
-    c = TestClient(app)
-    r = c.post("/api/identity", json={"email": bad})
-    assert r.status_code == 422, r.text
-    assert r.json() == {"detail": BAD_EMAIL, "fields": [{"field": "email", "message": BAD_EMAIL}]}
-    assert "set-cookie" not in r.headers
-    assert c.get("/api/identity").json()["signed_in"] is False
-
-
-def test_D065_sign_out_clears_cookie(app) -> None:
-    c = sign_in(TestClient(app), ANNA)
-    r = c.post("/api/identity/sign-out")
-    assert r.status_code == 200 and r.json() == {"signed_in": False, "email": None}
-    assert c.get("/api/identity").json() == {"signed_in": False, "email": None}
-
-
-def test_D065_tampered_expired_or_foreign_cookie_is_not_a_sign_in(app, monkeypatch) -> None:
-    import base64
-
-    from api import identity, public_mode
-
-    s = identity.load_settings()
-    good, _ = identity.make_cookie(ANNA, s)
-    enc, exp, sig = good.split(".")
-    other = base64.urlsafe_b64encode(BOB.encode()).decode().rstrip("=")
-    expired, _ = identity.make_cookie(ANNA, s, now=time.time() - 13 * 3600)
-    monkeypatch.delenv("AEGIS_SESSION_SECRET", raising=False)
-    saved = public_mode._RANDOM_SECRET
-    public_mode._RANDOM_SECRET = b"another-secret-entirely-32-bytes!"
-    try:
-        foreign, _ = identity.make_cookie(ANNA, s)
-    finally:
-        public_mode._RANDOM_SECRET = saved
-    bad = {"other email, same signature": f"{other}.{exp}.{sig}", "later expiry": f"{enc}.{int(exp) + 60}.{sig}",
-           "signature flipped": f"{enc}.{exp}.{sig[:-1]}{'A' if sig[-1] != 'A' else 'B'}", "expired": expired,
-           "other secret": foreign, "editor-cookie shape": f"{exp}.{sig}", "empty": "", "garbage": "a.b.c"}
-    for label, value in bad.items():
-        c = TestClient(app)
-        c.cookies.set("aegis_identity", value)
-        assert c.get("/api/identity").json()["signed_in"] is False, label
-        r = c.post(f"/api/runs/{REF_ID}/reviews", json=_decision(_first_alert(c)))
-        assert r.status_code == 401 and r.json() == {"detail": NOT_SIGNED_IN}, label
-    c = TestClient(app)
-    c.cookies.set("aegis_identity", good)
-    assert c.get("/api/identity").json() == {"signed_in": True, "email": ANNA}
 
 
 # --------------------------------------------------------------------------- writes use the sign-in
@@ -221,8 +151,7 @@ def test_D065_timing_session_participant_is_the_signed_in_person(app, tmp_path, 
 
 # --------------------------------------------------------------------------- masking
 def _decide_and_close_as_anna(app) -> TestClient:
-    anna = sign_in(TestClient(app, base_url=PUBLIC_HOST), ANNA)
-    assert anna.post("/api/unlock", json={"passcode": PASS}).status_code == 200
+    anna = sign_in(TestClient(app, base_url=PUBLIC_HOST), ANNA)  # V2: roles, no passcode
     aid = _first_alert(anna)
     r = anna.post(f"/api/runs/{REF_ID}/reviews", json=_decision(aid))
     assert r.status_code == 201, r.text
@@ -234,9 +163,9 @@ def _decide_and_close_as_anna(app) -> TestClient:
 def test_D065_public_mode_masks_other_peoples_emails(app, public) -> None:
     anna = _decide_and_close_as_anna(app)
     bob = sign_in(TestClient(app, base_url=PUBLIC_HOST), BOB)
-    anon = TestClient(app, base_url=PUBLIC_HOST)
     masked = "a***@interexco.fr"
-    for who, client in (("bob", bob), ("anonymous", anon)):
+    assert TestClient(app, base_url=PUBLIC_HOST).get(f"/api/runs/{REF_ID}/reviews").status_code == 401  # V2
+    for who, client in (("bob", bob),):
         texts = {
             "reviews": client.get(f"/api/runs/{REF_ID}/reviews").text,
             "alert reviews": client.get(f"/api/runs/{REF_ID}/alerts/{_first_alert(client)}/reviews").text,
@@ -265,34 +194,17 @@ def test_D065_local_mode_shows_emails_in_full(app, runs_copy) -> None:
     assert anna.post(f"/api/runs/{REF_ID}/reviews", json=_decision(_first_alert(anna))).status_code == 201
     bob = sign_in(TestClient(app), BOB)
     assert ANNA in bob.get(f"/api/runs/{REF_ID}/reviews").text
-    assert ANNA in TestClient(app).get(f"/api/runs/{REF_ID}/files/reviews.jsonl").text
+    assert ANNA in bob.get(f"/api/runs/{REF_ID}/files/reviews.jsonl").text
 
 
-def test_D065_public_sign_in_needs_no_passcode_but_writes_do(app, public) -> None:
-    c = TestClient(app, base_url=PUBLIC_HOST)
-    r = c.post("/api/identity", json={"email": ANNA})
-    assert r.status_code == 200 and "Secure" in r.headers["set-cookie"]
-    r = c.post(f"/api/runs/{REF_ID}/reviews", json=_decision(_first_alert(c)))
-    assert r.status_code == 401 and "Unlock editing" in r.json()["detail"]  # passcode still needed
-    assert c.post("/api/unlock", json={"passcode": PASS}).status_code == 200
-    assert c.post(f"/api/runs/{REF_ID}/reviews", json=_decision(_first_alert(c))).status_code == 201
-
-
-def test_D065_public_brake_on_invalid_emails(app, public) -> None:
-    seq = [TestClient(app, base_url=PUBLIC_HOST).post("/api/identity", json={"email": "bad"},
-                                                      headers={"CF-Connecting-IP": "10.7.7.7"}).status_code
-           for _ in range(6)]
-    assert seq == [422, 422, 422, 422, 429, 429]
-    r = TestClient(app, base_url=PUBLIC_HOST).post("/api/identity", json={"email": ANNA},
-                                                   headers={"CF-Connecting-IP": "10.7.7.7"})
-    assert r.status_code == 429 and r.json()["detail"].startswith("Too many attempts. Please wait")
-    ok = TestClient(app, base_url=PUBLIC_HOST).post("/api/identity", json={"email": ANNA},
-                                                    headers={"CF-Connecting-IP": "10.7.7.8"})
-    assert ok.status_code == 200
-    # the passcode brake is a separate counter
-    from api import public_mode
-
-    assert public_mode.blocked_for("10.7.7.7", public_mode.load_settings()) == 0
+def test_D076_public_writes_need_the_role_not_a_passcode(app, public) -> None:
+    viewer = sign_in(TestClient(app, base_url=PUBLIC_HOST), BOB, roles=["viewer"])
+    r = viewer.post(f"/api/runs/{REF_ID}/reviews", json=_decision(_first_alert(viewer)))
+    assert r.status_code == 403 and "Your role does not allow you" in r.json()["detail"]
+    anna = sign_in(TestClient(app, base_url=PUBLIC_HOST), ANNA)
+    r = anna.post(f"/api/runs/{REF_ID}/reviews", json=_decision(_first_alert(anna)))
+    assert r.status_code == 201, r.text
+    assert anna.post("/api/unlock", json={"passcode": "x"}).status_code == 410
 
 
 def test_D065_identity_settings_in_config() -> None:

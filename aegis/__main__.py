@@ -147,8 +147,12 @@ def _cmd_change(args: argparse.Namespace) -> int:
         requested_by=args.requested_by,
         reason=args.reason,
         profile_path=args.profile,
+        activate=False,  # V2 four-eyes (D-076): another approver activates it in the app
     )
     _print_result(result, args.json)
+    if not args.json:
+        print(f"Waiting for approval: another person with the approver role approves change "
+              f"{result.get('change_id')} in the app (Settings & changes); the requester cannot.")
     return _exit_code_for(result)
 
 
@@ -157,6 +161,47 @@ def _cmd_reviewer_time(args: argparse.Namespace) -> int:
     result = fn(args.session) if args.session else fn()
     _print_result(result, args.json)
     return _exit_code_for(result)
+
+
+def _cmd_users(args: argparse.Namespace) -> int:
+    """V2 accounts (D-076, D-078: sign-in by email, no passwords, no links). ``users list`` shows every
+    account; ``users add <email> --roles reviewer,analyst`` adds one (acting as the superadmin, like the
+    server operator); ``users init-superadmin`` makes sure the superadmin of the settings exists (it is
+    also created automatically on first start). Works inside the Docker container too
+    (``docker compose exec <service> python -m aegis users list``)."""
+    import importlib
+
+    accounts = importlib.import_module("api.accounts")
+    try:
+        if args.action == "list":
+            users = accounts.list_users()
+            if args.json:
+                print(json.dumps(users, indent=2, ensure_ascii=False, sort_keys=True))
+                return EXIT_OK
+            print(f"{len(users)} account(s) in {accounts.users_dir()}:")
+            for u in users:
+                tags = (" [superadmin]" if u["is_superadmin"] else "") + ("" if u["active"] else " [deactivated]")
+                print(f"  {u['email']}  roles: {', '.join(u['roles'])}{tags}")
+            return EXIT_OK
+        if args.action == "init-superadmin":
+            out = accounts.ensure_superadmin()
+            word = "created" if out["created"] else "already exists: nothing changed"
+            print(f"The superadmin {out['user']['email']} {word}. Sign in by typing this email address.")
+            return EXIT_OK
+        if not args.email:
+            print("Please give the email address: python -m aegis users add <email> --roles viewer",
+                  file=sys.stderr)
+            return EXIT_FAILED
+        roles = [x.strip() for x in (args.roles or "").split(",") if x.strip()]
+        if not roles:
+            roles = list(accounts.load_roles().get("default_roles") or [])
+        u = accounts.create_user(args.email, roles, None)
+    except accounts.AccountError as exc:
+        print(exc.message, file=sys.stderr)
+        return EXIT_FAILED
+    print(f"Account added: {u['email']} (roles: {', '.join(u['roles'])}). They sign in by typing this email "
+          "address.")
+    return EXIT_OK
 
 
 def list_runs(dataset: Optional[str] = None, status: Optional[str] = None) -> list[dict]:
@@ -279,6 +324,18 @@ def build_parser() -> argparse.ArgumentParser:
                                    "format, agreement and unresolved alerts.")
     p.add_argument("--session", default=None, help="results file or folder of one test session")
     p.set_defaults(handler=_cmd_reviewer_time)
+
+    p = sub.add_parser("users", parents=[common],
+                       help="accounts: list them, add one, or make sure the superadmin exists",
+                       description="AEGIS accounts (V2, D-078: sign-in by email, no passwords). 'list' shows "
+                                   "every account; 'add <email> --roles reviewer,analyst' adds one; "
+                                   "'init-superadmin' makes sure the superadmin of "
+                                   "config/accounts_settings_v1.0.yaml exists.")
+    p.add_argument("action", choices=["list", "add", "init-superadmin"], help="what to do")
+    p.add_argument("email", nargs="?", default=None, help="the person's email (add only)")
+    p.add_argument("--roles", default=None,
+                   help="comma-separated roles for 'add' (default: the default roles of config/roles_v1.0.yaml)")
+    p.set_defaults(handler=_cmd_users)
     return parser
 
 

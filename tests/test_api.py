@@ -236,6 +236,7 @@ def test_API_partial_run_folder_is_shown_not_an_error(runs_copy, tmp_path, monke
     from api.main import app
 
     with TestClient(app, raise_server_exceptions=False) as c:
+        sign_in(c)  # V2 (D-076): reading needs a signed-in account
         rows = c.get("/api/runs").json()
         assert {x["run_id"] for x in rows} == {REF_ID, "RUN-20261214-235959-reference-dead"}
         r = c.get("/api/runs/RUN-20261214-235959-reference-dead")

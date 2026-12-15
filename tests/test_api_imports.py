@@ -308,7 +308,7 @@ def test_D060_import_form_422_missing_name_and_file(sc) -> None:
     c = sc["c"]
     from api.main import app  # D-065: not signed in -> 401; uploaded_by is never asked (sign-in email)
     r = TestClient(app).post("/api/imports", data={"uploaded_by": "qa"}, files={"file": ("a.csv", REF_BYTES, "text/csv")})
-    assert r.status_code == 401 and r.json() == {"detail": "Please sign in with your email first."}
+    assert r.status_code == 401 and r.json() == {"detail": "Please sign in first: type your email address on the sign-in page."}
     r = c.post("/api/imports", data={"uploaded_by": "qa"})
     assert r.status_code == 422 and r.json()["fields"] == [{"field": "file", "message": "Please choose a file to import."}]
     r = c.post("/api/imports", data={})

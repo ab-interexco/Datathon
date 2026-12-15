@@ -1,0 +1,24 @@
+# AEGIS V2 - add this block to the Caddyfile of the model stack (guide: docs/DEPLOY_V2.md step 8),
+# then reload Caddy. Replace <your-domain> (e.g. aegis.example.com). Its DNS A record must point to the VPS.
+# Caddy gets the HTTPS certificate by itself. aegis-app:8000 = container name and port of
+# deploy/docker-compose.aegis.yaml (the Dockerfile listens on 8000).
+
+<your-domain> {
+	encode gzip
+	reverse_proxy aegis-app:8000 {
+		# Caddy passes the original host name on. AEGIS accepts <your-domain> because deploy/.env sets
+		# AEGIS_ALLOWED_HOSTS=<your-domain> (decision D-080, config/deploy_settings_v1.1.yaml).
+		# Without it every page answers "This address is not allowed for this application." (HTTP 400).
+
+		# The sign-in brake reads the client address from CF-Connecting-IP first. Remove any value a
+		# visitor sends, so nobody can fake it. (If your domain is proxied by Cloudflare, delete this line.)
+		header_up -CF-Connecting-IP
+	}
+
+	# Optional extra lock in front of AEGIS (sign-in is by email only, D-078): a shared user name and
+	# password asked by the browser before AEGIS opens. Make the hash with: caddy hash-password
+	# (Caddy older than 2.8 writes "basicauth" instead of "basic_auth").
+	# basic_auth {
+	# 	<shared-user> <password-hash>
+	# }
+}

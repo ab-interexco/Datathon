@@ -1,12 +1,16 @@
-import { RecordedAs, useIdentity } from "../lib/identity";
+import { RecordedAs, useAccess, useIdentity } from "../lib/identity";
 import { useSession } from "../lib/session";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { PageHeader } from "../components/PageHeader";
 import { ErrorBox, Loading } from "../components/States";
 import { SelectField, TextArea, TextField, rememberName, rememberedName } from "../components/Form";
 import { LimitsTable, valueText } from "../components/LimitsTable";
+import { ModelServiceCard } from "../components/ModelOpinion";
+import { AccessManagement } from "../components/AccessManagement";
+import type { Permission } from "../lib/words";
 import {
   ApiError,
+  approvals,
   getJob,
   gov,
   type CatalogueAnswer,
@@ -16,7 +20,7 @@ import {
   type SettingsAnswer,
 } from "../lib/api";
 import { useRole } from "../lib/state";
-import { useT, type I18n, type UiKey } from "../lib/i18n";
+import { useT, type I18n } from "../lib/i18n";
 import { OriginalText, OriginalTextTag } from "../components/OriginalText";
 
 const POLL_MS = 1000;
@@ -34,7 +38,6 @@ function numericSettings(raw: unknown, prefix = ""): Array<{ param: string; valu
   }
   return out;
 }
-const CHANGE_ROLE = "control_owner";
 function settingLabelIn(label: I18n["label"]) {
   return (param: string, fallback?: string) => settingLabel(label, param, fallback);
 }
@@ -43,17 +46,12 @@ function settingLabel(label: I18n["label"], param: string, fallback?: string): s
   return l === param ? fallback ?? param : l;
 }
 
-function ReadOnlyNote({ what }: { what: UiKey }) {
-  const { role } = useRole();
-  const { t, role: roleLabel } = useT();
+function ReadOnlyNote({ perm }: { perm: Permission }) {
+  const { why } = useAccess();
+  const { t } = useT();
   return (
     <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]">
-      {t("Only the {owner} can {what}. You are using AEGIS as {role}, so this part is read-only. If you are the {ownerLower}, choose that role at the top right.", {
-        owner: roleLabel(CHANGE_ROLE),
-        what: t(what),
-        role: roleLabel(role),
-        ownerLower: roleLabel(CHANGE_ROLE).toLowerCase(),
-      })}
+      {why(perm)} {t("This part is read-only for you.")}
     </p>
   );
 }
@@ -61,16 +59,18 @@ function ReadOnlyNote({ what }: { what: UiKey }) {
 /* ---------------------------------------------------------------- change request */
 function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: () => void }) {
   const { role } = useRole();
+  const { can } = useAccess();
   const { email } = useIdentity();
   const { t, label, official, text, apiMsg, lang } = useT();
   const vt = (v: unknown) => valueText(v, lang);
   const settingLabel = settingLabelIn(label);
-  const allowed = role === CHANGE_ROLE;
+  const allowed = can("settings.request");
   const [param, setParam] = useState("");
   const [value, setValue] = useState("");
   const [reason, setReason] = useState("");
   const [by, setBy] = useState(rememberedName);
-  const [activate, setActivate] = useState(true);
+  // V2 four-eyes (D-076): a change is never put in use by the person who asks for it
+  const activate = false;
   const [fields, setFields] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [job, setJob] = useState<JobState | null>(null);
@@ -170,7 +170,7 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
         {t("A change never edits the current settings: AEGIS saves a new version and keeps the old one. It then runs a safety test (the original data is checked again with the old and the new settings, a few seconds) and records everything in the change log.")}
       </p>
       {!allowed ? (
-        <ReadOnlyNote what="ask for a settings change" />
+        <ReadOnlyNote perm="settings.request" />
       ) : (
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -254,19 +254,9 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
             />
               </>
             )}
-            <label className="flex min-h-[44px] cursor-pointer items-start gap-3 text-[15px] lg:col-span-2">
-              <input
-                type="checkbox"
-                className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
-                checked={activate}
-                onChange={(e) => setActivate(e.target.checked)}
-                disabled={running}
-              />
-              <span>
-                {t("Use the new version straight away if the safety test passes")}
-                <span className="block text-xs text-ink-muted">{t("Official: activate if the non-regression test passes")}</span>
-              </span>
-            </label>
+            <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px] lg:col-span-2">
+              {t("Four-eyes rule: the new version is not used until another person with the Approver role approves it in the change log below.")}
+            </p>
           </div>
           {formError && <ErrorBox message={formError} />}
           <div>
@@ -305,9 +295,10 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
 /* ---------------------------------------------------------------- roll back */
 function RollBack({ profiles, onDone }: { profiles: ProfilesAnswer; onDone: () => void }) {
   const { role } = useRole();
+  const { can } = useAccess();
   const { email } = useIdentity();
   const { t, text, apiMsg, fmt } = useT();
-  const allowed = role === CHANGE_ROLE;
+  const allowed = can("settings.approve");
   const choices = profiles.versions.filter((v) => v.valid !== false && !v.active);
   const [version, setVersion] = useState("");
   const [by, setBy] = useState(rememberedName);
@@ -365,7 +356,7 @@ function RollBack({ profiles, onDone }: { profiles: ProfilesAnswer; onDone: () =
           {t("There is only one settings version (version {v}), so there is nothing to go back to.", { v: profiles.active.version ?? "—" })}
         </p>
       ) : !allowed ? (
-        <ReadOnlyNote what="switch the settings version" />
+        <ReadOnlyNote perm="settings.approve" />
       ) : (
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -404,6 +395,143 @@ function RollBack({ profiles, onDone }: { profiles: ProfilesAnswer; onDone: () =
   );
 }
 
+/* ---------------------------------------------------------------- four-eyes approval (V2) */
+/** Status chip of a change and, while it waits, Approve / Reject for a person with settings.approve. */
+function Approval({ change, onDone }: { change: ChangeRecord; onDone: () => void }) {
+  const { t, apiMsg, text, fmt } = useT();
+  const { can, why } = useAccess();
+  const { email } = useIdentity();
+  const [mode, setMode] = useState<"view" | "approve" | "reject">("view");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const a = change.approval;
+  const status = a?.status ?? null;
+  if (!status) return null;
+  const own = !!email && !!change.requested_by && change.requested_by.toLowerCase() === email.toLowerCase();
+  const allowed = can("settings.approve");
+
+  async function decide(kind: "approve" | "reject") {
+    setError(null);
+    setFieldError(null);
+    if (kind === "reject" && !reason.trim()) {
+      setFieldError(t("A reason is required."));
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = kind === "approve" ? await approvals.approve(change.change_id, reason.trim()) : await approvals.reject(change.change_id, reason.trim());
+      setMsg(r.message ? apiMsg(r.message) : kind === "approve" ? t("Change approved.") : t("Change rejected."));
+      setMode("view");
+      onDone();
+    } catch (err) {
+      if (err instanceof ApiError && err.fields.reason) setFieldError(err.fields.reason);
+      else setError(err instanceof ApiError ? err.message : text("genericError"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const chip =
+    status === "approved"
+      ? { cls: "bg-done-bg text-done", txt: t("Approved") }
+      : status === "rejected"
+        ? { cls: "bg-accent-soft text-accent", txt: t("Rejected") }
+        : status === "waiting"
+          ? { cls: "bg-soon-bg text-soon", txt: t("Waiting for approval") }
+          : { cls: "bg-chip text-ink", txt: t("Before the four-eyes rule") };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="flex flex-wrap items-center gap-2 text-sm">
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${chip.cls}`}>{chip.txt}</span>
+        {a?.by && (status === "approved" || status === "rejected") && (
+          <span className="text-ink-muted">
+            {t("by {name}", { name: a.by })}
+            {a.at ? `, ${fmt.when(a.at)}` : ""}
+            {a.reason ? (
+              <>
+                {" – "}
+                <OriginalText>{a.reason}</OriginalText>
+              </>
+            ) : null}
+          </span>
+        )}
+      </span>
+      {msg && (
+        <p role="status" className="m-0 text-[15px] font-semibold text-done">
+          {msg}
+        </p>
+      )}
+      {status === "waiting" && mode === "view" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="btn-primary min-h-[44px] px-4 py-2 text-[15px] disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={!allowed || own}
+            title={!allowed ? why("settings.approve") : own ? t("You asked for this change, so another approver must decide on it (four-eyes rule).") : undefined}
+            onClick={() => setMode("approve")}
+          >
+            <LockIcon show={!allowed || own} />
+            {t("Approve")}
+          </button>
+          <button
+            type="button"
+            className="btn-secondary min-h-[44px] px-4 py-2 text-[15px] disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={!allowed || own}
+            title={!allowed ? why("settings.approve") : own ? t("You asked for this change, so another approver must decide on it (four-eyes rule).") : undefined}
+            onClick={() => setMode("reject")}
+          >
+            {t("Reject")}
+          </button>
+          {!allowed && <span className="text-[13px] text-ink-muted">{why("settings.approve")}</span>}
+          {allowed && own && <span className="text-[13px] text-ink-muted">{t("You asked for this change, so another approver must decide on it (four-eyes rule).")}</span>}
+        </div>
+      )}
+      {status === "waiting" && mode !== "view" && (
+        <form
+          className="flex flex-col gap-3 rounded-xl bg-page p-4"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void decide(mode);
+          }}
+        >
+          <TextArea
+            id={`appr-${change.change_id}`}
+            label={mode === "approve" ? t("Note (optional)") : t("Why do you reject it?")}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            error={fieldError}
+            disabled={busy}
+          />
+          {error && <ErrorBox message={error} />}
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" className="btn-primary min-h-[44px] px-4 py-2 text-[15px] disabled:opacity-60" disabled={busy}>
+              {busy ? t("Saving…") : mode === "approve" ? t("Approve and put in use") : t("Reject the change")}
+            </button>
+            <button type="button" className="btn-secondary min-h-[44px] px-4 py-2 text-[15px]" disabled={busy} onClick={() => setMode("view")}>
+              {t("Cancel")}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function LockIcon({ show }: { show: boolean }) {
+  if (!show) return null;
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
+
 /* ---------------------------------------------------------------- page */
 /** Online demo (D-064): the change and roll-back forms are replaced by this note. */
 function OnlineSettingsNote() {
@@ -423,6 +551,7 @@ function OnlineSettingsNote() {
 
 export default function Settings() {
   const { session } = useSession();
+  const canManageUsers = useAccess().can("users.manage");
   const { t, tn, tr, label, text, screen, lang, fmt } = useT();
   const vt = (v: unknown) => valueText(v, lang);
   const settingLabel = settingLabelIn(label);
@@ -546,6 +675,7 @@ export default function Settings() {
                       </span>
                       <span className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-semibold">{c.activated ? t("Put in use") : t("Not put in use")}</span>
                     </span>
+                    {!changesOff && <Approval change={c} onDone={reload} />}
                     {c.non_regression?.message && (
                       <span className="auditor">
                         <OriginalText>{c.non_regression.message}</OriginalText>
@@ -561,6 +691,10 @@ export default function Settings() {
           </section>
 
           {!changesOff && <RollBack profiles={profiles} onDone={reload} />}
+
+          {canManageUsers && <AccessManagement />}
+
+          <ModelServiceCard />
 
           <details className="card px-5 py-2">
             <summary className="min-h-[44px] cursor-pointer py-2.5 text-[15px] font-semibold">

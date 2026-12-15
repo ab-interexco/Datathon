@@ -31,7 +31,7 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from b1_smoke import ROUTES, free_port, get_json, playwright_and_edge_available  # noqa: E402
-from b6_smoke import PROJECT_ROOT, REAL_FOLDERS, Server, archive_head, real_changes, scratch, snapshot  # noqa: E402
+from b6_smoke import DEFAULT_REF, PROJECT_ROOT, REAL_FOLDERS, Server, archive_head, real_changes, scratch, snapshot  # noqa: E402
 from signin_helper import sign_in  # noqa: E402
 
 TEST_ID = "RUN-20261214-152922-test-592b"
@@ -81,6 +81,8 @@ def walk(base: str, shots: Path | None) -> tuple[list[str], list[str]]:
             page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
 
         # ---- 1. sign-in gate, return, open redirect, sign out
+        from signin_helper import ensure_account
+        ensure_account(EMAIL)  # V2 (D-078): only an account an administrator added can sign in by email
         ctx = new_ctx()
         page = ctx.new_page()
         watch(page)
@@ -124,7 +126,7 @@ def walk(base: str, shots: Path | None) -> tuple[list[str], list[str]]:
         c3 = new_ctx()
         evil = "<img/src=x/onerror=alert(document.domain)>qa@x.io"
         res = c3.request.post(base + "/api/identity", data={"email": evil})
-        check(res.status == 422, f"injection: HTML address accepted at sign-in ({res.status})")
+        check(res.status in (403, 422), f"injection: HTML address accepted at sign-in ({res.status})")
         pg = c3.new_page()
         watch(pg)
         pg.goto(base + "/sign-in?next=/alerts", wait_until="networkidle")
@@ -189,11 +191,10 @@ def walk(base: str, shots: Path | None) -> tuple[list[str], list[str]]:
         page.locator("label", has_text="Your own file").first.click()
         time.sleep(0.4)
         scan("/ [own file]")
-        page.locator("#role-select").select_option("control_owner")
+        check(page.locator("#role-select").count() == 0, "V2: the v1 role picker is still shown")
         page.goto(base + "/settings", wait_until="networkidle")
-        page.locator("#chg-param").wait_for(timeout=10000)
-        scan("/settings [control owner]")
-        page.locator("#role-select").select_option("reviewer")
+        page.locator("#chg-param").wait_for(timeout=10000)  # the account holds settings.request (V2 D-076)
+        scan("/settings [analyst]")
         if practice_run:
             page.evaluate(f"localStorage.setItem('aegis.selectedRun', '{practice_run}')")
             page.goto(base + "/practice", wait_until="networkidle")
@@ -342,7 +343,7 @@ def run(shots: Path | None, ref: str) -> list[str]:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--shots", type=Path, default=None)
-    ap.add_argument("--ref", default="HEAD")
+    ap.add_argument("--ref", default=DEFAULT_REF)
     a = ap.parse_args()
     ok, why = playwright_and_edge_available()
     if not ok:

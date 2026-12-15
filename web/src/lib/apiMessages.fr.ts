@@ -29,28 +29,57 @@ export const API_FR_EXACT: Record<string, string> = {
     "Ce serveur n'est pas configuré correctement ; veuillez contacter l'équipe.",
   "File not found.": "Fichier introuvable.",
 
-  /* AI suggestion (api/assist.py, D-070) */
-  "The AI assistant is not set up on this computer.": "L'assistant IA n'est pas configuré sur cet ordinateur.",
-  "The AI assistant is switched off on the online demo.": "L'assistant IA est désactivé sur la démo en ligne.",
-  "The AI assistant is switched off in the settings.": "L'assistant IA est désactivé dans les réglages.",
-  "A local AI model is not available in this version.": "Un modèle d'IA local n'est pas disponible dans cette version.",
-  "The AI assistant is not installed on this computer.": "L'assistant IA n'est pas installé sur cet ordinateur.",
-  "The AI assistant settings could not be read.": "Les réglages de l'assistant IA n'ont pas pu être lus.",
-  "The AI did not make a suggestion for this alert. Please decide yourself.": "L'IA n'a pas fait de suggestion pour cette alerte. Veuillez décider vous-même.",
-  "The AI answer was cut off before it was complete. Please try again or decide yourself.":
-    "La réponse de l'IA a été coupée avant la fin. Veuillez réessayer ou décider vous-même.",
-  "The AI answer could not be used (it did not follow the expected form). Please try again or decide yourself.":
-    "La réponse de l'IA n'a pas pu être utilisée (elle ne suivait pas la forme attendue). Veuillez réessayer ou décider vous-même.",
-  "The AI assistant key was not accepted. Ask the team to check it.": "La clé de l'assistant IA n'a pas été acceptée. Demandez à l'équipe de la vérifier.",
-  "The AI model named in the settings is not available.": "Le modèle d'IA indiqué dans les réglages n'est pas disponible.",
-  "The AI assistant is busy. Please try again in a minute.": "L'assistant IA est occupé. Veuillez réessayer dans une minute.",
-  "The AI assistant took too long to answer. Please try again.": "L'assistant IA a mis trop de temps à répondre. Veuillez réessayer.",
-  "The AI assistant could not be reached. Please check the internet connection.": "L'assistant IA est injoignable. Veuillez vérifier la connexion internet.",
-  "The AI service had a problem. Please try again later.": "Le service d'IA a rencontré un problème. Veuillez réessayer plus tard.",
-  "An outcome is already recorded for this AI suggestion.": "Un résultat est déjà enregistré pour cette suggestion de l'IA.",
-  "Please choose one of: accepted_unchanged, edited, rejected.": "Veuillez choisir parmi : accepted_unchanged, edited, rejected.",
   "matches the recorded hash": "correspond à l'empreinte enregistrée",
   "DOES NOT match the recorded hash": "NE correspond PAS à l'empreinte enregistrée",
+
+  /* experimental model opinion (api/model_service.py, D-074) */
+  "The model service is not set up on this computer (no access key).":
+    "Le service de modèles n'est pas configuré sur cet ordinateur (pas de clé d'accès).",
+  "The model service is switched off on the online demo.": "Le service de modèles est désactivé sur la démo en ligne.",
+  "The model service is switched off in the settings.": "Le service de modèles est désactivé dans les réglages.",
+  "The model service settings could not be read.": "Les réglages du service de modèles n'ont pas pu être lus.",
+  "The model service could not be reached. Please check the internet connection or try again later.":
+    "Le service de modèles est injoignable. Vérifiez la connexion internet ou réessayez plus tard.",
+  "The model service did not accept the access key. Ask the team to check it.":
+    "Le service de modèles n'a pas accepté la clé d'accès. Demandez à l'équipe de la vérifier.",
+  "The model service took too long to answer. Please try again.": "Le service de modèles a mis trop de temps à répondre. Veuillez réessayer.",
+  "The model service answer could not be used (it was not in the expected form).":
+    "La réponse du service de modèles n'a pas pu être utilisée (elle n'avait pas la forme attendue).",
+  "The model service call failed. Please try again later.": "L'appel au service de modèles a échoué. Veuillez réessayer plus tard.",
+  "AEGIS could not compute any of the values the plausibility model needs for this alert.":
+    "AEGIS n'a pu calculer aucune des valeurs dont le modèle de plausibilité a besoin pour cette alerte.",
+  "This alert has no summary text to send to the controls sorter.":
+    "Cette alerte n'a pas de texte de résumé à envoyer au classeur de contrôles.",
+  "This check has no data-quality results (stage 2), so no volume opinion can be asked.":
+    "Cette vérification n'a pas de résultats de qualité des données (étape 2) : aucun avis sur le volume ne peut être demandé.",
+  "Nothing was sent to the model service.": "Rien n'a été envoyé au service de modèles.",
+  "The model is unsure: no control stands out for this alert.": "Le modèle n'est pas sûr : aucun contrôle ne ressort pour cette alerte.",
+
+  /* accounts and sign-in by email (api/accounts.py, D-076 / D-078) */
+  "Please sign in first: type your email address on the sign-in page.":
+    "Veuillez d'abord vous connecter : saisissez votre adresse e-mail sur la page de connexion.",
+  "This email has no access to AEGIS. Ask your administrator.": "Cet e-mail n'a pas accès à AEGIS. Demandez à votre administrateur.",
+  "Please type your email address.": "Veuillez saisir votre adresse e-mail.",
+  "Only the superadmin can deactivate an administrator.": "Seul le superadministrateur peut désactiver un administrateur.",
+  "Sign-in is not available: the accounts settings could not be read. Please contact the team.":
+    "La connexion n'est pas disponible : les réglages des comptes n'ont pas pu être lus. Veuillez contacter l'équipe.",
+  "Type the email address your administrator added for you. There is no password.":
+    "Saisissez l'adresse e-mail que votre administrateur a ajoutée pour vous. Il n'y a pas de mot de passe.",
+  "This action is not given to any role, so it is refused.": "Cette action n'est donnée à aucun rôle : elle est refusée.",
+  "Choose at least one role.": "Choisissez au moins un rôle.",
+  "The superadmin account cannot be deactivated.": "Le compte superadministrateur ne peut pas être désactivé.",
+  "The superadmin always keeps the administrator role.": "Le superadministrateur garde toujours le rôle d'administrateur.",
+  "Only the superadmin can give or remove the administrator role.":
+    "Seul le superadministrateur peut donner ou retirer le rôle d'administrateur.",
+  "You cannot change your own roles or deactivate your own account. Ask another administrator.":
+    "Vous ne pouvez pas modifier vos propres rôles ni désactiver votre propre compte. Demandez à un autre administrateur.",
+  "Nothing to change: send roles and/or active.": "Rien à modifier : envoyez des rôles et/ou l'état actif.",
+  "The team passcode is no longer used: sign in with your AEGIS account; what you can do depends on your roles.":
+    "Le code de l'équipe n'est plus utilisé : connectez-vous avec votre compte AEGIS ; ce que vous pouvez faire dépend de vos rôles.",
+  "You requested this change, so another approver must decide on it (four-eyes rule).":
+    "Vous avez demandé cette modification : un autre approbateur doit donc décider (règle des quatre yeux).",
+  "This change was already approved.": "Cette modification a déjà été approuvée.",
+  "This change was already rejected.": "Cette modification a déjà été refusée.",
 
   /* sign-in (api/identity.py, D-065) */
   "Please sign in with your email first.": "Veuillez d'abord vous connecter avec votre e-mail.",
@@ -184,7 +213,6 @@ export const API_FR_PATTERNS: Rule[] = [
   [/^Too many attempts\. Please wait (\d+) seconds and try again\.$/, (m) => `Trop de tentatives. Veuillez attendre ${m[1]} secondes et réessayer.`],
   /* the address is captured, not written here: the built app must hold no external-looking address */
   [/^This application only answers on this computer: open it at (\S+?)\.$/, (m) => `Cette application ne répond que sur cet ordinateur : ouvrez-la à l'adresse ${m[1]}.`],
-  [/^No AI suggestion with the ID (.+) for this alert\.$/, (m) => `Aucune suggestion de l'IA avec l'identifiant ${m[1]} pour cette alerte.`],
   [/^There is no API address (.+)\.$/, (m) => `Il n'y a pas d'adresse d'API ${m[1]}.`],
   [/^The AEGIS settings could not be read: ([\s\S]*)$/, (m) => `Les réglages d'AEGIS n'ont pas pu être lus : ${m[1]}`],
 
@@ -299,6 +327,23 @@ export const API_FR_PATTERNS: Rule[] = [
     /^Profile v(\S+) created \((.+)\)\. Non-regression (\w+)\. Active profile unchanged \(v(.+)\)\.$/,
     (m) => `Réglages v${m[1]} créés (${m[2]}). Non-régression ${m[3]}. La version en service ne change pas (v${m[4]}).`,
   ],
+
+  /* V2: model service, accounts, approvals */
+  [/^The model service did not accept the values sent \(HTTP (\d+)\)\.$/, (m) => `Le service de modèles n'a pas accepté les valeurs envoyées (HTTP ${m[1]}).`],
+  [/^The model service had a problem \(HTTP (\d+)\)\. Please try again later\.$/, (m) => `Le service de modèles a rencontré un problème (HTTP ${m[1]}). Veuillez réessayer plus tard.`],
+  [/^Too many sign-in attempts from this connection\. Please wait (\d+) minutes and try again\.$/, (m) => `Trop de tentatives de connexion depuis cette connexion. Veuillez attendre ${m[1]} minutes et réessayer.`],
+  [/^(\S+) already has an account\.$/, (m) => `${m[1]} a déjà un compte.`],
+  [/^(\S+) can now sign in to AEGIS by typing this email address\.$/, (m) => `${m[1]} peut maintenant se connecter à AEGIS en saisissant cette adresse e-mail.`],
+  [/^(\S+) is deactivated and signed out everywhere\.$/, (m) => `${m[1]} est désactivé et déconnecté partout.`],
+  [/^(\S+) is active again\.$/, (m) => `${m[1]} est de nouveau actif.`],
+  [/^Roles of (\S+) saved\. They apply at once\.$/, (m) => `Rôles de ${m[1]} enregistrés. Ils s'appliquent tout de suite.`],
+  [/^Your role does not allow you to (.+)\. Ask an administrator if you need it\.$/, (m) => `Votre rôle ne vous permet pas de faire ceci (${m[1]}). Demandez-le à un administrateur si vous en avez besoin.`],
+  [/^Please type a valid email address, for example first\.last@(.+)\.$/, (m) => `Veuillez saisir une adresse e-mail valide, par exemple prenom.nom@${m[1]}.`],
+  [/^Only addresses ending in (.+) can have an AEGIS account\.$/, (m) => `Seules les adresses se terminant par ${m[1]} peuvent avoir un compte AEGIS.`],
+  [/^There is no account for (\S+)\.$/, (m) => `Il n'y a pas de compte pour ${m[1]}.`],
+  [/^Unknown role: (.+)\. Choose from: (.+)\.$/, (m) => `Rôle inconnu : ${m[1]}. Choisissez parmi : ${m[2]}.`],
+  [/^Change approved: version (.+) is now active\.$/, (m) => `Modification approuvée : la version ${m[1]} est maintenant en service.`],
+  [/^This change cannot be approved: its non-regression check did not pass \((\w+)\)\.([\s\S]*)$/, (m) => `Cette modification ne peut pas être approuvée : son test de non-régression n'est pas passé (${m[1]}).${m[2]}`],
 
   /* import your own file */
   [/^Only these file types can be imported: (.+)\.$/, (m) => `Seuls ces types de fichier peuvent être importés : ${m[1]}.`],

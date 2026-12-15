@@ -1,0 +1,65 @@
+# AEGIS model service settings (decision D-074). Owner: pipeline-engineer. Read by api/model_service.py only.
+#
+# AEGIS's server can ask the team's own model service (XLM-R controls sorter, XGBoost plausibility and
+# volume-stability models) for an "experimental model opinion" on one alert or on a run's data quality.
+# The opinion is SHOWN ONLY: it never changes alert scores, severity, runs, evidence completeness rules
+# or the evaluation. Calls are made only by the AEGIS server, never from the browser.
+# Every call is appended to runs/<run_id>/model_opinions.jsonl (append-only evidence; never the key).
+# Off on the online demo (public mode) unless enabled_in_public_mode is true.
+#
+# The API key is NEVER written here: only the name of the environment variable, and the name of the
+# git-ignored file the user creates (KEY=VALUE lines) that is read only when the variable is not set.
+# Deployment (Docker, same VPS as the service): set AEGIS_MODEL_API_KEY in the container, and
+# AEGIS_MODEL_SERVICE_URL / AEGIS_MODEL_SERVICE_PREFIX to reach the service on the internal network
+# (e.g. http://aegis-api:8090 with an empty prefix if the service answers at its root). A whole other
+# settings file can be used with AEGIS_MODEL_SERVICE_SETTINGS=<path>.
+# A change to these settings creates a new version file (v1.1, ...); this file is not edited once used.
+
+model_service_settings:
+  version: "1.0"
+  enabled: true                        # false = switched off (status "switched off in the settings")
+  enabled_in_public_mode: false        # the online demo stays as it is
+  base_url: https://ia.blueseatra.com      # scheme + host (+ port); env override: base_url_env
+  base_url_env: AEGIS_MODEL_SERVICE_URL
+  path_prefix: /aegis                      # path before /health, /models, /predict/...; env override: path_prefix_env (empty = root)
+  path_prefix_env: AEGIS_MODEL_SERVICE_PREFIX
+  api_key_env: AEGIS_MODEL_API_KEY
+  api_key_header: X-Api-Key
+  secrets_file: secrets.local.env      # project-root file, git-ignored; read only if the variable is unset
+  connect_timeout_seconds: 5
+  read_timeout_seconds: 30
+  max_retries: 1                       # extra attempts on "cannot connect" only (never on a refused key)
+  models_cache_seconds: 600            # how long the /models answer (model versions) is reused
+  log_file: model_opinions.jsonl       # in the run folder, append-only
+  max_logged_answer_chars: 20000       # a non-JSON answer is logged up to this length
+
+  endpoints:
+    health: /health
+    models: /models
+    controls: /predict/controls
+    plausibility: /predict/plausibility
+    volume_stability: /predict/volume-stability
+
+  controls:
+    engine: xlmr                       # xlmr | tfidf | both
+    allowed_engines: [xlmr, tfidf, both]
+    top_k: 3
+    text_source: summary               # the alert's plain-English summary (stage 4) is sent
+
+  # Labels the service may answer with (an answer without one of them is "not usable")
+  plausibility_labels: [Plausible, Doubtful, Implausible]
+  volume_stability_labels: [Stable, Drifting, Broken]
+
+  # How AEGIS builds the inputs (docs/API.md section 14 lists every mapping and its source)
+  features:
+    credit_change: simple_pct          # simple_pct = 100 x (x_t / x_t-1 - 1) | log_pct = AEGIS M2 change 100 x ln(x_t / x_t-1)
+    ratio_change: relative_pct         # relative_pct = 100 x (r_t / r_t-1 - 1) | pp = difference in percentage points
+    z_kind: signed                     # signed = (change - median) / spread | absolute = the M2 score |change - median| / spread
+    missing_feature_policy: send_null  # send_null = a value AEGIS cannot compute is sent as null | skip_call = no call at all
+    drift_quarters: 4                  # drift_4q_pct compares the last quarter with the quarter this many quarters before
+
+  # Text shown on the screens (plain English)
+  label: "Experimental model opinion – for information only"
+  note: >-
+    This opinion comes from the team's own experimental models. Their training data is not yet
+    documented, so it does not change the alert, its score or severity, the evidence or the results.

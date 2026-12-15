@@ -29,7 +29,7 @@ LOCKED = "Editing is locked on the online demo. Click 'Unlock editing' and type 
 def _run(mode: str) -> dict:
     tmp = Path(tempfile.mkdtemp(prefix=f"qa_identity_{mode}_"))
     try:
-        root = archive_head(tmp, "HEAD")
+        root = archive_head(tmp, "v1")  # V1 regression: passcode + D-065 identity design (V2 public mode: tests/test_v2_qa.py, browser/online_smoke.py)
         assert not (root / "data" / "sealed").exists()
         probe = tmp / "scripts" / "identity_probe.py"
         probe.parent.mkdir()

@@ -26,8 +26,6 @@ import {
 import { useRole, useRuns } from "../lib/state";
 import { useT } from "../lib/i18n";
 import { OriginalText } from "../components/OriginalText";
-import { AiSuggestionBox } from "../components/AiSuggestion";
-import type { AiSuggestion } from "../lib/api";
 
 const REVIEWER_KEY = "aegis.reviewerId";
 
@@ -71,10 +69,10 @@ function Toast({ text, onDone }: { text: string; onDone: () => void }) {
 
 /* --------------------------------------------------------- close the review */
 function CloseReviewCard({ runId, defaultName, onClosed, open = 0 }: { runId: string; defaultName: string; onClosed: () => void; open?: number }) {
-  const { guard } = useEditGate();
+  const { guard, why: closeWhy } = useEditGate("reviews.close");
   const { t, tn, tr, text, fmt } = useT();
   const { email } = useIdentity();
-  const { role, canDecide } = useRole();
+  const { role, canClose: canDecide } = useRole();
   const [name, setName] = useState(defaultName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -204,17 +202,17 @@ function CloseReviewCard({ runId, defaultName, onClosed, open = 0 }: { runId: st
         </fieldset>
         )}
         <div className="pt-[26px]">
-          <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={!canDecide || busy}>
+          <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={!canDecide || busy} title={closeWhy || undefined}>
             {busy ? t("Updating the proof folder…") : (
               <>
-                <LockMark />
+                <LockMark perm="reviews.close" />
                 {t("Close the review and update the proof folder")}
               </>
             )}
           </button>
         </div>
       </form>
-      {!canDecide && <p className="m-0 text-sm text-ink-muted">{t("Only a Reviewer can close the review.")}</p>}
+      {!canDecide && <p className="m-0 text-sm text-ink-muted">{closeWhy}</p>}
       {error && <ErrorBox message={error} />}
     </section>
   );
@@ -269,8 +267,8 @@ function History({ history }: { history: Decision[] }) {
 
 /* --------------------------------------------------------------------- page */
 export default function Decide() {
-  const { guard } = useEditGate();
-  const { t, tr, label, official, help, text, role: roleName, screen, apiMsg, fmt } = useT();
+  const { guard, why: decideWhy } = useEditGate("reviews.decide");
+  const { t, label, official, help, text, screen, apiMsg, fmt } = useT();
   const formatNumber = fmt.number;
   const { email } = useIdentity();
   const { selected, selectedDetail, loading: runsLoading, error: runsError, reload, refreshSelected } = useRuns();
@@ -292,10 +290,6 @@ export default function Decide() {
   const [summary, setSummary] = useState<{ title: string; messages: string[] } | null>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  // AI suggestion (D-070). The decision body carries no AI field: when the decision is saved, the server
-  // links it to the latest suggestion on this alert and works out accepted unchanged / edited / rejected.
-  const [, setAiSuggestion] = useState<AiSuggestion | null>(null);
-  const [aiRound, setAiRound] = useState(0);
   const summaryRef = useRef<HTMLDivElement>(null);
 
   /* list (order, progress, next) + rules */
@@ -346,7 +340,6 @@ export default function Decide() {
     setValues({});
     setFieldErrors({});
     setSummary(null);
-    setAiSuggestion(null);
   }, [alertId, runId]);
 
   const rows = list?.alerts ?? [];
@@ -402,8 +395,6 @@ export default function Decide() {
       setToast(t("Saved as version {v}", { v: out.decision.version }));
       setStatus("");
       setValues({});
-      setAiSuggestion(null);
-      setAiRound((n) => n + 1);
       afterChange();
     } catch (err) {
       if (err instanceof ApiError) {
@@ -565,7 +556,6 @@ export default function Decide() {
   const ways = (Array.isArray(a.methods) ? a.methods.length : item.methods?.length) || 1;
   const score = typeof a.score === "number" ? a.score : null;
   const limit = typeof a.threshold === "number" ? a.threshold : null;
-  const roleLabel = roleName(role);
   const decided = list?.counts?.decided ?? selectedDetail?.counts?.alerts_decided ?? 0;
   const total = list?.total ?? selectedDetail?.counts?.alerts_total ?? 0;
 
@@ -622,10 +612,7 @@ export default function Decide() {
 
           {!canDecide && (
             <p className="m-0 rounded-xl border-l-4 border-l-soon bg-soon-bg px-4 py-3 text-[15px]" role="note">
-              {tr("You are looking as {role}. Only a {reviewer} can save a decision, so the form is read-only. You can still read the alert and its history.", {
-                role: <b>{roleLabel}</b>,
-                reviewer: <b>{roleName("reviewer")}</b>,
-              })}
+              {decideWhy} {t("The form is read-only; you can still read the alert and its history.")}
             </p>
           )}
 
@@ -660,26 +647,6 @@ export default function Decide() {
                 </ul>
               )}
             </div>
-          )}
-
-          {canDecide && runId && alertId && (
-            <AiSuggestionBox
-              key={`${runId}|${alertId}|${aiRound}`}
-              runId={runId}
-              alertId={alertId}
-              choosable={choosable}
-              onSuggestion={setAiSuggestion}
-              onUse={(s) => {
-                if (choosable.includes(s.suggested_status)) setStatus(s.suggested_status);
-                setValues((old) => ({
-                  ...old,
-                  ...(s.reason_draft ? { reason: s.reason_draft } : {}),
-                  ...(s.feedback_label ? { feedback_label: s.feedback_label } : {}),
-                }));
-                setFieldErrors({});
-                window.setTimeout(() => document.querySelector<HTMLElement>('[name="status"]:checked')?.focus(), 0);
-              }}
-            />
           )}
 
           <form onSubmit={submit} noValidate className="flex flex-col gap-[18px]">
@@ -795,10 +762,10 @@ export default function Decide() {
             </fieldset>
             {fieldErrors.alert_id && <p className="m-0 text-[13px] font-semibold text-accent">{fieldErrors.alert_id}</p>}
             <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={!canDecide || saving}>
+              <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={!canDecide || saving} title={decideWhy || undefined}>
                 {saving ? t("Saving…") : (
                   <>
-                    <LockMark />
+                    <LockMark perm="reviews.decide" />
                     {t("Save my decision")}
                   </>
                 )}

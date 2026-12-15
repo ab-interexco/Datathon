@@ -29,9 +29,12 @@ COPY runs/ runs/
 COPY reviewer_time/ reviewer_time/
 
 # Run as a normal user; the folders the app writes to belong to it (temporary storage on free hosts).
+# users/ (V2 accounts, D-078) starts EMPTY - never copied from the team PC (.dockerignore); the superadmin
+# is created on first start. To keep accounts across rebuilds, mount a volume and set AEGIS_USERS_DIR.
+# config/ belongs to the app user too: an approved settings change writes a NEW profile file there (D-080).
 RUN useradd --create-home --uid 10001 aegis \
-    && mkdir -p governance runs data/imported reviewer_time \
-    && chown -R aegis:aegis runs data/imported governance reviewer_time
+    && mkdir -p governance runs data/imported reviewer_time users \
+    && chown -R aegis:aegis runs data/imported governance reviewer_time users config
 USER aegis
 
 EXPOSE 8000

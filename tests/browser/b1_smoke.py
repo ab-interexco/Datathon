@@ -35,6 +35,8 @@ import urllib.request
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import signin_helper  # noqa: E402,F401 - V2 (D-076): scratch accounts folder BEFORE any server starts
 OFFICIAL_RUNS = ["RUN-20261214-152919-reference-539c", "RUN-20261214-152922-test-592b"]
 MENU = ["Start a check", "Things to check", "You decide", "Proof folder", "Practice results",
         "All past checks", "Reviewer timing test", "Trends over time", "Settings & changes"]
@@ -62,8 +64,13 @@ def free_port() -> int:
 
 
 def get_json(url: str, timeout: float = 5.0):
+    """GET JSON; signed in (signin_helper.api_cookie) except for /api/health (V2 D-076: reading needs an
+    account; older code accepts the cookie and ignores it)."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open(url, timeout=timeout) as r:
+    req = urllib.request.Request(url)
+    if "/api/" in url and "/api/health" not in url:
+        req.add_header("Cookie", signin_helper.api_cookie(url))
+    with opener.open(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
 
@@ -196,9 +203,10 @@ def walk(base: str, shots: Path | None) -> list[str]:
         check(aegis.count() >= 1 and aegis.first.is_visible(), "AEGIS shield logo not visible")
         top = page.locator("header").first.inner_text()
         check("AEGIS" in top and "Find it · Explain it · Prove it" in top, "top bar text missing")
-        check("You are:" in top, "role label 'You are:' missing")
-        check(page.locator("#role-select option:checked").inner_text().strip() == "Reviewer",
-              "role pill does not show Reviewer by default")
+        # V2 (D-076): no role picker any more; the roles come from the account
+        check("You are:" not in top and page.locator("#role-select").count() == 0,
+              "the v1 role picker 'You are:' is still shown")
+        check("qa.smoke@example.com" in top, "top bar: signed-in email missing")
 
         nav = page.locator("nav[aria-label='Main menu']")
         nav_text = nav.inner_text()
@@ -368,7 +376,7 @@ def run(root: Path, shots: Path | None) -> list[str]:
         # serve a git-archive copy: the committed governance/ (the team's active profile) is removed,
         # so new checks use the app settings default profile as on a fresh install (D-24)
         from b6_smoke import archive_head
-        root = archive_head(tmp, "HEAD")
+        root = archive_head(tmp)  # working tree by default (QA_SMOKE_REF)
     runs = tmp / "runs"
     runs.mkdir()
     for rid in OFFICIAL_RUNS:

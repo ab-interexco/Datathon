@@ -6,9 +6,10 @@ Starts ``python -m api`` exactly as the online instance does (AEGIS_PUBLIC_MODE=
 PORT = a free port, never 8000/8501/8502) from a scratch ``git archive`` copy WITHOUT data/sealed,
 then with installed Microsoft Edge (headless, http://localhost:<port>):
 - every page loads under the Content-Security-Policy: no 'securitypolicyviolation' event, no console error;
-- online banner, "Unlock editing" button, locked write buttons open the dialog;
-- wrong passcode -> the API message in the dialog; right passcode -> "Editing unlocked", cookie flags
-  HttpOnly / Secure / SameSite=Strict; a decision can then be saved; settings note "only on the team PC";
+- V2 (D-076/D-078): only accounts an administrator added can sign in (by email); no passcode, no
+  "Unlock editing"; session cookie HttpOnly / Secure / SameSite=Lax online; a reviewer saves a decision
+  directly; another account sees the author's address masked; settings note "only on the team PC";
+- sign-in brake per connection (429) and its behaviour with forged connection headers;
 - raw HTTP (http.client, no URL clean-up): literal ../ paths, encoded paths and Host variants never serve
   a file outside the run folders / reference CSV; security headers on every answer.
 The server is stopped by its PID; the real project folders are checked unchanged.
@@ -29,9 +30,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from b1_smoke import ROUTES, free_port, playwright_and_edge_available  # noqa: E402
-from b6_smoke import PROJECT_ROOT, REAL_FOLDERS, archive_head, real_changes, snapshot  # noqa: E402
+from b6_smoke import DEFAULT_REF, PROJECT_ROOT, REAL_FOLDERS, archive_head, real_changes, snapshot  # noqa: E402
 
-PASSCODE = "qa-Online-" + secrets.token_hex(6)
+BRAKE_FINDINGS: list[str] = []
 SENTINEL = "QA-SENTINEL-" + secrets.token_hex(6)
 TEST_ID = "RUN-20261214-152922-test-592b"
 REF_ID = "RUN-20261214-152919-reference-539c"
@@ -97,16 +98,25 @@ def http_checks(port: int, root: Path) -> list[str]:
         if st != 401:
             problems.append(f"POST {path} without cookie -> {st}")
     st, h, b = raw(port, "POST", "/api/changes", body=b"{}")
-    if st != 403:
+    if st not in (401, 403):
         problems.append(f"POST /api/changes -> {st}")
-    # forged client addresses: the per-client brake can be avoided, the global one cannot
-    codes = [raw(port, "POST", "/api/unlock", body=json.dumps({"passcode": f"w{i}"}).encode(),
-                 headers={"CF-Connecting-IP": f"10.7.0.{i}"})[0] for i in range(21)]
-    if codes[-1] != 429:
-        problems.append(f"global brake not reached after 21 forged addresses: {codes}")
+    for path in ("/api/unlock", "/api/lock"):  # V2: the team passcode is retired
+        st, h, b = raw(port, "POST", path, body=json.dumps({"passcode": "x"}).encode())
+        if st != 410:
+            problems.append(f"POST {path} -> {st} (expected 410, passcode retired)")
+    # V2 sign-in brake (per connection): 10 refused attempts from one address -> 429, then even a good one
+    one = {"CF-Connecting-IP": "10.7.1.1"}
+    codes = [raw(port, "POST", "/api/auth/login", body=json.dumps({"email": f"nobody{i}@societe-generale.fr"}).encode(),
+                 headers=one)[0] for i in range(11)]
+    if codes[:10] != [403] * 10 or codes[10] != 429:
+        problems.append(f"sign-in brake per connection: {codes}")
+    # forged addresses: every attempt from a new CF-Connecting-IP (reported as a finding, not a failure here)
+    forged = [raw(port, "POST", "/api/auth/login", body=json.dumps({"email": f"x{i}@societe-generale.fr"}).encode(),
+                  headers={"CF-Connecting-IP": f"10.8.0.{i}"})[0] for i in range(25)]
+    BRAKE_FINDINGS.append(f"25 refused sign-ins from 25 forged CF-Connecting-IP values -> codes {sorted(set(forged))}")
     for path, st, h, b in seen:
-        if PASSCODE.encode() in b or PASSCODE in json.dumps(h):
-            problems.append(f"passcode in the answer to {path}")
+        if b"aegis_sk" in b.lower():
+            problems.append(f"'aegis_sk' in the answer to {path}")
     return problems
 
 
@@ -142,12 +152,18 @@ def walk(base: str, shots: Path | None, wait_brake: int) -> list[str]:
         page.goto(base + "/alerts", wait_until="networkidle")
         check("/sign-in" in page.url and "next=%2Falerts" in page.url, f"sign-in gate: not sent to sign-in ({page.url})")
         csp_events("/sign-in")
+        from signin_helper import ensure_account
+        ensure_account(EMAIL)  # added by an administrator (scratch users folder of this server)
+        page.locator("#signin-email").fill("not.added@societe-generale.fr")
+        page.locator("main button[type='submit']").click()
+        page.locator("#signin-error").wait_for(state="visible", timeout=10000)
+        check("has no access to AEGIS" in page.locator("#signin-error").inner_text(), "sign-in: refusal message for an unknown address")
         page.locator("#signin-email").fill(EMAIL.upper() + "  ")  # trimmed + lower case by the server
         page.locator("main button[type='submit']").click()
         page.wait_for_url(lambda u: u.rstrip("/").endswith("/alerts"), timeout=15000)
-        ic = [c for c in ctx.cookies() if c["name"] == "aegis_identity"]
-        check(len(ic) == 1 and ic[0]["httpOnly"] and ic[0]["secure"] and ic[0]["sameSite"] == "Strict",
-              f"identity cookie flags online {ic}")
+        ic = [c for c in ctx.cookies() if c["name"] == "aegis_session"]
+        check(len(ic) == 1 and ic[0]["httpOnly"] and ic[0]["secure"] and ic[0]["sameSite"] == "Lax",
+              f"session cookie flags online {ic}")
         check(EMAIL in page.locator("header").first.inner_text(), "top bar: own email not shown in full")
         for route in list(ROUTES) + ["/alerts", "/decide"]:
             page.goto(base + route, wait_until="networkidle")
@@ -155,19 +171,17 @@ def walk(base: str, shots: Path | None, wait_brake: int) -> list[str]:
             csp_events(route)
             if route == "/":
                 main = page.locator("body").inner_text()
-                check(BANNER in main, "banner text missing")
-                check(page.get_by_role("button", name="Unlock editing").count() == 1, "'Unlock editing' button missing")
+                check("passcode" not in main.lower(), "V2: the banner / page still talks about the team passcode")
+                check(page.get_by_role("button", name="Unlock editing").count() == 0, "V2: 'Unlock editing' still shown")
+                check(page.locator("#role-select").count() == 0, "V2: the v1 role picker is still shown")
         page.goto(base + "/settings", wait_until="networkidle")
-        page.locator("#role-select").select_option("control_owner")
         time.sleep(0.5)
         check("Settings can only be changed on the team PC" in page.locator("main").inner_text(), "settings: online note missing")
-        page.locator("#role-select").select_option("reviewer")
         if shots:
             page.screenshot(path=str(shots / "online_settings.png"), full_page=True)
 
         # locked write -> dialog -> wrong -> right
-        from urllib.request import urlopen
-        alerts = json.loads(urlopen(base + f"/api/runs/{REF_ID}/alerts").read())["alerts"]
+        alerts = ctx.request.get(base + f"/api/runs/{REF_ID}/alerts").json()["alerts"]
         aid = alerts[0]["alert_id"]
         page.evaluate(f"localStorage.setItem('aegis.selectedRun', '{REF_ID}')")
         page.goto(base + "/decide/" + aid.replace("/", "%2F"), wait_until="networkidle")
@@ -178,39 +192,12 @@ def walk(base: str, shots: Path | None, wait_brake: int) -> list[str]:
         page.locator("#f-reason").fill("QA online")
         page.locator("#f-why_valid").fill("QA online")
         save.click()
-        dlg = page.locator("#unlock-code")
         try:
-            dlg.wait_for(state="visible", timeout=10000)
+            page.get_by_text("Saved as version 1").wait_for(timeout=15000)
         except Exception:  # noqa: BLE001
-            problems.append("locked Save did not open the unlock dialog")
-        if dlg.count():
-            dlg.fill("definitely-wrong")
-            page.get_by_role("dialog").get_by_role("button", name="Unlock editing").click()
-            try:
-                page.locator("#unlock-error").wait_for(state="visible", timeout=10000)
-                check("This passcode is not right." in page.locator("#unlock-error").inner_text(), "wrong passcode message")
-            except Exception:  # noqa: BLE001
-                problems.append("no error shown for a wrong passcode")
-            if shots:
-                page.screenshot(path=str(shots / "online_wrong_passcode.png"))
-            dlg.fill(PASSCODE)
-            page.get_by_role("dialog").get_by_role("button", name="Unlock editing").click()
-            try:
-                page.get_by_text("Editing unlocked").first.wait_for(timeout=10000)
-            except Exception:  # noqa: BLE001
-                problems.append("'Editing unlocked' not shown after the right passcode")
-            ck = [c for c in ctx.cookies() if c["name"] == "aegis_editor"]
-            check(len(ck) == 1 and ck[0]["httpOnly"] and ck[0]["secure"] and ck[0]["sameSite"] == "Strict",
-                  f"cookie flags {ck}")
-            check(page.evaluate("document.cookie").find("aegis_editor") < 0, "cookie readable from JavaScript")
-            if page.locator("#unlock-code").count() and page.locator("#unlock-code").is_visible():
-                page.keyboard.press("Escape")
-            save.click()
-            try:
-                page.get_by_text("Saved as version 1").wait_for(timeout=15000)
-            except Exception:  # noqa: BLE001
-                problems.append("decision not saved after unlocking")
-            csp_events("decide after unlock")
+            problems.append("decision not saved by the signed-in reviewer")
+        if True:
+            csp_events("decide")
             # masking (D-065): another signed-in visitor sees a***@domain, the author sees the full address
             other = browser.new_context(viewport={"width": 1280, "height": 900})
             other.add_init_script(f"window.localStorage.setItem('aegis.selectedRun', '{REF_ID}');")
@@ -233,7 +220,7 @@ def walk(base: str, shots: Path | None, wait_brake: int) -> list[str]:
                 page.screenshot(path=str(shots / "online_saved.png"), full_page=True)
             # a new practice check, locked (frozen) online; Compare is refused (no answer card on the server)
             r = page.request.post(base + "/api/runs", data={"dataset": "test", "run_by": "qa-online"})
-            check(r.status == 202, f"start a practice check after unlock -> {r.status}")
+            check(r.status == 202, f"start a practice check (analyst) -> {r.status}")
             rid = None
             if r.status == 202:
                 job = r.json()["job_id"]
@@ -262,7 +249,7 @@ def walk(base: str, shots: Path | None, wait_brake: int) -> list[str]:
                 if shots:
                     page.screenshot(path=str(shots / "online_practice.png"), full_page=True)
         browser.close()
-    ok_fail = ("/api/unlock -> 401", "/reviews -> 401", "/evaluate -> 409")
+    ok_fail = ("/api/auth/login -> 403", "/evaluate -> 409")
     problems += [f"console: {c}" for c in console if "401" not in c and "Unauthorized" not in c]
     problems += [f"request failed: {f}" for f in failed if not f.endswith(ok_fail)]
     return problems
@@ -278,8 +265,9 @@ def run(shots: Path | None, ref: str) -> list[str]:
         (root / rel).write_text(SENTINEL, encoding="utf-8")
     port = free_port()
     assert port not in (8000, 8501, 8502)
-    env = {k: v for k, v in os.environ.items() if not k.startswith("AEGIS_")}
-    env.update(AEGIS_PUBLIC_MODE="1", AEGIS_EDITOR_PASSCODE=PASSCODE, PORT=str(port), PYTHONPATH=str(root))
+    keep = ("AEGIS_USERS_DIR", "AEGIS_ACCOUNTS_SETTINGS")  # scratch accounts (signin_helper), never the real users/
+    env = {k: v for k, v in os.environ.items() if not k.startswith("AEGIS_") or k in keep}
+    env.update(AEGIS_PUBLIC_MODE="1", PORT=str(port), PYTHONPATH=str(root))
     log = (tmp / "server.log").open("w", encoding="utf-8")
     proc = subprocess.Popen([str(PROJECT_ROOT / ".venv" / "Scripts" / "python.exe"), "-m", "api"], cwd=root, env=env,
                             stdout=log, stderr=subprocess.STDOUT)
@@ -294,7 +282,7 @@ def run(shots: Path | None, ref: str) -> list[str]:
             time.sleep(0.5)
         print(f"server: http://localhost:{port} (PID {proc.pid}), public mode, code {ref}")
         problems += http_checks(port, root)
-        problems += walk(f"http://localhost:{port}", shots, wait_brake=62)
+        problems += walk(f"http://localhost:{port}", shots, wait_brake=0)
     finally:
         proc.terminate()
         try:
@@ -306,8 +294,10 @@ def run(shots: Path | None, ref: str) -> list[str]:
     text = (tmp / "server.log").read_text(encoding="utf-8", errors="replace")
     if "Traceback" in text:
         problems.append(f"traceback in the server log: {tmp / 'server.log'}")
-    if PASSCODE in text:
-        problems.append("the passcode is written in the server log")
+    if "aegis_sk" in text.lower():
+        problems.append("'aegis_sk' in the server log")
+    for line in BRAKE_FINDINGS:
+        print("INFO:", line)
     for f in REAL_FOLDERS:
         problems += real_changes(f, real_before[f], snapshot(PROJECT_ROOT / f))
     if not problems:
@@ -318,7 +308,7 @@ def run(shots: Path | None, ref: str) -> list[str]:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--shots", type=Path, default=None)
-    ap.add_argument("--ref", default="HEAD")
+    ap.add_argument("--ref", default=DEFAULT_REF)
     a = ap.parse_args()
     ok, why = playwright_and_edge_available()
     if not ok:

@@ -32,14 +32,16 @@ SECRET = "qa-secret-" + secrets.token_hex(16)
 SENTINEL = "QA-SENTINEL-" + secrets.token_hex(6)
 LOCKED = "Editing is locked on the online demo. Click 'Unlock editing' and type the team passcode."
 SETTINGS_OFF = "Settings can only be changed on the team PC."
+# The probe runs on an archive of git HEAD: the v1 AI assistant routes (D-070) exist only in commits made
+# before their removal in v2 (D-075); when present there they are refused online with this message.
+AI_OFF = "The AI assistant is switched off on the online demo."
+AI_POSTS = {"POST /api/runs/{run_id}/alerts/{alert_id:path}/suggest",
+            "POST /api/runs/{run_id}/alerts/{alert_id:path}/suggest/{suggestion_id}/outcome"}
 NO_CARD = "The answer card is not on this server. Compare on the team PC."
 BAD_HOST = "This address is not allowed for this application."
 READ_ONLY_POSTS = {"POST /api/unlock", "POST /api/lock", "POST /api/runs/{run_id}/verify",
                    "POST /api/identity", "POST /api/identity/sign-out"}  # D-065: sign-in needs no passcode
 SETTINGS_POSTS = {"POST /api/changes", "POST /api/profiles/activate"}
-AI_OFF = "The AI assistant is switched off on the online demo."  # D-070: refused online, lock or not
-AI_POSTS = {"POST /api/runs/{run_id}/alerts/{alert_id:path}/suggest",
-            "POST /api/runs/{run_id}/alerts/{alert_id:path}/suggest/{suggestion_id}/outcome"}
 
 
 # --------------------------------------------------------------------------- scratch copy + probe
@@ -57,7 +59,7 @@ def _env(public: bool, root: Path | None = None, passcode: bool = True) -> dict:
 @pytest.fixture(scope="module")
 def copy_root():
     tmp = Path(tempfile.mkdtemp(prefix="qa_public_"))
-    root = archive_head(tmp, "HEAD")
+    root = archive_head(tmp, "v1")  # V1 regression: passcode + D-065 identity design (V2 public mode: tests/test_v2_qa.py, browser/online_smoke.py)
     assert not (root / "data" / "sealed").exists(), "the scratch copy must not contain the answer key"
     for rel in ("qa_sentinel.txt", "config/qa_sentinel.yaml", "data/raw/qa_sentinel.csv", "api/qa_sentinel.txt"):
         p = root / rel
@@ -241,9 +243,13 @@ def test_D064_local_mode_unaffected(loc) -> None:
 def test_D064_constant_time_passcode_compare(monkeypatch) -> None:
     from api import public_mode as pm
 
+    import threading
+
     calls = []
     real = pm.hmac.compare_digest
-    monkeypatch.setattr(pm.hmac, "compare_digest", lambda a, b: calls.append((a, b)) or real(a, b))
+    me = threading.get_ident()  # hmac is global: count only this thread's calls (V2 accounts also use it)
+    monkeypatch.setattr(pm.hmac, "compare_digest",
+                        lambda a, b: (calls.append((a, b)) if threading.get_ident() == me else None) or real(a, b))
     s = {"editor_passcode_env": "QA_PASS_ENV"}
     monkeypatch.setenv("QA_PASS_ENV", "right-one")
     assert pm.passcode_ok("right-one", s) is True and pm.passcode_ok("right-onx", s) is False

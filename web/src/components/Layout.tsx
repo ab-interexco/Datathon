@@ -13,7 +13,7 @@ function OnlineBanner() {
   if (!session.public_mode) return null;
   return (
     <div className="border-b border-line bg-chip px-4 py-2 text-[13px] text-ink sm:px-7" role="note">
-      {session.banner ? apiMsg(session.banner) : t("Online demo – anyone can look; changes need the team passcode and are temporary.")}
+      {session.banner ? apiMsg(session.banner) : t("Online demo – what you can do depends on your roles; changes are temporary.")}
     </div>
   );
 }

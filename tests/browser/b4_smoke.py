@@ -176,16 +176,27 @@ def walk(base: str, runs: Path, shots: Path | None) -> list[str]:
         if shots:
             page.screenshot(path=str(shots / "b4_history.png"), full_page=True)
 
-        # ---- 3. read-only for another role
-        page.locator("#role-select").select_option("auditor")
-        time.sleep(0.3)
-        main = page.locator("main").inner_text()
-        check("Only a Reviewer can save a decision" in main, "decide: read-only note missing for an Auditor")
-        check(save.is_disabled(), "decide: Save is not disabled for an Auditor")
-        check(page.locator("#f-reason").is_disabled(), "decide: fields editable for an Auditor")
-        page.locator("#role-select").select_option("reviewer")
-        time.sleep(0.3)
-        check(save.is_enabled(), "decide: Save still disabled after switching back to Reviewer")
+        # ---- 3. read-only for an account without reviews.decide (V2 D-076: a viewer; no role picker)
+        check(page.locator("#role-select").count() == 0, "decide: the v1 role picker is still shown")
+        vctx = browser.new_context(viewport={"width": 1280, "height": 900})
+        sign_in(vctx, base, "qa.viewer@example.com", roles=["viewer"])
+        vctx.add_init_script(f"window.localStorage.setItem('aegis.selectedRun', '{REF_ID}');")
+        vpage = vctx.new_page()
+        vpage.on("pageerror", lambda e: console_errors.append(f"viewer pageerror: {e}"))
+        vpage.goto(base + f"/decide/{quote(first, safe='')}", wait_until="networkidle")
+        vsave = vpage.get_by_role("button", name="Save my decision")
+        vmain = vpage.locator("main").inner_text()
+        check("Needs the" in vmain and "Ask an administrator" in vmain,
+              "decide: read-only note ('Needs the … role. Ask an administrator…') missing for a viewer")
+        check("The form is read-only" in vmain, "decide: 'The form is read-only' missing for a viewer")
+        check(vsave.count() == 0 or vsave.first.is_disabled(), "decide: Save is not disabled for a viewer")
+        check(vpage.locator("#f-reason").count() == 0 or vpage.locator("#f-reason").is_disabled(),
+              "decide: fields editable for a viewer")
+        r = vctx.request.post(f"{base}/api/runs/{REF_ID}/reviews",
+                              data={"alert_id": first, "status": "Expected movement", "reason": "x", "why_valid": "x"})
+        check(r.status == 403, f"decide: the API accepted a viewer's decision ({r.status})")
+        vctx.close()
+        check(save.is_enabled(), "decide: Save disabled for the reviewer")
 
         # ---- 4. everything decided -> close the review -> proof folder v2
         tomorrow = (date.today() + timedelta(days=2)).isoformat()
@@ -263,7 +274,7 @@ def run(root: Path, shots: Path | None) -> list[str]:
         # serve a git-archive copy: the committed governance/ (the team's active profile) is removed,
         # so new checks use the app settings default profile as on a fresh install (D-24)
         from b6_smoke import archive_head
-        root = archive_head(tmp, "HEAD")
+        root = archive_head(tmp)  # working tree by default (QA_SMOKE_REF)
     runs = tmp / "runs"
     runs.mkdir()
     for rid in OFFICIAL_RUNS:

@@ -2,9 +2,21 @@
 
 AEGIS is a small application that checks a saved, public BIS credit dataset (BIS = Bank for International Settlements).
 It loads the data, checks its quality, and finds unusual values with several methods (rules, simple statistics and, since profile v1.1, a small machine-learning method called an isolation forest).
-It explains every alert in at most 80 plain words and lets a person record a review decision. An optional AI assistant can suggest a decision; the person always decides.
+It explains every alert in at most 80 plain words and lets a person record a review decision. (v1 only: an optional AI assistant can suggest a decision; removed in V2.) The person always decides.
 For every check it writes a **proof folder** (official name: evidence pack): all inputs, settings, results and decisions, each with a SHA-256 fingerprint, so the check can be verified and run again later.
 **An alert is a possible issue that needs review, never a confirmed error.** AEGIS flags and records; a person decides.
+
+## AEGIS V2 (branch `v2`, 15 December 2026)
+
+V2 builds on v1 (the datathon submission, branch `v1`). Everything below this section describes v1 unless it says otherwise. Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) D-074 to D-079.
+
+- **Experimental model opinion – for information only.** On an alert, **Ask the models** asks the team's own model service, which runs on the team's OVH server and is used as an API (a web service that programs call). One XGBoost model (a decision-tree method) says whether the movement is **Plausible / Doubtful / Implausible**. A language model, XLM-RoBERTa, sorts the alert text over 31 controls; under 50 % it says "the model is unsure". On **Start a check**, a second XGBoost model says whether the amount of data is **Stable / Drifting / Broken**. The models are called only on a click, never by the browser. Every call is logged in `model_opinions.jsonl` (append-only) in the proof folder. The opinion **changes no score, importance, alert ID or evaluation**. It stays experimental because the models' training data is not yet documented. Measured on 15 December: plausibility 77 ms, volume 15 ms, controls 185 ms; on a real AEGIS alert the control sorter was only 19 % sure. Details: [docs/API.md](docs/API.md) §14.
+- **No external AI provider.** The Anthropic AI assistant of v1 is removed (D-075). RV-03 is "Not active" again.
+- **Accounts and roles.** The superadmin is `admin@societe-generale.fr`. An admin adds `@societe-generale.fr` people with roles (viewer, reviewer, analyst, approver, admin) in **Settings → Access management** ("Gestion d'accès" in French). People sign in by typing their email; there is no password. Settings changes need **four eyes**: the person who asks cannot approve. **Known risk:** this is identification, not proof of identity. Anyone who types an allowed email, the superadmin's included, is signed in as that person ([docs/LIMITATIONS.md](docs/LIMITATIONS.md) §0, [docs/API.md](docs/API.md) §15).
+- **Runs on the team's own server.** Deployed with Docker and Caddy on the team's OVH VPS, next to the model service, so the app runs without a laptop: [docs/DEPLOY_V2.md](docs/DEPLOY_V2.md).
+- **Presentation:** [docs/DEMO_SCRIPT_V2.md](docs/DEMO_SCRIPT_V2.md) (about 10 minutes). Screenshots: [docs/screenshots/react/v2/](docs/screenshots/react/v2/). What is done and what is next: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md).
+
+On the team PC, V2 starts the same way as v1 (`run_app.bat`). Sign in as `admin@societe-generale.fr` the first time, then add people in Access management. The model opinion needs the line `AEGIS_MODEL_API_KEY=…` in the git-ignored file `secrets.local.env`.
 
 Built by the MBA Big Data & AI team (SG GSC × MBA ESG datathon, December 2026). Requirements: [docs/02_SRS.md](docs/02_SRS.md). Design: [docs/03_TECHNICAL_DESIGN.md](docs/03_TECHNICAL_DESIGN.md). New interface: [docs/05_UI_REDESIGN.md](docs/05_UI_REDESIGN.md). What comes next: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md).
 
@@ -12,8 +24,8 @@ Built by the MBA Big Data & AI team (SG GSC × MBA ESG datathon, December 2026).
 - **M5 isolation forest** – a fifth detection method that flags a quarter whose movements, taken together, are unusual for that country. Its alerts are "For info" (Low). On in profile v1.1, the active settings ([docs/METHODS.md](docs/METHODS.md) §5b, D-067).
 - **Sign in with your email** – the app asks once who you are and records that email in every decision ([§1.2](#12-sign-in-with-your-email), D-065, D-069).
 - **French** – an EN | FR switch in the top bar ([§1.4](#14-french), D-066).
-- **AI reviewer assistant** – "Ask AI for a suggestion" on You decide; needs your own API key file ([§1.3](#13-ai-suggestion-for-reviewers-optional), D-070, D-071).
-- **Online demo** – a public, passcode-protected copy of the app ([§1.5](#15-online-demo), D-063, D-064).
+- **AI reviewer assistant** (v1 only, removed in V2) – "Ask AI for a suggestion" on You decide; needs your own API key file ([§1.3](#13-ai-suggestion-for-reviewers-optional), D-070, D-071).
+- **Online demo** (v1; in V2 accounts replace the passcode) – a public, passcode-protected copy of the app ([§1.5](#15-online-demo), D-063, D-064).
 - **New official runs** with profile v1.1 ([§11](#11-official-runs)).
 
 ---
@@ -40,7 +52,7 @@ Other ways to start the same app:
 
 **If the port is busy** ("address already in use"): AEGIS is probably already running in another window. Open <http://localhost:8501> (or 8502 for the classic app), or close the other window first and start again.
 
-**Only this PC can open the app.** It listens on `127.0.0.1` (this computer) only and refuses requests addressed to any other name ([docs/API.md](docs/API.md) §1, D-037, D-043). The email sign-in names you in the records; it does not check who you are (no password; [docs/LIMITATIONS.md](docs/LIMITATIONS.md) §7.1 and §7.3). **What leaves the PC:** nothing, except when a reviewer clicks **Ask AI for a suggestion**. Then the public BIS numbers of that one alert and its earlier decisions (no names, no emails) are sent to the Anthropic API ([§1.3](#13-ai-suggestion-for-reviewers-optional)). Detection, explanations, scores and the proof folder never use an AI model. The fonts are stored locally.
+**Only this PC can open the app.** It listens on `127.0.0.1` (this computer) only and refuses requests addressed to any other name ([docs/API.md](docs/API.md) §1, D-037, D-043). The email sign-in names you in the records; it does not check who you are (no password; [docs/LIMITATIONS.md](docs/LIMITATIONS.md) §7.1 and §7.3). **What leaves the PC (V2):** nothing, except when a signed-in reviewer, analyst or admin clicks **Ask the models**. Then AEGIS's server sends public BIS-derived numbers and the AEGIS alert text to the team's own model service. **v1:** nothing, except when a reviewer clicks **Ask AI for a suggestion**. Then the public BIS numbers of that one alert and its earlier decisions (no names, no emails) are sent to the Anthropic API ([§1.3](#13-ai-suggestion-for-reviewers-optional)). Detection, explanations, scores and the proof folder never use an AI model. The fonts are stored locally.
 
 ---
 
@@ -109,7 +121,9 @@ The first time you open the app, the **Sign in** page asks for your **work email
 - **Online** (§1.5), other people's emails are masked, e.g. `a***@interexco.fr`; you see your own in full.
 - The classic Streamlit app has no sign-in: it still asks for a typed name or ID.
 
-### 1.3 AI suggestion for reviewers (optional)
+### 1.3 AI suggestion for reviewers (optional) – v1 only
+
+> **Removed in V2 (D-075).** V2 calls no external AI provider and RV-03 is "Not active". The experimental model opinion does not replace it: it proposes no decision. This section describes v1 only.
 
 On **You decide**, a reviewer can click **Ask AI for a suggestion**. AEGIS sends the public BIS numbers of that one alert (and its earlier decisions, without names or emails) to **Claude Opus 5.5** through the Anthropic API (API = a web service that programs call). The answer appears in a card labelled **"AI suggestion – you decide"**: a suggested status, a draft reason (at most 60 words), a confidence (low, medium, high) and up to 3 things to check. Then:
 
@@ -138,6 +152,8 @@ Instead of the file you can set the environment variable `ANTHROPIC_API_KEY`; th
 Click **FR** in the top bar (or on the sign-in page) to see the app in French; **EN** goes back. The choice is kept by your browser. Screens, buttons, help texts and fixed messages are translated (about 760 texts). **Alert summaries, reasons and the files of the proof folder stay in English**: they are the official, fingerprinted record written by the engine, and translating them would break the fingerprints and the replay. In French they carry the small tag **"Texte d'origine (anglais)"** (D-066). The classic Streamlit app is English only.
 
 ### 1.5 Online demo
+
+> **V2:** the team passcode and "anyone can look" are replaced by accounts and roles. Every page needs a sign-in. The model opinion works online for people with the permission to ask. The server is the team's OVH VPS ([docs/DEPLOY_V2.md](docs/DEPLOY_V2.md)). The rest of this section describes v1.
 
 A copy of the app can be put online so the jury can open it with a link ([docs/API.md](docs/API.md) §11, D-063, D-064). It runs in **public mode** (environment variable `AEGIS_PUBLIC_MODE=1`, only on that server):
 - anyone with the link can **look** at everything; every change (start a check, save a decision, close the review…) needs the **team passcode**, typed once in **Unlock editing**, and a sign-in;
@@ -260,15 +276,20 @@ All thresholds, windows, countries, limits, seeds and the retention period live 
 | `config/app_settings_v1.0.yaml` | File paths only: datasets, default profile, catalogue, checklist, runs folder |
 | `config/reviewer_time_test_v1.0.yaml`, `config/governance_v1.0.yaml` | Reviewer-time test and governance settings |
 | `config/identity_settings_v1.0.yaml` | Sign-in: email pattern, how long a sign-in lasts (12 h), masking online |
-| `config/ai_assist_settings_v1.0.yaml` | AI suggestion: provider (`anthropic`, `local` = placeholder for v2, `off`), model, prompt version, RV-03 limit (80%), off online. Never the key itself |
+| `config/ai_assist_settings_v1.0.yaml` (v1 only; deleted in V2) | AI suggestion: provider (`anthropic`, `local` = placeholder for v2, `off`), model, prompt version, RV-03 limit (80%), off online. Never the key itself |
 | `config/deploy_settings_v1.0.yaml`, `config/import_settings_v1.0.yaml` | Online public mode (names of the secret variables only); "Import new data" limits |
+| `config/model_service_settings_v1.1.yaml` (V2) | Experimental model opinion: service address and path prefix (each with an environment override), timeouts, models, "model is unsure" level (50 %), on in public mode. v1.0 kept unchanged. Never the key itself |
+| `config/accounts_settings_v1.0.yaml`, `config/roles_v1.0.yaml` (V2) | Accounts: superadmin, allowed domain, users folder, session (30 days), trusted proxy, sign-in brake; roles, permissions and which address needs which permission |
+| `config/evidence_checklist_v1.2.yaml` (V2) | v1.1 + `model_opinions.jsonl` as an append-only file; named in the app settings for new runs |
 
 Optional environment variables:
 - `AEGIS_APP_SETTINGS` – path of another app-settings YAML file (app and CLI).
 - `AEGIS_RUNS_DIR` – another folder for runs (instead of `runs\`), useful for tests, rehearsals or a second use case.
-- `ANTHROPIC_API_KEY` – the AI key (else read from `secrets.local.env`, §1.3).
+- `ANTHROPIC_API_KEY` – v1 only: the AI key (else read from `secrets.local.env`, §1.3). Not read in V2.
+- `AEGIS_MODEL_API_KEY` (V2) – the model service key (else read from `secrets.local.env`). `AEGIS_MODEL_SERVICE_URL`, `AEGIS_MODEL_SERVICE_PREFIX` – another address or path prefix of the model service (used on the server, [docs/DEPLOY_V2.md](docs/DEPLOY_V2.md)).
+- `AEGIS_USERS_DIR` (V2) – another folder for the accounts. `AEGIS_TRUST_PROXY=1` (V2) – the app runs behind a trusted reverse proxy (server only).
 - `AEGIS_SESSION_SECRET` – keeps people signed in across restarts of the app.
-- `AEGIS_PUBLIC_MODE`, `AEGIS_EDITOR_PASSCODE` – online demo only (§1.5); never set them on the team PC.
+- `AEGIS_PUBLIC_MODE`, `AEGIS_EDITOR_PASSCODE` – online demo only (§1.5); never set them on the team PC. `AEGIS_EDITOR_PASSCODE` is not used in V2.
 
 ```bat
 set AEGIS_RUNS_DIR=C:\Temp\aegis_rehearsal_runs
@@ -318,7 +339,7 @@ Datathon/
 │  ├─ evaluation/            freeze, evaluate (only code allowed to read data/sealed), reviewer-time test
 │  ├─ governance/            governed settings changes (new profile versions)
 │  └─ __main__.py            the command line
-├─ api/                      thin web layer (FastAPI): calls aegis, serves web/dist; sign-in (identity.py), AI suggestion (assist.py), online mode (public_mode.py)
+├─ api/                      thin web layer (FastAPI): calls aegis, serves web/dist; sign-in (identity.py), online mode (public_mode.py); V2: accounts (accounts.py, accounts_api.py), model opinion (model_service.py), four-eyes (approval_api.py); v1 only: AI suggestion (assist.py, deleted in V2)
 ├─ web/                      the interface (React): src/ = code, src/lib/words.ts = simple words, words.fr.ts = French, dist/ = built copy
 ├─ app/                      the classic Streamlit interface (Home.py + pages/ + ui/)
 ├─ runs/                     one folder per run (evidence)
@@ -344,7 +365,8 @@ Every run has its own folder `runs\<run_id>\`. Nothing in it is ever overwritten
 | `stage1_load.json` … `stage4_alerts.json` | Output of each stage, written as the stage finishes |
 | `model_evidence.json`, `execution_log.jsonl` | Methods, parameters, seeds; step log |
 | `reviews.jsonl` | Review decisions (append-only; a new decision adds a new version) |
-| `ai_suggestions.jsonl` | Only if someone asked the AI: every AI call and what the person did with it (append-only, D-070, D-071) |
+| `model_opinions.jsonl` (V2) | Only if someone clicked **Ask the models**: every call, the exact values sent, the raw answer, the model versions, who and when (append-only, D-074) |
+| `ai_suggestions.jsonl` | v1 only. Only if someone asked the AI: every AI call and what the person did with it (append-only, D-070, D-071) |
 | `evidence_v1\`, `evidence_v2\`, … | The evidence pack: `manifest.json` (file index with SHA-256), `completeness.json` (completion %), `environment.json` (software versions), `summary_metrics.json`, `alerts_dataset.csv`, `report.html` (readable report), `reproduce.md` |
 | `frozen.json`, `evaluation.json`, `evaluation.md` | Test runs only, after freeze and evaluate |
 | `replay_<run_id>.json` | Replay comparisons |
@@ -398,8 +420,10 @@ In the app, the person asking is the signed-in Control owner, who is recorded bo
 | `Some libraries of the new interface are missing` | Run `setup.bat` again (it installs FastAPI and uvicorn) |
 | A check shows "Running" for ever | The app was stopped during that check. Start a new check; see [docs/LIMITATIONS.md](docs/LIMITATIONS.md) §7.1 |
 | scikit-learn blocked by Windows | Ignore; AEGIS never imports it, M5 uses numpy only (D-014, D-067) |
-| "AI suggestions are not available on this server." | The key file is missing or misnamed. Check that `secrets.local.env` (not `.txt`) is in the project folder with the line `ANTHROPIC_API_KEY=…`, then restart `run_app.bat` (§1.3). Other AI messages: [docs/API.md](docs/API.md) §13 |
-| "The AI assistant key was not accepted." | The key is wrong or revoked: make a new one in your Anthropic account and replace the line |
+| (v1 only) "AI suggestions are not available on this server." | The key file is missing or misnamed. Check that `secrets.local.env` (not `.txt`) is in the project folder with the line `ANTHROPIC_API_KEY=…`, then restart `run_app.bat` (§1.3). Other AI messages: [docs/API.md](docs/API.md) §13 |
+| (v1 only) "The AI assistant key was not accepted." |
+| (V2) "The model service is not set up on this computer (no access key)." | Add the line `AEGIS_MODEL_API_KEY=…` to `secrets.local.env`, then restart `run_app.bat`. Other messages: [docs/API.md](docs/API.md) §14 |
+| (V2) "This email has no access to AEGIS. Ask your administrator." | Only people added in Settings → Access management can sign in. The first time, sign in as `admin@societe-generale.fr` | The key is wrong or revoked: make a new one in your Anthropic account and replace the line |
 | "Please sign in with your email first." | Your sign-in expired (12 h) or the app was restarted: sign in again |
 | Load check LD-03 fails (hash mismatch) | The dataset file was changed or converted (e.g. line endings). Get a fresh copy; never edit `data\` files (see `.gitattributes`, D-033) |
 | Load check LD-05 shows WARN (data age) | The BIS download is older than `load.max_data_age_days` (400 days) in the profile. The run continues; download new data and build a new dataset version |
@@ -431,7 +455,7 @@ Official runs since 15 December 2026 (profile **v1.1**, with M5; catalogue v1.1;
 | [docs/01_ANALYSIS.md](docs/01_ANALYSIS.md) | Context, data findings, test design, method choice, assumptions |
 | [docs/02_SRS.md](docs/02_SRS.md) | Requirements with IDs; §6 = definition of done |
 | [docs/03_TECHNICAL_DESIGN.md](docs/03_TECHNICAL_DESIGN.md), [docs/INTERFACES.md](docs/INTERFACES.md) | Architecture and data contracts |
-| [docs/05_UI_REDESIGN.md](docs/05_UI_REDESIGN.md), [docs/API.md](docs/API.md) | New interface: plan, screens, simple words; web API endpoints, online mode (§11), sign-in (§12), AI suggestion (§13) |
+| [docs/05_UI_REDESIGN.md](docs/05_UI_REDESIGN.md), [docs/API.md](docs/API.md) | New interface: plan, screens, simple words; web API endpoints, online mode (§11), sign-in (§12), AI suggestion (§13, v1 only), model opinion (§14, V2), accounts and roles (§15, V2) |
 | [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) | Datasets, columns, codes, units, deliberate test changes (types only) |
 | [docs/METHODS.md](docs/METHODS.md) | Detection methods, thresholds, calibration, limits |
 | [docs/EVIDENCE_FIELDS.md](docs/EVIDENCE_FIELDS.md) | Every evidence file and field |
@@ -440,9 +464,11 @@ Official runs since 15 December 2026 (profile **v1.1**, with M5; catalogue v1.1;
 | [docs/TRACEABILITY.md](docs/TRACEABILITY.md) | Requirement → code → test → evidence |
 | [docs/REFERENCE_RUN_NOTES.md](docs/REFERENCE_RUN_NOTES.md) | Possible genuine causes of the reference run alerts |
 | [docs/REVIEWER_TIME_TEST.md](docs/REVIEWER_TIME_TEST.md) | Reviewer-time test protocol and results |
-| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Live demo, minute by minute, with backup plan |
+| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Live demo, minute by minute, with backup plan (v1) |
+| [docs/DEMO_SCRIPT_V2.md](docs/DEMO_SCRIPT_V2.md) | V2 presentation (about 10 minutes), backup plan, jury questions |
+| [docs/DEPLOY_V2.md](docs/DEPLOY_V2.md) | V2 on the team's OVH server: Docker, Caddy, settings, volumes, update, backups |
 | [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md) | Every deliverable and acceptance threshold with its proof |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions taken during the build |
-| [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md) | What is planned after v1 (local AI model, control classifier, HR/FIN/REG controls) |
+| [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md) | What V2 built and what comes next (control classifier, HR/FIN/REG controls, real sign-in) |
 | [docs/CONTROLS_PROTOTYPE_v1.8_vs_AEGIS.xlsx](docs/CONTROLS_PROTOTYPE_v1.8_vs_AEGIS.xlsx) | For the jury: the 31 controls of the Executive MBA prototype v1.8 compared with AEGIS (Excel) |
 | [qa/](qa) | Test report, defects, final QA report |

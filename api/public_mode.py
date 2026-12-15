@@ -1,13 +1,13 @@
 """Online demo "public mode" (decisions D-063, D-064).
 
-Switched on only by the environment variable named in config/deploy_settings_v1.0.yaml
+Switched on only by the environment variable named in config/deploy_settings_v1.1.yaml
 (AEGIS_PUBLIC_MODE=1). Without it nothing here changes the app (local use stays as it is).
 
 In public mode:
 - the host check uses ``allowed_hosts`` from the settings (e.g. *.trycloudflare.com);
-- anyone can view; every request that writes needs the editor passcode, entered once
-  (POST /api/unlock) and kept in a signed, HttpOnly, Secure, SameSite=Strict cookie;
-- wrong passcodes are slowed down per client address (CF-Connecting-IP / X-Forwarded-For first);
+- V2 (D-076): reading and writing need an AEGIS account with the right role (api/accounts.py); the team
+  passcode of D-064 is no longer used (POST /api/unlock and /api/lock answer 410);
+- refused sign-ins (D-078) are slowed down per client address (CF-Connecting-IP / X-Forwarded-For first);
 - settings changes and roll-backs are refused (they would change the server's configuration);
 - the answer key folder must not be present (startup refusal), and Compare is refused when the
   answer key file is absent (checked by path only, never opened);
@@ -32,7 +32,7 @@ import yaml
 
 from aegis.config import ConfigError, resolve_path
 
-DEFAULT_SETTINGS = "config/deploy_settings_v1.0.yaml"
+DEFAULT_SETTINGS = "config/deploy_settings_v1.1.yaml"  # D-080 (v1.0 kept unchanged)
 ENV_SETTINGS = "AEGIS_DEPLOY_SETTINGS"
 LOCKED = "Editing is locked on the online demo. Click 'Unlock editing' and type the team passcode."
 SETTINGS_OFF = "Settings can only be changed on the team PC."
@@ -83,14 +83,30 @@ def is_public() -> bool:
 _HOST_RE = re.compile(r"^(?P<name>[a-z0-9-]+(?:\.[a-z0-9-]+)*)(?::\d{1,5})?$")
 
 
+def allowed_host_patterns(s: dict) -> list[str]:
+    """``allowed_hosts`` of the settings + the comma-separated names of the environment variable named by
+    ``allowed_hosts_env`` (default AEGIS_ALLOWED_HOSTS; D-080: the team's own domain on a server).
+    Entries from the environment may be written as URLs: the scheme, path and port are dropped."""
+    out = [str(p).strip().lower() for p in s.get("allowed_hosts") or [] if str(p).strip()]
+    env = str(s.get("allowed_hosts_env") or "AEGIS_ALLOWED_HOSTS")
+    for item in os.environ.get(env, "").split(","):
+        name = item.strip().lower()
+        if "://" in name:
+            name = name.split("://", 1)[1]
+        name = name.split("/", 1)[0].rsplit(":", 1)[0] if name.count(":") == 1 else name.split("/", 1)[0]
+        if name and name not in out:
+            out.append(name)
+    return out
+
+
 def host_allowed(host: str, s: dict) -> bool:
     """The Host header must first be a plain host name (labels of a-z, 0-9 and '-' separated by
-    dots, optional :port), then match one of ``allowed_hosts`` (defect D-19)."""
+    dots, optional :port), then match one of the allowed host patterns (defect D-19, D-080)."""
     m = _HOST_RE.match((host or "").strip().lower())
     if m is None:
         return False
     name = m.group("name")
-    return any(fnmatch.fnmatchcase(name, str(p).lower()) for p in s.get("allowed_hosts") or [])
+    return any(fnmatch.fnmatchcase(name, p) for p in allowed_host_patterns(s))
 
 
 def hidden_path(path: str, s: dict) -> bool:
@@ -221,18 +237,26 @@ def answer_card_present() -> bool:
 
 
 def session_payload(request: Any) -> dict:
-    """Body of GET /api/session (+ ``email`` of the signed-in person, or null)."""
-    from api import identity
+    """Body of GET /api/session. V2 (D-076): the team passcode is replaced by accounts and roles:
+    ``can_edit`` = signed in with at least one permission; ``passcode_set`` is always null; plus
+    ``signed_in``, ``email``, ``roles``, ``permissions``, ``is_superadmin``, ``sign_in_note`` (D-078)."""
+    from api import accounts
 
-    email = identity.current(request)
-    public = is_public()
-    if not public:
-        return {"public_mode": False, "can_edit": True, "banner": None, "settings_changes_enabled": True,
-                "compare_available": answer_card_present(), "passcode_set": None, "email": email}
+    u = accounts.current_user(request)
+    me = accounts.me_payload(u) if u else {"signed_in": False, "email": None, "roles": [], "permissions": [],
+                                           "is_superadmin": False, "can_manage_users": False}
+    try:
+        note = accounts.load_settings().get("sign_in_note")
+    except ConfigError:
+        note = None
+    base = {"can_edit": bool(me["permissions"]), "passcode_set": None, "compare_available": answer_card_present(),
+            "signed_in": me["signed_in"], "email": me["email"], "roles": me["roles"],
+            "permissions": me["permissions"], "is_superadmin": me["is_superadmin"], "sign_in_note": note}
+    if not is_public():
+        return {"public_mode": False, "banner": None, "settings_changes_enabled": True, **base}
     s = load_settings()
-    return {"public_mode": True, "can_edit": can_edit(request, s), "banner": s.get("banner_text"),
-            "settings_changes_enabled": bool(s.get("settings_changes_enabled_online")),
-            "compare_available": answer_card_present(), "passcode_set": passcode_set(s), "email": email}
+    return {"public_mode": True, "banner": s.get("banner_text"),
+            "settings_changes_enabled": bool(s.get("settings_changes_enabled_online")), **base}
 
 
 __all__ = ["load_settings", "is_public", "host_allowed", "client_ip", "is_write", "is_settings_change",

@@ -5,27 +5,20 @@
  */
 import { apiText, fixedText, tNow } from "./i18n";
 
-/** Window event sent when the online demo refuses a write (401): the unlock dialog opens (D-064). */
-export const LOCKED_EVENT = "aegis:locked";
-
-/** Window event sent when the API asks the person to sign in first (401, email identity). */
+/** Window event sent when the API asks the person to sign in first (401): back to the sign-in page. */
 export const SIGNIN_EVENT = "aegis:signin";
 
-/** True for the API's "Please sign in with your email first." answer (or a code saying so). */
-export function isSignInRefusal(status: number, body: unknown, message: string): boolean {
-  if (status !== 401) return false;
-  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  if (b.code === "sign_in_required" || b.sign_in_required === true) return true;
-  return /sign in with your email/i.test(message);
+/**
+ * V2 (D-076/D-077): every /api address needs a signed-in account, so any 401 means "not signed in"
+ * (except the sign-in link pages themselves, which answer 410 for a bad link).
+ */
+export function isSignInRefusal(status: number): boolean {
+  return status === 401;
 }
 
-function signalLocked(path: string, status: number, message: string, body?: unknown, shown: string = message): void {
-  if (status !== 401 || path.startsWith("/api/unlock") || path.startsWith("/api/identity")) return;
-  if (isSignInRefusal(status, body, message)) {
-    window.dispatchEvent(new CustomEvent(SIGNIN_EVENT, { detail: shown }));
-    return;
-  }
-  window.dispatchEvent(new CustomEvent(LOCKED_EVENT, { detail: shown }));
+function signalLocked(path: string, status: number, _message: string, _body?: unknown, shown: string = _message): void {
+  if (!isSignInRefusal(status) || path.startsWith("/api/auth/") || path.startsWith("/api/identity")) return;
+  window.dispatchEvent(new CustomEvent(SIGNIN_EVENT, { detail: shown }));
 }
 
 export class ApiError extends Error {
@@ -133,6 +126,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>("GET", path, undefined, signal),
   post: <T>(path: string, body?: unknown, signal?: AbortSignal) => request<T>("POST", path, body ?? {}, signal),
+  patch: <T>(path: string, body?: unknown, signal?: AbortSignal) => request<T>("PATCH", path, body ?? {}, signal),
 };
 
 /* ------------------------------------------------------------------ types */
@@ -480,49 +474,6 @@ export function saveDecision(
 ): Promise<{ decision: Decision; progress: ReviewProgress }> {
   return api.post(`/api/runs/${encodeURIComponent(runId)}/reviews`, body);
 }
-
-/* ------------------------------------------------------------------ AI suggestion (D-070) */
-/** GET /api/assist/status: is the AI reviewer assistant usable here (off in public mode). */
-export interface AssistStatus {
-  available: boolean;
-  provider?: string | null;
-  model?: string | null;
-  reason_if_not?: string | null;
-}
-/** POST …/suggest: a suggestion only; a person always saves the decision. */
-export interface AiSuggestion {
-  suggestion_id: string;
-  suggested_status: string;
-  reason_draft?: string | null;
-  feedback_label?: string | null;
-  confidence?: "low" | "medium" | "high" | string | null;
-  what_to_check?: string[] | null;
-  model?: string | null;
-}
-/** GET /api/runs/{id}/assist/summary: RV-03 (share of AI suggestions accepted unchanged). */
-export interface AssistSummary {
-  suggestions: number;
-  decided_after_suggestion?: number;
-  failed_calls?: number;
-  accepted_unchanged: number;
-  edited: number;
-  rejected: number;
-  accepted_unchanged_pct: number | null;
-  threshold_pct: number | null;
-  status: "OK" | "ALERT" | string;
-}
-export const assist = {
-  status: (signal?: AbortSignal) => api.get<AssistStatus>("/api/assist/status", signal),
-  suggest: (runId: string, alertId: string, signal?: AbortSignal) =>
-    api.post<AiSuggestion>(`/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}/suggest`, {}, signal),
-  reject: (runId: string, alertId: string, suggestionId: string) =>
-    api.post<unknown>(
-      `/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}/suggest/${encodeURIComponent(suggestionId)}/outcome`,
-      { outcome: "rejected" },
-    ),
-  summary: (runId: string, signal?: AbortSignal) =>
-    api.get<AssistSummary>(`/api/runs/${encodeURIComponent(runId)}/assist/summary`, signal),
-};
 
 export interface CloseReviewAnswer {
   run_id?: string;
@@ -964,6 +915,8 @@ export interface ChangeRecord {
   new_file_sha256?: string;
   non_regression?: { result?: string; message?: string; alerts_added?: unknown; alerts_removed?: unknown; [key: string]: unknown } | null;
   activated?: boolean;
+  /** V2 four-eyes: waiting | approved | rejected | before_four_eyes */
+  approval?: { status?: string; by?: string | null; at?: string | null; reason?: string | null } | null;
   [key: string]: unknown;
 }
 export const gov = {
@@ -1053,10 +1006,177 @@ export async function uploadImport(file: File, uploadedBy: string): Promise<Impo
 
 export const importTemplateUrl = "/api/imports/template.csv";
 
-/* ------------------------------------------------------------- D-064: online demo editing */
-export function unlockEditing(passcode: string): Promise<{ can_edit?: boolean; message?: string; valid_hours?: number }> {
-  return api.post("/api/unlock", { passcode });
+/* ------------------------------------------------- D-074: experimental model opinion (information only) */
+/** GET /api/model-service/status (no network call); with ?check=true the server calls the service now. */
+export interface ModelServiceCheck {
+  reachable: boolean;
+  health?: unknown;
+  model_versions?: Record<string, unknown> | null;
+  latency_ms?: number | null;
+  error?: string | null;
 }
-export function lockEditing(): Promise<{ can_edit?: boolean; message?: string }> {
-  return api.post("/api/lock", {});
+export interface ModelServiceStatus {
+  available: boolean;
+  reason_if_not?: string | null;
+  label?: string | null;
+  note?: string | null;
+  engine?: string | null;
+  top_k?: number | null;
+  service_host?: string | null;
+  settings_version?: string | null;
+  check?: ModelServiceCheck | null;
 }
+export interface NotComputed {
+  feature: string;
+  why?: string | null;
+}
+/** One part of an opinion (plausibility or volume stability). */
+export interface OpinionPart {
+  ok: boolean;
+  skipped?: boolean;
+  label?: string | null;
+  probabilities?: Record<string, number> | null;
+  confidence?: number | null;
+  /** the service's own confidence in % (else confidence x 100) */
+  confidence_pct?: number | null;
+  service_latency_ms?: number | null;
+  model_version?: string | null;
+  inputs?: Record<string, number | null> | null;
+  sources?: Record<string, string> | null;
+  not_computed?: NotComputed[] | null;
+  error?: string | null;
+  latency_ms?: number | null;
+}
+export interface ControlMatch {
+  control_id: string;
+  name?: string | null;
+  name_en?: string | null;
+  name_fr?: string | null;
+  control_en?: string | null;
+  control_fr?: string | null;
+  metadata?: { control_en?: string | null; control_fr?: string | null; [key: string]: unknown } | null;
+  score?: number | null;
+  confidence_pct?: number | null;
+  in_aegis_catalogue?: boolean;
+}
+export interface ControlsEngine {
+  engine: string;
+  top_control?: string | null;
+  top_confidence_pct?: number | null;
+  /** true when top_confidence_pct is below the settings level; `hint` is the text to show */
+  unsure?: boolean;
+  hint?: string | null;
+  top: ControlMatch[];
+}
+export interface ControlsPart {
+  ok: boolean;
+  skipped?: boolean;
+  engine?: string | null;
+  top_k?: number | null;
+  text_sent?: string | null;
+  unsure_below_pct?: number | null;
+  engines?: ControlsEngine[] | null;
+  error?: string | null;
+  latency_ms?: number | null;
+}
+interface OpinionBase {
+  opinion_id: string;
+  run_id: string;
+  at?: string | null;
+  label?: string | null;
+  note?: string | null;
+  experimental?: boolean;
+  changes_nothing?: boolean;
+  model_versions?: Record<string, unknown> | null;
+  messages?: string[] | null;
+}
+export interface AlertOpinion extends OpinionBase {
+  alert_id: string;
+  plausibility?: OpinionPart | null;
+  controls?: ControlsPart | null;
+}
+export interface QualityOpinion extends OpinionBase {
+  volume_stability?: OpinionPart | null;
+}
+export const modelService = {
+  status: (check = false, signal?: AbortSignal) =>
+    api.get<ModelServiceStatus>(`/api/model-service/status${check ? "?check=true" : ""}`, signal),
+  alertOpinion: (runId: string, alertId: string, signal?: AbortSignal) =>
+    api.get<AlertOpinion>(`/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}/model-opinion`, signal),
+  qualityOpinion: (runId: string, signal?: AbortSignal) =>
+    api.get<QualityOpinion>(`/api/runs/${encodeURIComponent(runId)}/quality/model-opinion`, signal),
+};
+
+/* ------------------------------------------------- D-076/D-078: accounts, sign-in by email (no password) */
+/** GET /api/auth/me and POST /api/auth/login answer (401 / 403 when not signed in). */
+export interface Me {
+  signed_in?: boolean;
+  email: string;
+  roles: string[];
+  permissions: string[];
+  is_superadmin?: boolean;
+  can_manage_users?: boolean;
+}
+export interface AccountUser {
+  email: string;
+  roles: string[];
+  permissions?: string[];
+  active: boolean;
+  is_superadmin?: boolean;
+  created_at?: string | null;
+  created_by?: string | null;
+  updated_at?: string | null;
+  updated_by?: string | null;
+  last_sign_in_at?: string | null;
+}
+export interface RoleInfo {
+  name: string;
+  label?: string | null;
+  description?: string | null;
+  permissions?: string[];
+}
+export interface UsersAnswer {
+  users: AccountUser[];
+  roles: RoleInfo[];
+  /** permission -> what it allows (plain English) */
+  permissions?: Record<string, string>;
+  admin_role?: string;
+  default_roles?: string[];
+  allowed_domains?: string[];
+  superadmin_email?: string;
+  /** true only for the superadmin */
+  can_grant_admin?: boolean;
+  you?: string | null;
+  session_days?: number;
+}
+export interface UserAnswer {
+  user: AccountUser;
+  message?: string | null;
+}
+const userPath = (email: string) => `/api/admin/users/${encodeURIComponent(email)}`;
+export const auth = {
+  me: (signal?: AbortSignal) => api.get<Me>("/api/auth/me", signal),
+  login: (email: string) => api.post<Me>("/api/auth/login", { email }),
+  logout: () => api.post<{ signed_in: boolean }>("/api/auth/logout", {}),
+  users: (signal?: AbortSignal) => api.get<UsersAnswer>("/api/admin/users", signal),
+  addUser: (email: string, roles: string[]) => api.post<UserAnswer>("/api/admin/users", { email, roles }),
+  updateUser: (email: string, body: { roles?: string[]; active?: boolean }) => api.patch<UserAnswer>(userPath(email), body),
+};
+
+/* ------------------------------------------------- V2 four-eyes settings approvals (D-076) */
+export interface ApprovalAnswer {
+  change_id: string;
+  decision: "approved" | "rejected" | string;
+  by?: string;
+  at?: string;
+  reason?: string | null;
+  new_version?: string;
+  activated?: boolean;
+  message?: string | null;
+}
+export const approvals = {
+  approve: (changeId: string, reason: string) =>
+    api.post<ApprovalAnswer>(`/api/changes/${encodeURIComponent(changeId)}/approve`, reason ? { reason } : {}),
+  reject: (changeId: string, reason: string) =>
+    api.post<ApprovalAnswer>(`/api/changes/${encodeURIComponent(changeId)}/reject`, { reason }),
+};

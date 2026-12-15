@@ -50,7 +50,10 @@ OFFICIAL = [REF_ID, TEST_ID]
 SCRATCH_RUNS = [REF_ID, TEST_ID, REPLAY_ID]  # the three official runs only
 REAL_FOLDERS = ["runs", "config", "governance", "reviewer_time"]
 POLL_TIMEOUT_S = 240
-CHANGE_ROLE_MSG = "Only the control owner can request or activate a settings change."
+CHANGE_ROLE_MSG = ("Your role does not allow you to request a settings change. "  # V2 (D-076)
+                   "Ask an administrator if you need it.")
+ACTIVATE_ROLE_MSG = ("Your role does not allow you to approve, reject or roll back a settings change. "
+                     "Ask an administrator if you need it.")
 
 pytestmark = pytest.mark.skipif(not all((RUNS / r).is_dir() for r in OFFICIAL),
                                 reason="official runs not present")
@@ -240,7 +243,7 @@ def test_FR_EVAL_01_freeze_422_then_200_then_already_frozen(own) -> None:
     for body in ({}, {"by": ""}, {"by": "qa-b6"}):
         r = TestClient(app).post(f"/api/runs/{REF_ID}/freeze", json=body)
         assert r.status_code == 401, r.text
-        assert r.json() == {"detail": "Please sign in with your email first."}
+        assert r.json() == {"detail": "Please sign in first: type your email address on the sign-in page."}
     assert not (rd / "frozen.json").exists(), "a refused freeze wrote frozen.json"
     r = c.post(f"/api/runs/{REF_ID}/freeze", json={"by": "qa-b6"})
     assert r.status_code == 200, r.text
@@ -687,17 +690,29 @@ def test_FR_UI_10_settings_and_catalogue(client) -> None:
 
 
 # =========================================================================== Changes: role, refusals
-@pytest.mark.parametrize("role", [None, "", "reviewer", "Reviewer", "auditor", "data_specialist", "production_analyst"])
-def test_FR_GOV_03_change_and_activate_403_for_non_control_owner(own, role) -> None:
+# V2 (D-076): who may request (settings.request: analyst) or roll back (settings.approve: approver) comes
+# from the account roles; the body "role" is ignored.
+@pytest.mark.parametrize("roles", [["viewer"], ["reviewer"], ["approver"], ["reviewer", "approver"]])
+def test_FR_GOV_03_change_403_without_settings_request(own, roles) -> None:
     sc, c = own
-    body = {"param": "detection.robust_z.threshold", "value": 4.0, "requested_by": "qa", "reason": "QA"}
-    if role is not None:
-        body["role"] = role
-    r = c.post("/api/changes", json=body)
+    from api.main import app
+
+    who = sign_in(TestClient(app, raise_server_exceptions=False), "qa.norequest@example.com", roles=roles)
+    body = {"param": "detection.robust_z.threshold", "value": 4.0, "requested_by": "qa", "reason": "QA",
+            "role": "Control owner"}
+    r = who.post("/api/changes", json=body)
     assert r.status_code == 403 and r.json() == {"detail": CHANGE_ROLE_MSG}
-    act = {"version": "1.0", "by": "qa", "reason": "QA"} | ({"role": role} if role is not None else {})
-    r = c.post("/api/profiles/activate", json=act)
-    assert r.status_code == 403 and r.json() == {"detail": CHANGE_ROLE_MSG}
+    assert _snapshot(sc["gov"]) == {}
+
+
+@pytest.mark.parametrize("roles", [["viewer"], ["reviewer"], ["analyst"], ["reviewer", "analyst"]])
+def test_FR_GOV_03_activate_403_without_settings_approve(own, roles) -> None:
+    sc, c = own
+    from api.main import app
+
+    who = sign_in(TestClient(app, raise_server_exceptions=False), "qa.noapprove@example.com", roles=roles)
+    r = who.post("/api/profiles/activate", json={"version": "1.0", "by": "qa", "reason": "QA", "role": "Control owner"})
+    assert r.status_code == 403 and r.json() == {"detail": ACTIVATE_ROLE_MSG}
     assert _snapshot(sc["gov"]) == {}
 
 

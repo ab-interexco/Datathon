@@ -1,5 +1,5 @@
 import { RecordedAs, useIdentity } from "../lib/identity";
-import { LockMark, useEditGate, useSession } from "../lib/session";
+import { LockMark, NeedsRole, useEditGate, useSession } from "../lib/session";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
@@ -19,6 +19,7 @@ import {
 import { useRole, useRuns } from "../lib/state";
 import { useT, type I18n } from "../lib/i18n";
 import { OriginalText } from "../components/OriginalText";
+import type { Permission } from "../lib/words";
 
 /** D-059: whole percent for people (matches evaluation.md, e.g. 28%); exact stored value for auditors. */
 const pctWholeIn = (fmt: I18n["fmt"]) => (v: number | null | undefined) => (typeof v === "number" ? fmt.pct(Math.round(v * 100)) : "—");
@@ -41,6 +42,7 @@ function where(seriesId: string | undefined, label: I18n["label"]): string {
 /* ------------------------------------------------------- step cards (lock / compare) */
 function StepCard({
   id,
+  perm,
   step,
   title,
   text,
@@ -54,6 +56,8 @@ function StepCard({
   nameError,
 }: {
   id: string;
+  /** Permission the button needs (V2 roles). */
+  perm: Permission;
   step: string;
   title: string;
   text: ReactNode;
@@ -67,7 +71,7 @@ function StepCard({
   nameError?: string | null;
 }) {
   const [name, setName] = useState(rememberedName);
-  const { guard } = useEditGate();
+  const { guard, locked, why } = useEditGate(perm);
   const { t } = useT();
   const { email } = useIdentity();
   const submit = (e: FormEvent) => {
@@ -108,10 +112,10 @@ function StepCard({
             />
           )}
           <div className="pt-[25px]">
-            <button type="submit" disabled={busy} className="btn-primary disabled:opacity-60">
+            <button type="submit" disabled={busy || locked} title={why || undefined} className="btn-primary disabled:cursor-not-allowed disabled:opacity-60">
               {busy ? t("Working…") : (
                 <>
-                  <LockMark />
+                  <LockMark perm={perm} />
                   {button}
                 </>
               )}
@@ -119,6 +123,7 @@ function StepCard({
           </div>
         </form>
       )}
+      {!disabledReason && <NeedsRole perm={perm} />}
       {error && <ErrorBox message={error} />}
       {message && <p className="m-0 text-[15px] font-semibold text-done">{message}</p>}
       <span className="auditor">{t("Official: {term}", { term: off })}</span>
@@ -523,6 +528,7 @@ export default function Practice() {
             <>
               <StepCard
                 id="lock"
+                perm="practice.freeze"
                 step={t("Part 1 of 2")}
                 title={t("Lock the answers")}
                 text={t("Locking saves this check's list of {n} alerts with a fingerprint. After that, nobody can change the alerts without it showing, so the comparison with the answer card is fair.", { n: formatNumber(selected.alerts_total ?? null) })}
@@ -576,6 +582,7 @@ export default function Practice() {
             <>
               <StepCard
                 id="compare"
+                perm="practice.evaluate"
                 step={t("Part 2 of 2")}
                 title={t("Open the answer card and compare")}
                 text={t("AEGIS opens the sealed list of hidden mistakes for the first time and compares it with the locked alerts. The result is saved with the check.")}

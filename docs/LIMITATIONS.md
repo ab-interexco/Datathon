@@ -4,6 +4,34 @@ Brief §6.3 and §7.2 ("disclose limitations") · SRS NFR-09 · owner: tech-writ
 
 This page says plainly what AEGIS does, what it assumes, what it does not do, and what is still open. Decisions are numbered as in [DECISIONS.md](DECISIONS.md) (D-xxx). Terms: [GLOSSARY.md](GLOSSARY.md).
 
+## 0. V2 (branch `v2`, 15 December 2026) – what changes and its limits
+
+Sections 1 to 10 describe v1, the datathon submission. V2 changes the points below (D-074 to D-080). Where a later section says otherwise, this section wins for V2.
+
+**Experimental model opinion** (D-074, D-079; [API.md](API.md) §14):
+- **Experimental, for information only.** The training data of the team's models (XGBoost plausibility, XGBoost volume stability, XLM-RoBERTa control sorter) is **not yet documented**. Until it is, nobody can say whether a model saw data like ours. Nobody can say for sure that it never saw the practice answer key either (CLAUDE.md rule 3). So the opinion **changes no score, importance, alert ID, run or evaluation**. The 11 of 11 result does not use it. Test: `tests/test_model_service.py::test_opinions_change_nothing_and_log_is_append_only`.
+- **Not validated on AEGIS data.** No accuracy has been measured on AEGIS alerts. On a real AEGIS alert text the control sorter's best answer was only **19 %**. Below 50 % the screen says "The model is unsure: no control stands out for this alert". The sorter knows 31 controls; AEGIS has 22 of its own.
+- **Inputs are built by AEGIS and may not match the training definitions.** AEGIS computes the seven plausibility numbers and four volume numbers itself ([API.md](API.md) §14, field mapping). If the models were trained with other definitions (for example a ratio change in points rather than in %), the answers can be off. A value AEGIS cannot compute is sent as empty and listed, never guessed.
+- **Not reproducible like detection.** A new model version can give a different answer. That is why each call is logged with its exact inputs, raw answer and model versions in `model_opinions.jsonl` (append-only). The log joins the proof folder at the next "Close review".
+- **Needs the service.** If the model service or the network is down, the card shows a plain message and the rest of AEGIS works the same. Measured on 15 December: plausibility 77 ms, volume 15 ms, controls 185 ms.
+- **What leaves AEGIS:** public BIS-derived numbers and AEGIS's own alert text, sent by the AEGIS server to the team's own service. Never names, emails or the key.
+
+**No external AI provider** (D-075): the Anthropic AI assistant of v1 is removed. RV-03 is "Not active" again. Old runs keep `ai_suggestions.jsonl` in their append-only list so they still verify. The parts of §3, §4, §7.3 and §8 about the AI suggestion are v1 only.
+
+**Accounts and roles** (D-076, D-078; [API.md](API.md) §15) – they replace the email sign-in and the team passcode:
+- **Identification, not proof of identity – the known risk.** There is no password, no link and no email check. **Anyone who types an allowed address – the superadmin's `admin@societe-generale.fr` too – is signed in as that person** and gets that person's roles. The user accepted this for the demo. Refused sign-ins are only slowed down per connection (10 tries in 15 minutes). Mitigations on the server: share the address only with those who need it, an optional shared password in Caddy, deactivate accounts after the demo ([DEPLOY_V2.md](DEPLOY_V2.md) §9). Real sign-in (company single sign-on) is not built.
+- Only `@societe-generale.fr` addresses can get an account. Nobody is deleted, only deactivated. Every change and every sign-in is logged in `users/users_log.jsonl` (append-only).
+- A sign-in lasts 30 days and is renewed while the person keeps using AEGIS. Signing out ends the person's sessions on every browser.
+- Accounts live in a git-ignored `users/` folder (a file, not a database). A server or container keeps its own accounts; on the server they are in a Docker volume.
+- **Four-eyes** approval of settings changes is enforced: the approver must be a different person from the requester. Rolling back to an earlier version is still a one-person action (permission `settings.approve`). Since D-080, settings changes are also allowed online (deploy settings v1.1), protected by roles and four-eyes.
+
+**Deployment on the team's OVH server** ([DEPLOY_V2.md](DEPLOY_V2.md)):
+- The app runs with Docker behind Caddy (HTTPS) on the team's own VPS, next to the model service. It does not need a laptop to be on.
+- The team's domain must be given in `AEGIS_ALLOWED_HOSTS` (D-080); otherwise public mode refuses every page.
+- **Settings versions approved online are not kept across a rebuild.** The new profile file is written inside the container (`/app/config/`), which is not a volume, while the record of the active version is in a volume. Before each update the team must copy new profile files out and commit them ([DEPLOY_V2.md](DEPLOY_V2.md) §7).
+- Data kept on the server (checks, decisions, accounts, model log) is in Docker volumes. Backups are manual ([DEPLOY_V2.md](DEPLOY_V2.md) §11). Background jobs are still held in memory: a restart during a check leaves it "Running".
+- The deployment guide was written from the code and settings. It was not run end to end from the team PC, because Docker is not installed there.
+
 ## 1. Scope
 
 **In scope (built and tested):** the six processing stages (load, quality, detect, explain, review, evidence) for the BIS credit use case; a web interface with 9 pages (the new React app served by a thin local web API, plus the classic Streamlit app kept as a fallback); a command line; evidence packs with file index and SHA-256 fingerprints; integrity check; replay; freeze and evaluation against a sealed error register; a reviewer-time test tool; governed profile changes; a check of the user's own CSV file in the same format ("Import new data", D-060, §7.2); the optional detection method M5 isolation forest (on in profile v1.1, D-067); email sign-in (D-065); a French version of the screens (D-066); an optional AI suggestion for reviewers (D-070); an online demo mode (D-063, D-064); automated tests; documentation.
@@ -43,11 +71,13 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 | **M5 isolation forest** (optional, SRS FR-DET-06, priority S) | **Implemented and tested** (D-067). Written with numpy only, because Windows on the build PC blocks scikit-learn (D-014). Off in profile v1.0, **on in profile v1.1** (the active profile; official runs of 15 December). Alerts are "For info" (Low), reason `UNUSUAL_COMBINATION`. Limits: §5. | `aegis/detection/iforest.py`; `tests/test_iforest.py` (16 tests), `tests/test_m5_qa.py`, `tests/test_ui_m5_classic.py`; [METHODS.md](METHODS.md) §5b |
 | **CUSUM** change-point (named as an alternative in SRS FR-DET-04) | **Not implemented.** Only PELT works. Selecting `algorithm: cusum` logs the method as skipped with a reason (D-028). | [METHODS.md](METHODS.md) §4 |
 | Readable report | **HTML only** (`report.html`, works offline). No PDF: no PDF library installed; the checklist records the PDF item as an exclusion with that reason. A PDF can be made with the browser's "Print → Save as PDF" (D-020). | [EVIDENCE_FIELDS.md](EVIDENCE_FIELDS.md) §3.8 |
-| Authentication, access control | **Not implemented** (out of scope). Email sign-in = identification only (no password, no email sent, D-065); role chosen in a selector (A2). Only the Reviewer role ("Business reviewer" in the classic app) can save decisions and only the Control owner can change settings, but anyone can type any email and choose any role (§7.1, §7.3). | `tests/test_identity.py`, `tests/test_identity_security.py`; `tests/test_api_b4.py::test_FR_UI_11_only_a_reviewer_saves` |
-| AI suggestion for reviewers (D-070) | **Implemented and tested with a mocked API** (the tests replace the Anthropic service by a fake answer). One real call is to be checked by the Lead with the user's key. Suggestion only; a person saves every decision. | `api/assist.py`; `tests/test_ai_assist.py` (20 tests), `tests/test_evidence_ai_log.py` |
-| RV-03 second review of accepted proposals (SRS FR-REV-07, C) | **Implemented for the AI suggestions** (D-070): share of suggestions accepted unchanged against a limit of 80%; ALERT at or above it. It is a warning on the Proof folder page; no sample is drawn and no second review is forced. | `tests/test_ai_assist.py::test_rv03_maths_and_alert_threshold`; Proof folder card "AI suggestions in this check" |
+| Experimental model opinion (V2, D-074) | **Implemented and tested with a mocked service**; one real call per endpoint made on 15 December. Information only (§0) | `api/model_service.py`; `tests/test_model_service.py` |
+| Accounts, roles, four-eyes (V2, D-076, D-078) | **Implemented and tested.** Identification only, no password (§0) | `api/accounts.py`, `api/approval_api.py`; `tests/test_accounts.py` |
+| Authentication, access control | v1: **Not implemented** (out of scope). Email sign-in = identification only (no password, no email sent, D-065); role chosen in a selector (A2). Only the Reviewer role ("Business reviewer" in the classic app) can save decisions and only the Control owner can change settings, but anyone can type any email and choose any role (§7.1, §7.3). | `tests/test_identity.py`, `tests/test_identity_security.py`; `tests/test_api_b4.py::test_FR_UI_11_only_a_reviewer_saves` |
+| AI suggestion for reviewers (D-070) – **v1 only, removed in V2 (D-075)** | **Implemented and tested with a mocked API** (the tests replace the Anthropic service by a fake answer). One real call is to be checked by the Lead with the user's key. Suggestion only; a person saves every decision. | `api/assist.py`; `tests/test_ai_assist.py` (20 tests), `tests/test_evidence_ai_log.py` |
+| RV-03 second review of accepted proposals (SRS FR-REV-07, C) | **V2: Not active** (no proposals, D-075). v1: **Implemented for the AI suggestions** (D-070): share of suggestions accepted unchanged against a limit of 80%; ALERT at or above it. It is a warning on the Proof folder page; no sample is drawn and no second review is forced. | `tests/test_ai_assist.py::test_rv03_maths_and_alert_threshold`; Proof folder card "AI suggestions in this check" |
 | French version (D-066) | Implemented and tested in the browser (every page, 1280 and 390 px). Engine texts stay in English (§7.3). | `tests/browser/signin_fr_smoke.py`; [qa/UI_QA_REPORT.md](../qa/UI_QA_REPORT.md) §7 |
-| Online demo (D-063, D-064) | Implemented and tested (public mode, passcode, masking). Cloudflare quick tunnel used; Render files ready but not deployed by the team yet. | `tests/test_public_mode.py`, `tests/browser/online_smoke.py`; [qa/UI_QA_REPORT.md](../qa/UI_QA_REPORT.md) §6 |
+| Online demo (D-063, D-064) | V2: accounts and roles replace the passcode; deployed by the team on its OVH VPS ([DEPLOY_V2.md](DEPLOY_V2.md)). v1: implemented and tested (public mode, passcode, masking). Cloudflare quick tunnel used; Render files ready but not deployed by the team yet. | `tests/test_public_mode.py`, `tests/browser/online_smoke.py`; [qa/UI_QA_REPORT.md](../qa/UI_QA_REPORT.md) §6 |
 | Deferred reminders and escalation (RV-02, FR-REV-05) | Implemented: overdue Deferred ("Decide later") alerts shown on the You decide page (classic: Review page); flagged for escalation after 14 days (profile). No e-mail or automatic notification. | `tests/test_pipeline_review.py` |
 | Governed threshold change (FR-GOV-03) | Implemented and tested: new profile version, non-regression run, change log, activation. Approval is recorded as a requester ID and reason; there is no separate approver sign-off step with authentication. | `tests/test_e2e.py` |
 | Scheduled runs (§4.11) | Documented command only (A4). | [README.md](../README.md) §8 |
@@ -127,6 +157,12 @@ Added at the user's request (D-060, D-061, D-062; web API [API.md](API.md) §10;
 
 ### 7.3 Sign-in, online masking, AI suggestion, French – limits
 
+**V2 accounts** (D-076, D-078; [API.md](API.md) §15) – replaces the email sign-in and the team passcode below:
+- **Identification, not proof of identity.** Only people an administrator added (and left active) can sign in, by typing their email. There is no password, no link and no email check: **anyone who types an allowed address – the superadmin's `admin@societe-generale.fr` too – is signed in as that person** and gets that person's roles. Accepted by the user for the demo; refused sign-ins are only slowed down per connection. A stronger sign-in for administrators (`admin_requires_link`) is planned, not built.
+- A sign-in lasts 30 days and is renewed while the person keeps using AEGIS. Signing out ends the person's sessions on every browser.
+- Accounts live in a git-ignored `users/` folder on the server (file store); an online copy or a container has its own accounts unless `AEGIS_USERS_DIR` points to a kept volume.
+- Four-eyes approval of settings changes is now enforced (approver ≠ requester); rolling back to an earlier version is still a one-person action (permission `settings.approve`).
+
 **Email sign-in** (D-065, D-069; [API.md](API.md) §12):
 - **Identification, not proof of identity.** No password, no confirmation email. Anyone can type anyone's address. The records say which email was typed, not who sat at the keyboard.
 - **Plain ASCII work emails only.** Addresses with accents, international domain names, an underscore in the domain or characters such as `'` or `&` are refused (defect D-21 fix), so a few real addresses cannot be used.
@@ -142,7 +178,7 @@ Added at the user's request (D-060, D-061, D-062; web API [API.md](API.md) §10;
 - A masked download is not byte-identical to the stored file, so its SHA-256 no longer matches the manifest. Check integrity with **Check nothing was changed** (done on the server, on the stored files) or on the team PC, where nothing is masked.
 - The online storage is temporary (restarts erase new checks and decisions); the team passcode protects writing, not reading; behind Render the per-client brake on wrong passcodes can be bypassed with forged addresses, the global brake still applies ([qa/UI_QA_REPORT.md](../qa/UI_QA_REPORT.md) §6). Use a long passcode.
 
-**AI suggestion** (D-070, D-071; [API.md](API.md) §13):
+**AI suggestion – v1 only, removed in V2** (D-070, D-071, D-075; [API.md](API.md) §13):
 - **A suggestion, never a decision.** The model can be wrong, or too sure of itself. It sees only the numbers of one alert; it does not know BIS release notes or national news unless they are in the data. The person must check before saving.
 - **External service.** Public BIS data of the alert goes to the Anthropic API (US company). Needs internet, an API key and API credit (about 1 US cent per suggestion, team estimate). Off online and on any PC without the key. No local model in v1 (`provider: local` is a placeholder; [ROADMAP_V2.md](ROADMAP_V2.md)).
 - **Not reproducible like detection.** The same question can get a different answer later. That is why every call (exact text sent, full answer, model) is logged in `ai_suggestions.jsonl`, and why the AI is kept out of alerts, scores and replay.
@@ -165,8 +201,9 @@ Added at the user's request (D-060, D-061, D-062; web API [API.md](API.md) §10;
 | 3 | May jury members or classmates act as reviewers in the reviewer-time test? | Not decided; no real session yet | SG GSC / team |
 | 4 | Is a local app acceptable for the MPIT rollout, or is a shared service needed? | Local app + CLI, plus a temporary online demo. A shared service would need real authentication, a job store that survives restarts and multi-user locking first (§7.1, §7.3) | SG GSC / MPIT |
 | 5 | Should M5 (isolation forest) stay on, and is the limit 0.70 right? | Built and on in profile v1.1 (D-067); limit set on the reference data only | Model/data specialist |
-| 5b | May an external AI service see the data in production, or only a local model? | Anthropic API for the demo only (public data, D-070); local model planned ([ROADMAP_V2.md](ROADMAP_V2.md)) | SG GSC / data protection |
-| 5c | Is identification by email enough, or is real sign-in (company single sign-on) needed? | Email only (D-065) | SG GSC / MPIT |
+| 5b | May an external AI service see the data in production, or only a model on our own server? | V2: no external AI provider; only the team's own model service, information only (D-074, D-075). v1: Anthropic API for the demo only (D-070) | SG GSC / data protection |
+| 5c | Is identification by email enough, or is real sign-in (company single sign-on) needed? | V2: accounts added by an admin, sign-in by email only, no password (D-078, known risk §0). v1: email only (D-065) |
+| 5d | What data trained the team's models, and may their opinion ever influence a decision? | Being documented; information only until then (D-074) | Model/data specialist / SG GSC | SG GSC / MPIT |
 | 6 | Should thresholds differ per country? | One threshold per method; proposal only | Control owner |
 | 7 | The 12 open-question alert groups of the reference run (e.g. Germany 2014-Q4, UK 2025-Q1, Spain 2012-Q4) | Not reviewed | Business reviewer ([REFERENCE_RUN_NOTES.md](REFERENCE_RUN_NOTES.md) §5) |
 | 8 | Real reviewer-time measurement | Not done yet | Team, before submission |

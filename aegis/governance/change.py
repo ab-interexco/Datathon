@@ -301,14 +301,15 @@ def read_change_log(settings: Optional[dict] = None) -> list[dict]:
 
 
 def activate_profile(path: str | Path, set_by: str, reason: str = "",
-                     settings_path: Optional[str | Path] = None) -> dict:
-    """Make an existing, valid profile file the active one (e.g. roll back). Appends, never edits."""
+                     settings_path: Optional[str | Path] = None, change_id: Optional[str] = None) -> dict:
+    """Make an existing, valid profile file the active one (e.g. roll back, or an approved change:
+    ``change_id``, D-076 four-eyes). Appends, never edits."""
     s = load_settings(settings_path)
     p = resolve_path(path)
     prof = load_profile(p)
     now = datetime.now(ZoneInfo(prof.review.timezone))
     rec = {"path": _rel(p), "version": prof.version, "set_at": now.isoformat(timespec="seconds"),
-           "set_by": set_by, "change_id": None, "reason": reason}
+           "set_by": set_by, "change_id": change_id, "reason": reason}
     io_utils.append_jsonl(storage_root(s) / ACTIVE_FILE, rec)
     return rec
 
