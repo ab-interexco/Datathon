@@ -303,6 +303,10 @@ def _call(system: str, messages: list[dict], schema: dict, s: dict, api_key: str
         raise AssistError(503, NO_CONNECTION) from None
     except anthropic.AnthropicError:
         raise AssistError(502, SERVICE_ERROR) from None
+    except Exception as exc:  # noqa: BLE001 - QA D-23: any other client error -> plain message, logged call
+        # Only the exception TYPE is logged: its text could contain the key or request details.
+        log.error("AI client raised an unexpected %s", type(exc).__name__)
+        raise AssistError(502, SERVICE_ERROR) from None
     return resp, {"betas": kwargs.get("betas"), "fallbacks": kwargs.get("fallbacks")}
 
 

@@ -325,8 +325,6 @@ def test_D070_prompt_has_no_person_data_even_after_decisions(ai) -> None:
     assert not re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}", sent), "an email address was sent to the AI"
 
 
-@pytest.mark.xfail(strict=True, reason="QA defect D-23: an unexpected (non-SDK) error from the client gives 500, "
-                                       "is not written to the AI log and its text reaches the server log")
 def test_D23_unexpected_client_error_plain_logged_and_no_key(ai, caplog) -> None:
     caplog.set_level(logging.DEBUG)
     aid = _alerts(ai)[0]

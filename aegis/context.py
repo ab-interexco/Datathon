@@ -310,9 +310,12 @@ def default_profile_path(app: AppSettings) -> Path:
     (last line of governance/active_profile.jsonl). Falls back to the app settings default profile if
     the governance module or its files are not available or the path does not exist."""
     try:
-        from aegis.governance.change import active_profile_path
+        from aegis.governance.change import active_profile_path, load_settings
 
-        p = Path(active_profile_path())
+        # QA D-24: read the governance file named in the app settings (same file as /api/profiles,
+        # /api/monitoring and the Settings screen); None -> the default governance file.
+        gov_path = getattr(app, "governance_settings", None)
+        p = Path(active_profile_path(load_settings(gov_path) if gov_path else None))
         if p.is_file():
             return p
     except Exception:  # noqa: BLE001 - governance problems must never block a run
