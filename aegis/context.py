@@ -307,12 +307,15 @@ def _find_in_dir(folder: Path, pattern: str, kind: str, required: bool) -> Optio
 
 def default_profile_path(app: AppSettings) -> Path:
     """The ACTIVE profile (decision D-030, FR-GOV-03): ``aegis.governance.change.active_profile_path()``
-    (last line of governance/active_profile.jsonl). Falls back to the app settings default profile if
+    (last line of governance/active_profile.jsonl), with the governance settings file named in the app
+    settings (``governance_settings``, defect D-24; the default file when not set). Falls back to the app settings default profile if
     the governance module or its files are not available or the path does not exist."""
     try:
-        from aegis.governance.change import active_profile_path
+        from aegis.governance.change import active_profile_path, load_settings
 
-        p = Path(active_profile_path())
+        # defect D-24: the governance file named in the app settings, as /api/profiles and monitoring read it
+        gov = getattr(app, "governance_settings", None)
+        p = Path(active_profile_path(load_settings(gov) if gov else None))
         if p.is_file():
             return p
     except Exception:  # noqa: BLE001 - governance problems must never block a run

@@ -325,8 +325,6 @@ def test_D070_prompt_has_no_person_data_even_after_decisions(ai) -> None:
     assert not re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}", sent), "an email address was sent to the AI"
 
 
-@pytest.mark.xfail(strict=True, reason="QA defect D-23: an unexpected (non-SDK) error from the client gives 500, "
-                                       "is not written to the AI log and its text reaches the server log")
 def test_D23_unexpected_client_error_plain_logged_and_no_key(ai, caplog) -> None:
     caplog.set_level(logging.DEBUG)
     aid = _alerts(ai)[0]
@@ -336,3 +334,27 @@ def test_D23_unexpected_client_error_plain_logged_and_no_key(ai, caplog) -> None
     (rec,) = _log(ai)  # "Failed calls are logged too" (docs/API.md section 13)
     assert rec["ok"] is False and rec["error"]
     assert "sk-ant" not in caplog.text.lower()
+
+
+@pytest.mark.parametrize("where", ["make_client", "unreadable_answer"])
+def test_D23_other_unexpected_failures_plain_and_logged(ai, caplog, where) -> None:
+    caplog.set_level(logging.DEBUG)
+    aid = _alerts(ai)[0]
+    if where == "make_client":
+        def boom(api_key, s):
+            raise RuntimeError(f"client could not start with {FAKE_KEY}")
+        ai.mp.setattr(ai.assist, "make_client", boom)
+    else:
+        class Bad:
+            def __getattr__(self, name):
+                raise ValueError(f"cannot read {name} {FAKE_KEY}")
+        ai.mp.setattr(ai.fake, "_create", lambda **kw: Bad())
+        ai.fake.beta.messages.create = ai.fake._create
+    r = _suggest(ai, aid)
+    assert (r.status_code, r.json()) == (502, {"detail": "The AI service had a problem. Please try again later."})
+    (rec,) = _log(ai)
+    assert rec["ok"] is False and rec["error"] == "The AI service had a problem. Please try again later."
+    assert "sk-ant" not in caplog.text.lower()
+    assert not KEY_RE.search((ai.run / "ai_suggestions.jsonl").read_bytes())
+    # the decision screen still works after the failure
+    assert _save(ai, _decision(aid, "Expected movement", "Own words.")).json()["ai_outcome"] is None

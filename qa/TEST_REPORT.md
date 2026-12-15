@@ -193,3 +193,9 @@ Results
   - New D-23 Minor (pipeline-engineer: unexpected non-SDK client error gives 500, no AI log line, raw text in the server log).
   - New D-24 Minor (pipeline-engineer: the runner's default profile ignores `app_settings.governance_settings`).
 - Gate: **GATE PASSED**.
+- Run 18b, re-test of D-23/D-24 on the uncommitted working tree on 5456665:
+  - **D-23 Verified.** Strict xfail removed by the owner; QA added `test_D23_other_unexpected_failures_plain_and_logged` (client start failure, unreadable answer): plain 502, failed call logged, only the error type in the server log, no "sk-ant".
+  - **D-24 Verified.** The QA probe gives screen active 1.0 = run profile 1.0 (61 alerts) while the real governance has v1.1 active; `tests/test_context_governance.py` passes.
+  - Full suite: **738 passed** (no xfail).
+  - `ai_smoke` and `signin_fr_smoke` PASS, served from `git stash create` snapshot `2419f2d`, which includes the two fixes.
+  - No defect is open. Gate: **GATE PASSED**.

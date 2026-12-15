@@ -275,7 +275,6 @@ def _call(system: str, messages: list[dict], schema: dict, s: dict, api_key: str
     """One request. Returns (response, call info). Raises AssistError with a plain message on errors
     (typed SDK errors, most specific first)."""
     anthropic = _sdk()
-    client = make_client(api_key, s)
     kwargs: dict[str, Any] = {
         "model": str(s["model"]), "max_tokens": int(s["max_tokens"]), "system": system, "messages": messages,
         "output_config": {"effort": str(s["effort"]), "format": {"type": "json_schema", "schema": schema}},
@@ -284,6 +283,7 @@ def _call(system: str, messages: list[dict], schema: dict, s: dict, api_key: str
         kwargs["betas"] = [str(s["fallback_beta"])]
         kwargs["fallbacks"] = s.get("fallbacks") or "default"
     try:
+        client = make_client(api_key, s)
         resp = client.beta.messages.create(**kwargs)
     except anthropic.AuthenticationError:
         raise AssistError(503, KEY_INVALID) from None
@@ -302,6 +302,9 @@ def _call(system: str, messages: list[dict], schema: dict, s: dict, api_key: str
     except anthropic.APIConnectionError:
         raise AssistError(503, NO_CONNECTION) from None
     except anthropic.AnthropicError:
+        raise AssistError(502, SERVICE_ERROR) from None
+    except Exception as exc:  # noqa: BLE001 - defect D-23: any other error -> plain message, type only logged
+        log.error("AI call failed with an unexpected %s", type(exc).__name__)
         raise AssistError(502, SERVICE_ERROR) from None
     return resp, {"betas": kwargs.get("betas"), "fallbacks": kwargs.get("fallbacks")}
 
@@ -400,8 +403,14 @@ def suggest(run_dir: Path, alert_id: str, email: str, public: bool) -> dict:
         _append(run_dir, s, rec)
         raise
     rec["request"].update({k: v for k, v in info.items() if v is not None})
-    rec.update(stop_reason=getattr(resp, "stop_reason", None), raw_answer=_to_dict(resp), usage=_usage(resp),
-               request_id=getattr(resp, "_request_id", None), model_served=getattr(resp, "model", None))
+    try:
+        rec.update(stop_reason=getattr(resp, "stop_reason", None), raw_answer=_to_dict(resp), usage=_usage(resp),
+                   request_id=getattr(resp, "_request_id", None), model_served=getattr(resp, "model", None))
+    except Exception as exc:  # noqa: BLE001 - defect D-23: unreadable answer -> plain message, type only logged
+        log.error("AI answer could not be read: unexpected %s", type(exc).__name__)
+        rec["error"] = SERVICE_ERROR
+        _append(run_dir, s, rec)
+        raise AssistError(502, SERVICE_ERROR) from None
     stop = rec["stop_reason"]
     if stop == "refusal":
         rec["error"] = REFUSED

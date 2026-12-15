@@ -10,7 +10,7 @@ Owner: qa-tester · Reference: `docs/05_UI_REDESIGN.md` §6 (screens) and §8 (d
 | Data | scratch copies of the 3 official runs only (`RUN-20261214-152919-reference-539c`, `RUN-20261214-152922-test-592b`, `RUN-20261214-152928-reference-7c3d`) through `AEGIS_RUNS_DIR`; scratch settings / reviewer-time / governance / imports folders (`AEGIS_APP_SETTINGS`, `AEGIS_IMPORTS_DIR`); server on a free port (never 8501/8502), stopped by its PID |
 | Browser | installed Microsoft Edge (Playwright, headless), 1280 / 768 / 390 / 360 px |
 | Real folders | after every script: official runs in `runs/` byte for byte unchanged (team members' new runs left alone), `config/`, `governance/`, `reviewer_time/`, `data/` (sealed skipped by name) unchanged |
-| Verdict | **GATE PASSED** (section 5); online public mode **GATE PASSED** (section 6, D-19 since Verified); sign-in / French / M5 GATE FAILED on 2936d7b (section 7), then D-20, D-21, D-22 Verified; AI assistant and re-check **GATE PASSED** on 5456665 (section 8; 2 Minor open: D-23, D-24) |
+| Verdict | **GATE PASSED** (section 5); online public mode **GATE PASSED** (section 6, D-19 since Verified); sign-in / French / M5 GATE FAILED on 2936d7b (section 7), then D-20, D-21, D-22 Verified; AI assistant and re-check **GATE PASSED** on 5456665 (section 8); D-23, D-24 since Verified |
 
 Legend: **PASS** · **FAIL** (with defect ID). Evidence = test file / test name / screenshot. Run `tests/browser/final_walk.py --shots <folder>` to make the walk screenshots again (`final_1_started.png` … `final_9_narrow360_*.png`); the designer's screenshots are in `docs/screenshots/react/`.
 
