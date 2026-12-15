@@ -19,3 +19,7 @@ data/imported/*
 # AI assistant key file (D-070): never committed
 secrets.local.env
 *.local.env
+# Official runs v1.1 (2026-12-15, profile v1.1 with M5)
+!runs/RUN-20261215-145947-reference-0bb2/
+!runs/RUN-20261215-145950-test-4bf3/
+!runs/RUN-20261215-150002-reference-6b69/

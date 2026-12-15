@@ -1,0 +1,548 @@
+{
+  "alerts_original": 65,
+  "alerts_replay": 65,
+  "catalogue_version": "1.1",
+  "compared": [
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-DE-CREDIT-2014Q4-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.332737846086167,
+      "score_replay": 5.332737846086167
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-DE-CREDIT-2014Q4-M5",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 0.7495767384842575,
+      "score_replay": 0.7495767384842575
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-DE-GAP-2014Q4-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.636404351367325,
+      "score_replay": 4.636404351367325
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-DE-GAP-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.4328204985225765,
+      "score_replay": 5.4328204985225765
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-DE-GAP-2021Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.589504602978377,
+      "score_replay": 4.589504602978377
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-DE-RATIO-2014Q4-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.598800632795281,
+      "score_replay": 4.598800632795281
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-DE-RATIO-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.901794145420125,
+      "score_replay": 5.901794145420125
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-ES-CREDIT-2012Q4-M5",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 0.7314075315708085,
+      "score_replay": 0.7314075315708085
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-ES-CREDIT-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 6.226889791276188,
+      "score_replay": 6.226889791276188
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-ES-GAP-2016Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 3.599700334455085,
+      "score_replay": 3.599700334455085
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-ES-GAP-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 8.686056963801942,
+      "score_replay": 8.686056963801942
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-ES-RATIO-2018Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 3.5223406328222313,
+      "score_replay": 3.5223406328222313
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-ES-RATIO-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 10.75217622459738,
+      "score_replay": 10.75217622459738
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-ES-RATIO-2020Q2-M5",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 0.7081241954833584,
+      "score_replay": 0.7081241954833584
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-ES-RATIO-2020Q4-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.880139024448333,
+      "score_replay": 4.880139024448333
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-FR-CREDIT-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.4892766897333996,
+      "score_replay": 4.4892766897333996
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-FR-GAP-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 11.944269400154791,
+      "score_replay": 11.944269400154791
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-FR-GAP-2021Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 6.829648497529821,
+      "score_replay": 6.829648497529821
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-FR-RATIO-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 11.592809928504021,
+      "score_replay": 11.592809928504021
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-FR-RATIO-2020Q2-M5",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 0.7654078085141738,
+      "score_replay": 0.7654078085141738
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-FR-RATIO-2021Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 6.034917321632666,
+      "score_replay": 6.034917321632666
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-GB-CREDIT-2025Q1-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.398413420116928,
+      "score_replay": 5.398413420116928
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-GB-GAP-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.459742172223285,
+      "score_replay": 4.459742172223285
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-GB-RATIO-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.478618642924591,
+      "score_replay": 4.478618642924591
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-IT-GAP-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.934143851156232,
+      "score_replay": 5.934143851156232
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-IT-GAP-2021Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 6.26566416040102,
+      "score_replay": 6.26566416040102
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-IT-RATIO-2015Q4-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 3.5651654429476194,
+      "score_replay": 3.5651654429476194
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-IT-RATIO-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 9.742644303550902,
+      "score_replay": 9.742644303550902
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-IT-RATIO-2020Q3-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.476165949253732,
+      "score_replay": 4.476165949253732
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-IT-RATIO-2021Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.6657223796034035,
+      "score_replay": 5.6657223796034035
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-IT-RATIO-2022Q1-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.04694455685955,
+      "score_replay": 4.04694455685955
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-US-CREDIT-2020Q1-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 6.550821149046143,
+      "score_replay": 6.550821149046143
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-US-CREDIT-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 3.5025327879875428,
+      "score_replay": 3.5025327879875428
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-US-CREDIT-2021Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.561540052246291,
+      "score_replay": 4.561540052246291
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-US-GAP-2020Q1-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 3.6683758067564316,
+      "score_replay": 3.6683758067564316
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-US-GAP-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 7.954170348311451,
+      "score_replay": 7.954170348311451
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-US-GAP-2021Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.391183777513355,
+      "score_replay": 4.391183777513355
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-US-RATIO-2020Q1-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 3.912046404964352,
+      "score_replay": 3.912046404964352
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN03-US-RATIO-2020Q2-M2",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 8.468606202317474,
+      "score_replay": 8.468606202317474
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN04-ES-GAP-2020Q2-M3",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.769926688142017,
+      "score_replay": 5.769926688142017
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN04-FR-GAP-2020Q2-M3",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.622218747648399,
+      "score_replay": 5.622218747648399
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN04-IT-GAP-2020Q2-M3",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 7.264843956394338,
+      "score_replay": 7.264843956394338
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN04-US-GAP-2020Q2-M3",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 9.335806413127367,
+      "score_replay": 9.335806413127367
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-DE-GAP-2014Q4-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.349673199757946,
+      "score_replay": 5.349673199757946
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-DE-GAP-2020Q2-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.887004243647385,
+      "score_replay": 4.887004243647385
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-DE-RATIO-2020Q2-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.41484860748311,
+      "score_replay": 4.41484860748311
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-ES-GAP-2020Q2-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.7986375115250475,
+      "score_replay": 4.7986375115250475
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-ES-RATIO-2020Q2-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 6.699941544134341,
+      "score_replay": 6.699941544134341
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-ES-RATIO-2020Q4-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.991231620126582,
+      "score_replay": 4.991231620126582
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-FR-CREDIT-2016Q1-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.9501228484271325,
+      "score_replay": 4.9501228484271325
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-FR-GAP-2016Q1-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 3.8525036620901845,
+      "score_replay": 3.8525036620901845
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-FR-GAP-2020Q2-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 8.22474742279854,
+      "score_replay": 8.22474742279854
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-FR-GAP-2021Q1-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.108202130920545,
+      "score_replay": 5.108202130920545
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-FR-GAP-2021Q2-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.527415036941212,
+      "score_replay": 5.527415036941212
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-FR-GAP-2023Q2-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.047386150914481,
+      "score_replay": 4.047386150914481
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-FR-RATIO-2020Q2-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 7.886353495418749,
+      "score_replay": 7.886353495418749
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-FR-RATIO-2021Q1-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 6.13786591123709,
+      "score_replay": 6.13786591123709
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-FR-RATIO-2021Q2-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.733171455551112,
+      "score_replay": 5.733171455551112
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-GB-CREDIT-2025Q1-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.607145574278899,
+      "score_replay": 4.607145574278899
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-IT-CREDIT-2021Q4-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.669259929153225,
+      "score_replay": 4.669259929153225
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-US-GAP-2020Q2-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.160008778359701,
+      "score_replay": 4.160008778359701
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-US-RATIO-2020Q2-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 6.070416835288945,
+      "score_replay": 6.070416835288945
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-US-RATIO-2020Q3-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 5.845586582130013,
+      "score_replay": 5.845586582130013
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-US-RATIO-2020Q4-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 4.637123971401549,
+      "score_replay": 4.637123971401549
+    },
+    {
+      "abs_diff": 0.0,
+      "alert_id": "AN06-US-RATIO-2021Q2-M4",
+      "same_rank": true,
+      "same_severity": true,
+      "score_original": 3.8445973290165014,
+      "score_replay": 3.8445973290165014
+    }
+  ],
+  "control_id": "EV-04",
+  "identical": true,
+  "ids_identical": true,
+  "input_sha256_original": "b70be2084b4a7138c509305ac0e7f7565c0878400fc755bc323ad4d404e31603",
+  "input_sha256_replay": "b70be2084b4a7138c509305ac0e7f7565c0878400fc755bc323ad4d404e31603",
+  "max_score_diff": 0.0,
+  "message": "Replay identical: 65 alert IDs identical, largest score difference 0 (tolerance 1e-09).",
+  "ok": true,
+  "only_in_original": [],
+  "only_in_replay": [],
+  "original_run_id": "RUN-20261215-145947-reference-0bb2",
+  "profile_version": "1.1",
+  "rank_changes": [],
+  "replay_run_id": "RUN-20261215-150002-reference-6b69",
+  "replay_status": "COMPLETED",
+  "replayed_at": "2026-12-15T15:00:04+01:00",
+  "replayed_by": "replay",
+  "same_input": true,
+  "scores_over_tolerance": [],
+  "severity_changes": [],
+  "tolerance": 1e-09
+}

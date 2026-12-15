@@ -1,0 +1,2 @@
+{"change_id":"CHG-20261215-134610-e5c6","path":"config/profile_bis_credit_v1.2.yaml","set_at":"2026-12-15T13:46:10+01:00","set_by":"ahleminterexco@gmail.com","version":"1.2"}
+{"change_id":null,"path":"config/profile_bis_credit_v1.1.yaml","reason":"Close v1: switch on M5 isolation forest (D-067); replaces the TEST version 1.2","set_at":"2026-12-15T14:59:27+01:00","set_by":"aegis-lead (on user request)","version":"1.1"}

@@ -1,0 +1,88 @@
+{
+  "checks": [
+    {
+      "affected": [],
+      "control_id": "LD-01",
+      "detail": "All 7 required columns are present.",
+      "name": "Schema check",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "LD-02",
+      "detail": "All 1188 periods are well formed and every value is a number or empty (0 empty value(s), checked in stage 2).",
+      "name": "Types and formats",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "LD-03",
+      "detail": "The file hash equals the recorded hash (b70be2084b4a7138c509305ac0e7f7565c0878400fc755bc323ad4d404e31603).",
+      "name": "Source integrity",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "LD-04",
+      "detail": "1188 rows received, 1188 expected; difference 0.00% (tolerance 2%).",
+      "name": "Row count",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "LD-05",
+      "detail": "Data downloaded on 2026-12-14, 1 day(s) before the run (maximum 400).",
+      "name": "Data age",
+      "result": "PASS"
+    }
+  ],
+  "columns": [
+    "series_id",
+    "country",
+    "series",
+    "source_dataset",
+    "unit",
+    "period",
+    "value"
+  ],
+  "data_age_days": 1,
+  "dataset": "reference",
+  "dataset_name": "reference",
+  "dataset_version": "v1",
+  "download_date": "2026-12-14",
+  "expected_rows": 1188,
+  "failure_reason": "",
+  "file_name": "reference_v1.csv",
+  "input_copy": "input/reference_v1.csv",
+  "load_timestamp": "2026-12-15T15:00:02+01:00",
+  "meta_file": "reference_v1.meta.json",
+  "ok": true,
+  "recorded_sha256": "b70be2084b4a7138c509305ac0e7f7565c0878400fc755bc323ad4d404e31603",
+  "row_count": 1188,
+  "run_id": "RUN-20261215-150002-reference-6b69",
+  "schema_version": "1.0",
+  "sha256": "b70be2084b4a7138c509305ac0e7f7565c0878400fc755bc323ad4d404e31603",
+  "source_urls": [
+    "https://data.bis.org/static/bulk/WS_TC_csv_flat.zip",
+    "https://data.bis.org/static/bulk/WS_CREDIT_GAP_csv_flat.zip"
+  ],
+  "sources": [
+    {
+      "dataset": "WS_TC",
+      "download_date": "2026-12-14",
+      "file": "data/raw/WS_TC_csv_flat.zip",
+      "member": "WS_TC_csv_flat.csv",
+      "sha256": "b63b150dda1a9d84f30b398f0bbf2c2ca2bf785e987bd69fafe8d1f741526713",
+      "url": "https://data.bis.org/static/bulk/WS_TC_csv_flat.zip"
+    },
+    {
+      "dataset": "WS_CREDIT_GAP",
+      "download_date": "2026-12-14",
+      "file": "data/raw/WS_CREDIT_GAP_csv_flat.zip",
+      "member": "WS_CREDIT_GAP_csv_flat.csv",
+      "sha256": "3c46cd659a72c50e208f90c92819614e6ea2b2a5218101996c5ef47ff8d415b7",
+      "url": "https://data.bis.org/static/bulk/WS_CREDIT_GAP_csv_flat.zip"
+    }
+  ],
+  "stage": "load"
+}

@@ -1,0 +1,242 @@
+{
+  "alerts": [],
+  "checks": [
+    {
+      "affected": [],
+      "control_id": "DQ-01",
+      "detail": "18 series x 66 quarters expected: 0 missing quarter(s) (row absent), 0 empty value(s) (row present).",
+      "name": "Completeness",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "DQ-02",
+      "detail": "Exactly one row per series and quarter.",
+      "name": "Uniqueness",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "DQ-03",
+      "detail": "All values are within the profile limits.",
+      "name": "Validity",
+      "result": "PASS"
+    },
+    {
+      "affected": [],
+      "control_id": "DQ-04",
+      "detail": "Every series reaches the expected last quarter 2026-Q2.",
+      "name": "Timeliness",
+      "result": "PASS"
+    },
+    {
+      "affected": [
+        {
+          "excluded_duplicate": 0,
+          "excluded_empty_value": 0,
+          "excluded_out_of_limits": 0,
+          "excluded_out_of_scope": 0,
+          "rows_excluded": 0,
+          "rows_in": 1188,
+          "rows_passed": 1188
+        }
+      ],
+      "control_id": "DQ-05",
+      "detail": "Rows in 1188 = rows set aside 0 + rows passed 1188. Set aside 0.00% (the run stops above 20%).",
+      "name": "Reconciliation",
+      "result": "PASS"
+    }
+  ],
+  "clean_file": "stage2_clean.csv",
+  "counts": {
+    "alerts": {
+      "DQ-01": 0,
+      "DQ-02": 0,
+      "DQ-03": 0
+    },
+    "excluded_by_reason": {
+      "duplicate": 0,
+      "empty_value": 0,
+      "out_of_limits": 0,
+      "out_of_scope": 0
+    },
+    "excluded_pct": 0.0,
+    "expected_periods_per_series": 66,
+    "reconciled": true,
+    "rows_excluded": 0,
+    "rows_in": 1188,
+    "rows_passed": 1188,
+    "series_expected": 18,
+    "series_found": 18,
+    "stop_if_excluded_pct_above": 20.0
+  },
+  "excluded_rows": [],
+  "failure_reason": "",
+  "ok": true,
+  "run_id": "RUN-20261215-145947-reference-0bb2",
+  "series_summary": [
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "DE.CREDIT"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "DE.GAP"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "DE.RATIO"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "ES.CREDIT"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "ES.GAP"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "ES.RATIO"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "FR.CREDIT"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "FR.GAP"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "FR.RATIO"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "GB.CREDIT"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "GB.GAP"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "GB.RATIO"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "IT.CREDIT"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "IT.GAP"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "IT.RATIO"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "US.CREDIT"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "US.GAP"
+    },
+    {
+      "available_periods": 66,
+      "empty_value_periods": [],
+      "expected_periods": 66,
+      "last_period": "2026-Q2",
+      "missing_periods": [],
+      "reaches_last_period": true,
+      "series_id": "US.RATIO"
+    }
+  ],
+  "stage": "quality"
+}

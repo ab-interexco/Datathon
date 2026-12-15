@@ -1,0 +1,17 @@
+{
+  "aegis_version": "1.0.0",
+  "catalogue_version": "1.1",
+  "checklist_version": "1.1",
+  "dataset": "test",
+  "dataset_file": "data/test/test_v1.csv",
+  "ended_at": "2026-12-15T14:59:52+01:00",
+  "profile_id": "BIS-CREDIT",
+  "profile_version": "1.1",
+  "replay_of": null,
+  "retention_until": "2031-12-15",
+  "retention_years": 5.0,
+  "run_by": "aegis-lead",
+  "run_id": "RUN-20261215-145950-test-4bf3",
+  "started_at": "2026-12-15T14:59:50+01:00",
+  "status": "COMPLETED"
+}

@@ -1,0 +1,178 @@
+# AEGIS use-case profile BIS-CREDIT v1.2 - created by the governed change workflow.
+# Change CHG-20261215-134610-e5c6: detection.changepoint.min_duration_quarters 4 -> 5; requested by ahleminterexco@gmail.com; reason: TEST
+# Previous version v1.0 (profile_bis_credit_v1.0.yaml) is kept unchanged. Never edit this file: use 'python -m aegis change'.
+
+profile:
+  id: BIS-CREDIT
+  version: '1.2'
+  effective_date: '2026-12-15'
+  owner_role: Control owner
+  description: Anomaly detection on BIS credit to the private non-financial sector, credit-to-GDP ratio and credit-to-GDP
+    gap.
+  previous_version: '1.0'
+  change_id: CHG-20261215-134610-e5c6
+sources:
+- dataset: WS_TC
+  file: data/raw/WS_TC_csv_flat.zip
+  member: WS_TC_csv_flat.csv
+  url: https://data.bis.org/static/bulk/WS_TC_csv_flat.zip
+  sha256: b63b150dda1a9d84f30b398f0bbf2c2ca2bf785e987bd69fafe8d1f741526713
+  download_date: '2026-12-14'
+- dataset: WS_CREDIT_GAP
+  file: data/raw/WS_CREDIT_GAP_csv_flat.zip
+  member: WS_CREDIT_GAP_csv_flat.csv
+  url: https://data.bis.org/static/bulk/WS_CREDIT_GAP_csv_flat.zip
+  sha256: 3c46cd659a72c50e208f90c92819614e6ea2b2a5218101996c5ef47ff8d415b7
+  download_date: '2026-12-14'
+series:
+  CREDIT:
+    dataset: WS_TC
+    filters:
+      FREQ: Q
+      TC_BORROWERS: P
+      TC_LENDERS: A
+      VALUATION: M
+      UNIT_TYPE: XDC
+      TC_ADJUST: A
+    unit: XDC_BN
+    label: Credit to the private non-financial sector (domestic currency, billions)
+    change: log_pct
+    decimals: 3
+    limits:
+      min: 1.0e-06
+      max: null
+  RATIO:
+    dataset: WS_TC
+    filters:
+      FREQ: Q
+      TC_BORROWERS: P
+      TC_LENDERS: A
+      VALUATION: M
+      UNIT_TYPE: '770'
+      TC_ADJUST: A
+    unit: PCT_GDP
+    label: Credit to the private non-financial sector (% of GDP)
+    change: diff
+    decimals: 1
+    limits:
+      min: 0
+      max: 1000
+  GAP:
+    dataset: WS_CREDIT_GAP
+    filters:
+      FREQ: Q
+      TC_BORROWERS: P
+      TC_LENDERS: A
+      CG_DTYPE: C
+    unit: PP_GDP
+    label: Credit-to-GDP gap (actual minus HP trend, percentage points)
+    change: diff
+    decimals: 4
+    limits:
+      min: -150
+      max: 150
+countries:
+  FR: France
+  DE: Germany
+  IT: Italy
+  ES: Spain
+  GB: United Kingdom
+  US: United States
+periods:
+  first: 2010-Q1
+  last: 2026-Q2
+  expected_quarters_per_series: 66
+load:
+  required_columns:
+  - series_id
+  - country
+  - series
+  - source_dataset
+  - unit
+  - period
+  - value
+  period_pattern: ^\d{4}-Q[1-4]$
+  expected_rows: 1188
+  row_tolerance_pct: 2
+  max_data_age_days: 400
+quality:
+  stop_if_excluded_pct_above: 20
+detection:
+  rules:
+    stale:
+      control_id: DT-02
+      min_identical: 3
+      severity: Medium
+    cross_series:
+      control_id: DT-03
+      max_implied_gdp_change_pct: 6.0
+      severity: High
+  robust_z:
+    control_id: DT-01
+    version: M2_ROBUST_Z v1.0
+    window: 20
+    min_history: 12
+    threshold: 3.5
+    high_if_score_at_least: 7.0
+  changepoint:
+    control_id: DT-01
+    version: M3_PELT v1.0
+    algorithm: pelt
+    model: l2
+    penalty: 8.0
+    min_size: 3
+    compare_quarters: 4
+    min_relative_shift: 0.1
+    min_duration_quarters: 5
+    severity: High
+  peers:
+    control_id: DT-04
+    version: M4_PEERS v1.0
+    window: 20
+    min_history: 12
+    threshold: 3.5
+    severity: Medium
+  iforest:
+    enabled: false
+    version: M5_IFOREST v1.0
+    n_estimators: 200
+    contamination: 0.02
+    random_seed: 42
+ranking:
+  severity_weight:
+    High: 3
+    Medium: 2
+    Low: 1
+explanation:
+  max_words: 80
+  forbidden_words:
+  - error
+  - wrong
+  - incorrect
+  - mistake
+  - fraud
+  history_quarters_shown: 4
+  next_quarters_shown: 1
+review:
+  statuses:
+  - New
+  - Confirmed anomaly
+  - Expected movement
+  - False positive
+  - Deferred
+  feedback_labels:
+  - threshold_too_low
+  - genuine_economic_event
+  - data_revision
+  - method_limitation
+  - other
+  deferred_escalation_days: 14
+  timezone: Europe/Paris
+evidence:
+  completion_threshold_pct: 95
+  retention_years: 5
+  replay_score_tolerance: 1.0e-09
+  report_formats:
+  - html
+  - pdf
+random_seed: 42

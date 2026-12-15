@@ -1,0 +1,1147 @@
+{
+  "by_error_type": {
+    "cross_series_inconsistency": {
+      "errors": 1,
+      "found": 1,
+      "methods": {
+        "M1": 1,
+        "M2": 1,
+        "M4": 1
+      },
+      "missed": 0
+    },
+    "duplicate_row": {
+      "errors": 1,
+      "found": 1,
+      "methods": {
+        "M0": 1
+      },
+      "missed": 0
+    },
+    "missing_row": {
+      "errors": 1,
+      "found": 1,
+      "methods": {
+        "M0": 1
+      },
+      "missed": 0
+    },
+    "missing_value": {
+      "errors": 1,
+      "found": 1,
+      "methods": {
+        "M0": 1
+      },
+      "missed": 0
+    },
+    "repeated_value": {
+      "errors": 2,
+      "found": 2,
+      "methods": {
+        "M1": 2
+      },
+      "missed": 0
+    },
+    "single_value_spike_or_drop": {
+      "errors": 3,
+      "found": 3,
+      "methods": {
+        "M1": 1,
+        "M2": 3,
+        "M4": 3
+      },
+      "missed": 0
+    },
+    "sustained_level_shift": {
+      "errors": 2,
+      "found": 2,
+      "methods": {
+        "M1": 2,
+        "M2": 2,
+        "M3": 2,
+        "M4": 2,
+        "M5": 1
+      },
+      "missed": 0
+    }
+  },
+  "counts": {
+    "alerts_matching": 25,
+    "alerts_total": 85,
+    "alerts_unmatched": 60,
+    "errors_found": 11,
+    "errors_missed": 0,
+    "errors_total": 11,
+    "groups_matching": 13,
+    "groups_total": 55
+  },
+  "errors": [
+    {
+      "action": "shift_value",
+      "anomaly_codes_found": [
+        "AN03",
+        "AN06"
+      ],
+      "country": "US",
+      "error_type": "single_value_spike_or_drop",
+      "error_type_label": "Single-value spike or drop",
+      "expected_code": "AN03",
+      "expected_code_found": true,
+      "expected_reason_code": "POINT_SPIKE",
+      "found": true,
+      "id": "E01",
+      "match_window": [
+        "2021-Q3",
+        "2021-Q4"
+      ],
+      "matching_alert_ids": [
+        "AN03-US-GAP-2021Q4-M2",
+        "AN06-US-GAP-2021Q3-M4"
+      ],
+      "methods": [
+        "M2",
+        "M4"
+      ],
+      "other_series_id": null,
+      "periods": [
+        "2021-Q3"
+      ],
+      "series": "GAP",
+      "series_id": "US.GAP"
+    },
+    {
+      "action": "shift_value",
+      "anomaly_codes_found": [
+        "AN03",
+        "AN06"
+      ],
+      "country": "DE",
+      "error_type": "single_value_spike_or_drop",
+      "error_type_label": "Single-value spike or drop",
+      "expected_code": "AN03",
+      "expected_code_found": true,
+      "expected_reason_code": "POINT_SPIKE",
+      "found": true,
+      "id": "E02",
+      "match_window": [
+        "2017-Q1",
+        "2017-Q2"
+      ],
+      "matching_alert_ids": [
+        "AN03-DE-RATIO-2017Q1-M2",
+        "AN06-DE-RATIO-2017Q1-M4"
+      ],
+      "methods": [
+        "M2",
+        "M4"
+      ],
+      "other_series_id": null,
+      "periods": [
+        "2017-Q1"
+      ],
+      "series": "RATIO",
+      "series_id": "DE.RATIO"
+    },
+    {
+      "action": "shift_value",
+      "anomaly_codes_found": [
+        "AN03",
+        "AN06",
+        "AN07"
+      ],
+      "country": "ES",
+      "error_type": "single_value_spike_or_drop",
+      "error_type_label": "Single-value spike or drop",
+      "expected_code": "AN03",
+      "expected_code_found": true,
+      "expected_reason_code": "POINT_SPIKE",
+      "found": true,
+      "id": "E03",
+      "match_window": [
+        "2023-Q1",
+        "2023-Q2"
+      ],
+      "matching_alert_ids": [
+        "AN03-ES-CREDIT-2023Q1-M2",
+        "AN06-ES-CREDIT-2023Q1-M4",
+        "AN07-ES-CREDIT-2023Q1-M1"
+      ],
+      "methods": [
+        "M1",
+        "M2",
+        "M4"
+      ],
+      "other_series_id": null,
+      "periods": [
+        "2023-Q1"
+      ],
+      "series": "CREDIT",
+      "series_id": "ES.CREDIT"
+    },
+    {
+      "action": "multiply",
+      "anomaly_codes_found": [
+        "AN03",
+        "AN04",
+        "AN06",
+        "AN07"
+      ],
+      "country": "GB",
+      "error_type": "sustained_level_shift",
+      "error_type_label": "Sustained level shift",
+      "expected_code": "AN04",
+      "expected_code_found": true,
+      "expected_reason_code": "PERSISTENT_SHIFT",
+      "found": true,
+      "id": "E04",
+      "match_window": [
+        "2021-Q4",
+        "2022-Q4"
+      ],
+      "matching_alert_ids": [
+        "AN03-GB-CREDIT-2021Q4-M2",
+        "AN04-GB-CREDIT-2021Q4-M3",
+        "AN06-GB-CREDIT-2021Q4-M4",
+        "AN07-GB-CREDIT-2021Q4-M1"
+      ],
+      "methods": [
+        "M1",
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "other_series_id": null,
+      "periods": [
+        "2021-Q4",
+        "2022-Q1",
+        "2022-Q2",
+        "2022-Q3"
+      ],
+      "series": "CREDIT",
+      "series_id": "GB.CREDIT"
+    },
+    {
+      "action": "multiply",
+      "anomaly_codes_found": [
+        "AN03",
+        "AN04",
+        "AN06",
+        "AN07"
+      ],
+      "country": "FR",
+      "error_type": "sustained_level_shift",
+      "error_type_label": "Sustained level shift",
+      "expected_code": "AN04",
+      "expected_code_found": true,
+      "expected_reason_code": "PERSISTENT_SHIFT",
+      "found": true,
+      "id": "E05",
+      "match_window": [
+        "2016-Q1",
+        "2017-Q1"
+      ],
+      "matching_alert_ids": [
+        "AN03-FR-CREDIT-2016Q1-M2",
+        "AN03-FR-CREDIT-2016Q1-M5",
+        "AN03-FR-CREDIT-2017Q1-M5",
+        "AN04-FR-CREDIT-2016Q1-M3",
+        "AN06-FR-CREDIT-2016Q1-M4",
+        "AN07-FR-CREDIT-2016Q1-M1"
+      ],
+      "methods": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5"
+      ],
+      "other_series_id": null,
+      "periods": [
+        "2016-Q1",
+        "2016-Q2",
+        "2016-Q3",
+        "2016-Q4"
+      ],
+      "series": "CREDIT",
+      "series_id": "FR.CREDIT"
+    },
+    {
+      "action": "copy_previous",
+      "anomaly_codes_found": [
+        "AN05"
+      ],
+      "country": "FR",
+      "error_type": "repeated_value",
+      "error_type_label": "Repeated value (stale)",
+      "expected_code": "AN05",
+      "expected_code_found": true,
+      "expected_reason_code": "STALE_SERIES",
+      "found": true,
+      "id": "E06",
+      "match_window": [
+        "2023-Q3",
+        "2024-Q2"
+      ],
+      "matching_alert_ids": [
+        "AN05-FR-GAP-2023Q3-M1"
+      ],
+      "methods": [
+        "M1"
+      ],
+      "other_series_id": null,
+      "periods": [
+        "2023-Q3",
+        "2023-Q4",
+        "2024-Q1"
+      ],
+      "series": "GAP",
+      "series_id": "FR.GAP"
+    },
+    {
+      "action": "copy_previous",
+      "anomaly_codes_found": [
+        "AN05"
+      ],
+      "country": "US",
+      "error_type": "repeated_value",
+      "error_type_label": "Repeated value (stale)",
+      "expected_code": "AN05",
+      "expected_code_found": true,
+      "expected_reason_code": "STALE_SERIES",
+      "found": true,
+      "id": "E07",
+      "match_window": [
+        "2023-Q4",
+        "2024-Q4"
+      ],
+      "matching_alert_ids": [
+        "AN05-US-RATIO-2023Q4-M1"
+      ],
+      "methods": [
+        "M1"
+      ],
+      "other_series_id": null,
+      "periods": [
+        "2023-Q4",
+        "2024-Q1",
+        "2024-Q2",
+        "2024-Q3"
+      ],
+      "series": "RATIO",
+      "series_id": "US.RATIO"
+    },
+    {
+      "action": "delete_row",
+      "anomaly_codes_found": [
+        "AN01"
+      ],
+      "country": "ES",
+      "error_type": "missing_row",
+      "error_type_label": "Missing row",
+      "expected_code": "AN01",
+      "expected_code_found": true,
+      "expected_reason_code": "MISSING_PERIOD",
+      "found": true,
+      "id": "E08",
+      "match_window": [
+        "2019-Q4",
+        "2019-Q4"
+      ],
+      "matching_alert_ids": [
+        "AN01-ES-CREDIT-2019Q4-M0"
+      ],
+      "methods": [
+        "M0"
+      ],
+      "other_series_id": null,
+      "periods": [
+        "2019-Q4"
+      ],
+      "series": "CREDIT",
+      "series_id": "ES.CREDIT"
+    },
+    {
+      "action": "empty_value",
+      "anomaly_codes_found": [
+        "AN01"
+      ],
+      "country": "GB",
+      "error_type": "missing_value",
+      "error_type_label": "Missing value",
+      "expected_code": "AN01",
+      "expected_code_found": true,
+      "expected_reason_code": "MISSING_VALUE",
+      "found": true,
+      "id": "E09",
+      "match_window": [
+        "2024-Q4",
+        "2025-Q1"
+      ],
+      "matching_alert_ids": [
+        "AN01-GB-GAP-2024Q4-M0"
+      ],
+      "methods": [
+        "M0"
+      ],
+      "other_series_id": null,
+      "periods": [
+        "2024-Q4"
+      ],
+      "series": "GAP",
+      "series_id": "GB.GAP"
+    },
+    {
+      "action": "change_credit_only",
+      "anomaly_codes_found": [
+        "AN03",
+        "AN06",
+        "AN07"
+      ],
+      "country": "IT",
+      "error_type": "cross_series_inconsistency",
+      "error_type_label": "Cross-series inconsistency",
+      "expected_code": "AN07",
+      "expected_code_found": true,
+      "expected_reason_code": "CROSS_SERIES_INCONSISTENCY",
+      "found": true,
+      "id": "E10",
+      "match_window": [
+        "2017-Q2",
+        "2017-Q3"
+      ],
+      "matching_alert_ids": [
+        "AN03-IT-CREDIT-2017Q2-M2",
+        "AN06-IT-CREDIT-2017Q2-M4",
+        "AN07-IT-CREDIT-2017Q2-M1"
+      ],
+      "methods": [
+        "M1",
+        "M2",
+        "M4"
+      ],
+      "other_series_id": "IT.RATIO",
+      "periods": [
+        "2017-Q2"
+      ],
+      "series": "CREDIT",
+      "series_id": "IT.CREDIT"
+    },
+    {
+      "action": "duplicate_row",
+      "anomaly_codes_found": [
+        "AN02"
+      ],
+      "country": "GB",
+      "error_type": "duplicate_row",
+      "error_type_label": "Duplicate row",
+      "expected_code": "AN02",
+      "expected_code_found": true,
+      "expected_reason_code": "DUPLICATE",
+      "found": true,
+      "id": "E11",
+      "match_window": [
+        "2023-Q2",
+        "2023-Q3"
+      ],
+      "matching_alert_ids": [
+        "AN02-GB-RATIO-2023Q2-M0"
+      ],
+      "methods": [
+        "M0"
+      ],
+      "other_series_id": null,
+      "periods": [
+        "2023-Q2"
+      ],
+      "series": "RATIO",
+      "series_id": "GB.RATIO"
+    }
+  ],
+  "evaluated_at": "2026-12-15T15:00:06+01:00",
+  "frozen": {
+    "alert_count": 85,
+    "frozen_at": "2026-12-15T15:00:05+01:00",
+    "sha256": "afb7af73531a2965704b15b3ef015ac7b5e383a9c24685ad450841b7b67b0963"
+  },
+  "group_precision": 0.2364,
+  "matching_rule": {
+    "effective_date": "2026-12-14",
+    "file": "matching_rule_v1.0.yaml",
+    "id": "AEGIS-MATCHING-RULE",
+    "sha256": "6f4f1a696135618b1008d45e3c86e7f6f129e0654e8dd2dfd4c82e3e7c4bffd7",
+    "text": "An alert matches an error when it is on the same series_id (for AN07 the other series of the same country also counts) and its period is between the first modified period and the period just after the last one (for a deleted row: the missing period). An error is found when at least one alert matches.",
+    "version": "1.0"
+  },
+  "precision": 0.2941,
+  "recall": 1.0,
+  "register": {
+    "error_count_declared": 11,
+    "errors_read": 11,
+    "file": "error_register_v1.json",
+    "hash_check": "matches the recorded hash",
+    "sha256": "c38b2cb37d49a4838fd751f88b9133a0784221a51255553d121f905fdd866b75"
+  },
+  "run_id": "RUN-20261215-145950-test-4bf3",
+  "unmatched_alerts": [
+    {
+      "alert_id": "AN03-FR-GAP-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 4,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "FR.GAP",
+      "severity": "High"
+    },
+    {
+      "alert_id": "AN03-FR-GAP-2020Q2-M5",
+      "anomaly_code": "AN03",
+      "method": "M5",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 4,
+      "reason_code": "UNUSUAL_COMBINATION",
+      "series_id": "FR.GAP",
+      "severity": "Low"
+    },
+    {
+      "alert_id": "AN04-FR-GAP-2020Q2-M3",
+      "anomaly_code": "AN04",
+      "method": "M3",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 4,
+      "reason_code": "PERSISTENT_SHIFT",
+      "series_id": "FR.GAP",
+      "severity": "High"
+    },
+    {
+      "alert_id": "AN06-FR-GAP-2020Q2-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 4,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "FR.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-FR-RATIO-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 5,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "FR.RATIO",
+      "severity": "High"
+    },
+    {
+      "alert_id": "AN06-FR-RATIO-2020Q2-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 5,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "FR.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-ES-RATIO-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 6,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "ES.RATIO",
+      "severity": "High"
+    },
+    {
+      "alert_id": "AN06-ES-RATIO-2020Q2-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 6,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "ES.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-IT-RATIO-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 7,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "IT.RATIO",
+      "severity": "High"
+    },
+    {
+      "alert_id": "AN03-ES-GAP-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 9,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "ES.GAP",
+      "severity": "High"
+    },
+    {
+      "alert_id": "AN04-ES-GAP-2020Q2-M3",
+      "anomaly_code": "AN04",
+      "method": "M3",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 9,
+      "reason_code": "PERSISTENT_SHIFT",
+      "series_id": "ES.GAP",
+      "severity": "High"
+    },
+    {
+      "alert_id": "AN06-ES-GAP-2020Q2-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 9,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "ES.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-US-RATIO-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 10,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "US.RATIO",
+      "severity": "High"
+    },
+    {
+      "alert_id": "AN06-US-RATIO-2020Q2-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 10,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "US.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-US-GAP-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 11,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "US.GAP",
+      "severity": "High"
+    },
+    {
+      "alert_id": "AN04-US-GAP-2020Q2-M3",
+      "anomaly_code": "AN04",
+      "method": "M3",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 11,
+      "reason_code": "PERSISTENT_SHIFT",
+      "series_id": "US.GAP",
+      "severity": "High"
+    },
+    {
+      "alert_id": "AN06-US-GAP-2020Q2-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 11,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "US.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-IT-GAP-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 12,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "IT.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN04-IT-GAP-2020Q2-M3",
+      "anomaly_code": "AN04",
+      "method": "M3",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 12,
+      "reason_code": "PERSISTENT_SHIFT",
+      "series_id": "IT.GAP",
+      "severity": "High"
+    },
+    {
+      "alert_id": "AN06-FR-RATIO-2021Q1-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2021-Q1",
+      "rank": 16,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "FR.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-FR-GAP-2021Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2021-Q2",
+      "rank": 17,
+      "reason_code": "POINT_DROP",
+      "series_id": "FR.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-FR-GAP-2021Q2-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2021-Q2",
+      "rank": 17,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "FR.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-US-CREDIT-2020Q1-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q1",
+      "rank": 18,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "US.CREDIT",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-FR-RATIO-2021Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2021-Q2",
+      "rank": 19,
+      "reason_code": "POINT_DROP",
+      "series_id": "FR.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-FR-RATIO-2021Q2-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2021-Q2",
+      "rank": 19,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "FR.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-IT-GAP-2021Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2021-Q2",
+      "rank": 21,
+      "reason_code": "POINT_DROP",
+      "series_id": "IT.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-US-RATIO-2020Q3-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q3",
+      "rank": 22,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "US.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-IT-RATIO-2021Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2021-Q2",
+      "rank": 24,
+      "reason_code": "POINT_DROP",
+      "series_id": "IT.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-DE-RATIO-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 25,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "DE.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-DE-RATIO-2020Q2-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 25,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "DE.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-DE-GAP-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 26,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "DE.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-DE-GAP-2020Q2-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 26,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "DE.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-DE-GAP-2014Q4-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2014-Q4",
+      "rank": 27,
+      "reason_code": "POINT_DROP",
+      "series_id": "DE.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-DE-GAP-2014Q4-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2014-Q4",
+      "rank": 27,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "DE.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-DE-CREDIT-2014Q4-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2014-Q4",
+      "rank": 28,
+      "reason_code": "POINT_DROP",
+      "series_id": "DE.CREDIT",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-FR-GAP-2021Q1-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2021-Q1",
+      "rank": 29,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "FR.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-ES-RATIO-2020Q4-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q4",
+      "rank": 30,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "ES.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-ES-RATIO-2020Q4-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q4",
+      "rank": 30,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "ES.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-ES-CREDIT-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 31,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "ES.CREDIT",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-US-RATIO-2020Q4-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q4",
+      "rank": 33,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "US.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-DE-RATIO-2014Q4-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2014-Q4",
+      "rank": 34,
+      "reason_code": "POINT_DROP",
+      "series_id": "DE.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-DE-GAP-2021Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2021-Q2",
+      "rank": 35,
+      "reason_code": "POINT_DROP",
+      "series_id": "DE.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-FR-GAP-2023Q2-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2023-Q2",
+      "rank": 36,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "FR.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-US-CREDIT-2021Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2021-Q2",
+      "rank": 37,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "US.CREDIT",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-GB-RATIO-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 38,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "GB.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-IT-RATIO-2020Q3-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q3",
+      "rank": 39,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "IT.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-GB-GAP-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 40,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "GB.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-US-GAP-2021Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2021-Q2",
+      "rank": 41,
+      "reason_code": "POINT_DROP",
+      "series_id": "US.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-GB-CREDIT-2025Q1-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2025-Q1",
+      "rank": 42,
+      "reason_code": "POINT_DROP",
+      "series_id": "GB.CREDIT",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-GB-CREDIT-2025Q1-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2025-Q1",
+      "rank": 42,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "GB.CREDIT",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-IT-RATIO-2022Q1-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2022-Q1",
+      "rank": 43,
+      "reason_code": "POINT_DROP",
+      "series_id": "IT.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-FR-CREDIT-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 44,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "FR.CREDIT",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-US-RATIO-2020Q1-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q1",
+      "rank": 45,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "US.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-FR-GAP-2016Q1-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2016-Q1",
+      "rank": 46,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "FR.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN06-US-RATIO-2021Q2-M4",
+      "anomaly_code": "AN06",
+      "method": "M4",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2021-Q2",
+      "rank": 47,
+      "reason_code": "PEER_DIVERGENCE",
+      "series_id": "US.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-US-GAP-2020Q1-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q1",
+      "rank": 48,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "US.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-ES-GAP-2016Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2016-Q2",
+      "rank": 49,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "ES.GAP",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-IT-RATIO-2015Q4-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2015-Q4",
+      "rank": 50,
+      "reason_code": "POINT_DROP",
+      "series_id": "IT.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-ES-RATIO-2018Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2018-Q2",
+      "rank": 51,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "ES.RATIO",
+      "severity": "Medium"
+    },
+    {
+      "alert_id": "AN03-US-CREDIT-2020Q2-M2",
+      "anomaly_code": "AN03",
+      "method": "M2",
+      "note": "Not linked to a deliberate change. It may be a genuine movement in the original BIS data (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.",
+      "period": "2020-Q2",
+      "rank": 52,
+      "reason_code": "POINT_SPIKE",
+      "series_id": "US.CREDIT",
+      "severity": "Medium"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+# AEGIS matching rule (how a frozen test run is compared with the sealed error register)
+# SRS: FR-EVAL-02 (rule fixed before the first comparison), FR-EVAL-01 (compare only frozen runs),
+#      FR-EVAL-03 (recall, precision, unmatched alerts). Decision D-008: the register path is written
+#      HERE and nowhere else; only aegis/evaluation/ reads this file's register section.
+# Owner: evidence-engineer. Never edited after the first comparison: a change creates v1.1.
+
+matching_rule:
+  id: AEGIS-MATCHING-RULE
+  version: "1.0"
+  effective_date: "2026-12-14"
+  owner_role: Model/data specialist
+  fixed_before_first_comparison: true
+  applies_to_dataset: test          # the register describes the errors injected in the test dataset
+  text: >-
+    An alert matches an error when it is on the same series_id (for AN07 the other series of the
+    same country also counts) and its period is between the first modified period and the period
+    just after the last one (for a deleted row: the missing period). An error is found when at least
+    one alert matches.
+
+register:
+  path: data/sealed/error_register_v1.json
+  hash_file: data/sealed/REGISTER_HASH.txt
+
+rule:
+  # 1. Series: the alert's series_id must equal the error's series_id ...
+  same_series: true
+  # ... except for alerts with these anomaly codes, where the other series of the same country also
+  # counts (DT-03 compares CREDIT and RATIO; the alert is attached to CREDIT, decision D-015).
+  cross_series_alert_codes: [AN07]
+  cross_series_pair: [CREDIT, RATIO]
+  # 2. Period: first modified period <= alert period <= (last modified period + this many quarters).
+  quarters_after_last_modified: 1
+  # 3. Deleted row (missing row): only the missing period itself matches.
+  deleted_row_error_types: [missing_row, deleted_row, missing_period, delete_row]
+  deleted_row_quarters_after: 0
+  # 4. An error is found when at least this many alerts match it.
+  min_matching_alerts: 1
+
+counting:
+  unit: alert                        # precision counts alert records (one per method), not groups
+  recall: errors_found / errors_total
+  precision: alerts_matching_an_error / alerts_total
+  include_run_level_alerts: false    # AN08 evidence-gap alerts are about the pack, not the data
+  unmatched_alert_note: >-
+    Not linked to a deliberate change. It may be a genuine movement in the original BIS data
+    (for example COVID 2020 or the 2021-2023 inflation period) and still needs review.

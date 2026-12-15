@@ -1,0 +1,176 @@
+{
+  "methods": [
+    {
+      "history_window": "whole dataset (2010-Q1 to 2026-Q2)",
+      "method": "M0",
+      "name": "Data-quality rules (DQ-01 to DQ-05)",
+      "parameters": {
+        "limits": {
+          "CREDIT": {
+            "max": null,
+            "min": 1e-06
+          },
+          "GAP": {
+            "max": 150.0,
+            "min": -150.0
+          },
+          "RATIO": {
+            "max": 1000.0,
+            "min": 0.0
+          }
+        },
+        "periods": {
+          "expected_quarters_per_series": 66,
+          "first": "2010-Q1",
+          "last": "2026-Q2"
+        },
+        "stop_if_excluded_pct_above": 20.0
+      },
+      "seed": null,
+      "seed_note": "not applicable: deterministic rules, no randomness",
+      "version": "DQ-01 v1.0; DQ-02 v1.0; DQ-03 v1.0; DQ-04 v1.0; DQ-05 v1.0"
+    },
+    {
+      "history_window": "Not applicable (rules look only at consecutive quarters)",
+      "method": "M1",
+      "name": "Rule checks (stale series, cross-series)",
+      "parameters": {
+        "cross_series": {
+          "control_id": "DT-03",
+          "credit_series": "CREDIT",
+          "formula": "implied GDP = credit / ratio x 100; change % quarter on quarter",
+          "max_implied_gdp_change_pct": 6.0,
+          "ratio_series": "RATIO",
+          "severity": "High"
+        },
+        "stale": {
+          "comparison": "equal after rounding to series decimals",
+          "control_id": "DT-02",
+          "decimals": {
+            "CREDIT": 3,
+            "GAP": 4,
+            "RATIO": 1
+          },
+          "min_identical": 3,
+          "severity": "Medium"
+        }
+      },
+      "seed": "not applicable",
+      "version": "M1_RULES (DT-02 v1.0; DT-03 v1.0)"
+    },
+    {
+      "history_window": "Previous 20 quarterly changes of the same series (at least 12); data 2010-Q1 to 2026-Q2",
+      "method": "M2",
+      "name": "Robust z-score (median and MAD)",
+      "parameters": {
+        "change": {
+          "CREDIT": "log_pct",
+          "GAP": "diff",
+          "RATIO": "diff"
+        },
+        "high_if_score_at_least": 7.0,
+        "min_history": 12,
+        "one_off_merge": "move back next quarter merged into the first alert",
+        "spread": "1.4826 x MAD (mean absolute deviation if MAD = 0)",
+        "threshold": 3.5,
+        "window": 20
+      },
+      "seed": "not applicable",
+      "version": "M2_ROBUST_Z v1.0"
+    },
+    {
+      "history_window": "Whole series 2010-Q1 to 2026-Q2 for the change points; levels compared over 4 quarters before and after each change point; usual trend from the changes inside those windows",
+      "method": "M3",
+      "name": "Change-point (PELT) with level comparison",
+      "parameters": {
+        "algorithm": "pelt",
+        "compare_quarters": 4,
+        "expected_level": "average of the previous quarters moved forward by the median quarterly change inside both windows (change at the split left out)",
+        "hold_fraction": 0.5,
+        "min_duration_quarters": 4,
+        "min_relative_shift": 0.1,
+        "min_size": 3,
+        "model": "l2",
+        "penalty": 8.0,
+        "score_scale_threshold": 3.5,
+        "severity": "High",
+        "standardisation": "quarterly changes minus series median, divided by 1.4826 x MAD",
+        "zero_crossing_series": "shift compared with the series' usual 4-quarter level moves (robust z >= robust_z.threshold) instead of a relative shift"
+      },
+      "seed": "not applicable",
+      "version": "M3_PELT v1.0"
+    },
+    {
+      "history_window": "Previous 20 quarters of the country's deviation from the peer median (at least 12); data 2010-Q1 to 2026-Q2",
+      "method": "M4",
+      "name": "Peer divergence (country vs peer median)",
+      "parameters": {
+        "comparison_group": "the other countries of the profile, same series, same quarter",
+        "countries": [
+          "FR",
+          "DE",
+          "IT",
+          "ES",
+          "GB",
+          "US"
+        ],
+        "min_history": 12,
+        "one_off_merge": "move back next quarter merged into the first alert",
+        "severity": "Medium",
+        "spread": "1.4826 x MAD of the country's past peer deviations",
+        "threshold": 3.5,
+        "window": 20
+      },
+      "seed": "not applicable",
+      "version": "M4_PEERS v1.0"
+    },
+    {
+      "history_window": "Whole history of each country's features (2010-Q1 to 2026-Q2) for the standardisation; one forest on all country-quarters with complete features (at least 12 per country)",
+      "method": "M5",
+      "name": "Isolation forest (unusual combination of movements)",
+      "parameters": {
+        "change": {
+          "CREDIT": "log_pct",
+          "GAP": "diff",
+          "RATIO": "diff"
+        },
+        "contamination": 0.02,
+        "countries": [
+          "FR",
+          "DE",
+          "IT",
+          "ES",
+          "GB",
+          "US"
+        ],
+        "feature_series": [
+          "CREDIT",
+          "RATIO",
+          "GAP"
+        ],
+        "features": [
+          "change_credit",
+          "change_ratio",
+          "change_gap",
+          "peer_dev"
+        ],
+        "max_depth": "ceil(log2(subsample size))",
+        "max_samples": 256,
+        "min_history": 12,
+        "n_estimators": 200,
+        "peer_series": "CREDIT",
+        "random_seed": 42,
+        "score": "2^(-mean path length / c(subsample size)), Liu et al. 2008, pure numpy",
+        "score_threshold": 0.7,
+        "severity": "Low",
+        "standardisation": "per country and feature: (x - median) / (1.4826 x MAD) of the country's whole history (mean absolute deviation if MAD = 0)",
+        "threshold_rule": "score > score_threshold",
+        "usual_range_spreads": 2.0
+      },
+      "seed": 42,
+      "version": "M5_IFOREST v1.0"
+    }
+  ],
+  "random_seed": 42,
+  "run_id": "RUN-20261215-150002-reference-6b69"
+}
