@@ -161,6 +161,14 @@ def walk(base: str, shots: Path | None) -> list[str]:
                    "input:visible, textarea:visible, nav[aria-label='Main menu'] a:visible")
             for el in page.locator(sel).all():
                 box = el.bounding_box()
+                kind = (el.get_attribute("type") or "").lower()
+                if box and kind in ("checkbox", "radio") and box["height"] < MIN_TARGET_PX - 0.5:
+                    # a small tick box wrapped in its <label>: the clickable target is the label (B6 /trends)
+                    lab = el.evaluate("""e => { const l = e.closest('label');
+                        if (!l) return null; const r = l.getBoundingClientRect();
+                        return {height: r.height, width: r.width}; }""")
+                    if lab is not None:
+                        box = lab
                 if box and box["height"] <= 2 and box["width"] <= 2:
                     # visually hidden radio/checkbox: the clickable target is its <label> (choice card)
                     box = el.evaluate("""e => { const l = e.closest('label') ||

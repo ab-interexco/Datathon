@@ -59,3 +59,5 @@ Plan: docs/05_UI_REDESIGN.md. Chosen design: docs/design/D_*.dc.html. Business l
 | B7 | Polish + QA + screenshots + docs | ui-ux-designer, tech-writer, qa-tester | Polish + docs + 13 screenshots delivered (D-057..D-059) – final QA next | – | 2026-12-15 |
 
 **Paused 2026-12-14 at the user's request.** To resume: finish B6 screens (web/src/pages/{Practice,Checks,TimingTest,Trends,Settings}.tsx, D-08/D-09/D-10), QA B6, then B7 (polish, B7 list of D-052, screenshots, README/DEMO_SCRIPT/TRACEABILITY, qa/UI_QA_REPORT.md, final Lead run of evaluate on a new practice check).
+
+**Lead end-to-end check (2026-12-15 09:58, scratch runs folder, not official):** new practice check RUN-20261215-095803-test-9d83 started through the new API → 82 alerts, alert-list fingerprint 8b570c59… (identical to the official test run) → locked (freeze) → compared (evaluate, run by the Lead as allowed by CLAUDE.md §5.3): 11 of 11 found, precision 0.2805 (23/82), group precision 0.2222 – identical to the official evaluation. Practice results page renders it with no page error. Official runs untouched.

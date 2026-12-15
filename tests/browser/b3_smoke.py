@@ -107,7 +107,8 @@ def walk(base: str, shots: Path | None) -> list[str]:
         check(str(sev["High"]) in main and str(sev["Medium"]) in main, "/alerts: importance counts missing")
         badge = page.locator("nav[aria-label='Main menu'] a", has_text="Things to check").inner_text()
         check(str(api_all["counts"]["open"]) in badge, f"menu badge {badge!r} does not show the undecided count")
-        csv_link = page.get_by_role("link", name="Download the whole list (CSV)")
+        # B6 (D-055): the link downloads the list as filtered on screen ("Download this list (CSV)")
+        csv_link = page.get_by_role("link", name="Download this list (CSV)")
         check(csv_link.count() == 1, "/alerts: CSV download link missing")
         if csv_link.count():
             href = csv_link.get_attribute("href") or ""
@@ -133,6 +134,11 @@ def walk(base: str, shots: Path | None) -> list[str]:
         check("filtered from 82" in page.locator("main").inner_text(), "filter IT: 'filtered from 82' missing")
         where = rows.locator("th").all_inner_texts()
         check(all("Italy" in w for w in where), f"filter IT: rows not about Italy: {where[:3]}")
+        it_href = page.get_by_role("link", name="Download this list (CSV)").get_attribute("href") or ""
+        check("country=IT" in it_href, f"filter IT: CSV link does not carry the filter ({it_href!r})")
+        it_csv = ctx.request.get(base + it_href if it_href.startswith("/") else it_href)
+        check(it_csv.status == 200 and len(list(__import__("csv").DictReader(__import__("io").StringIO(it_csv.text())))) == api_it["filtered"],
+              f"filter IT: CSV rows != {api_it['filtered']}")
 
         # ---- select a row (an M2 one if any) -> address, summary, chart
         target_i = next((i for i, a in enumerate(api_it["alerts"]) if a["method"] == "M2"), 1)
