@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import PROJECT_ROOT
+from conftest import PROJECT_ROOT, sign_in
 
 fastapi_testclient = pytest.importorskip("fastapi.testclient")
 TestClient = fastapi_testclient.TestClient
@@ -65,7 +65,7 @@ def _client(runs: Path, monkeypatch):
     monkeypatch.setenv("AEGIS_RUNS_DIR", str(runs))
     from api.main import app
 
-    return TestClient(app, raise_server_exceptions=False)
+    return sign_in(TestClient(app, raise_server_exceptions=False))
 
 
 @pytest.fixture
@@ -185,7 +185,8 @@ def test_EV_04_replay_job_identical_and_writes_only_replay_files(own) -> None:
     before_orig = _snapshot(orig)
     before_test = _snapshot(runs / TEST_ID)
     before_names = {p.name for p in runs.iterdir()}
-    assert c.post(f"/api/runs/{REF_ID}/replay", json={"run_by": "  "}).status_code == 422
+    from api.main import app  # D-065: not signed in -> 401, nothing started (run_by is never asked)
+    assert TestClient(app).post(f"/api/runs/{REF_ID}/replay", json={"run_by": "qa-b5"}).status_code == 401
     r = c.post(f"/api/runs/{REF_ID}/replay", json={"run_by": "qa-b5"})
     assert r.status_code == 202, r.text
     b = r.json()

@@ -66,7 +66,9 @@ def snapshot() -> dict:
 
 
 def fresh() -> TestClient:
-    return TestClient(m.app, base_url=HOST, raise_server_exceptions=False)
+    cl = TestClient(m.app, base_url=HOST, raise_server_exceptions=False)
+    cl.post("/api/identity", json={"email": "qa.public@example.com"})  # D-065 sign-in (no passcode needed)
+    return cl
 
 
 c = fresh()
@@ -197,9 +199,10 @@ report["session_unlocked"] = call(c, "GET", "/api/session").json()
 
 # ------------------------------------------------------------------ 7. every write with the cookie
 withcookie = {}
+c.post("/api/identity", json={"email": "qa.public@example.com"})  # D-065: the no-cookie pass above signed out
 for meth, p in write_routes:
     url = fill(p)
-    if p in ("/api/lock",):
+    if p in ("/api/lock", "/api/identity/sign-out"):
         continue
     r = call(c, meth, url, json={})
     withcookie[f"{meth} {p}"] = [r.status_code, r.json().get("detail") if "json" in r.headers.get("content-type", "") else None]

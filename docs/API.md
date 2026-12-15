@@ -1,6 +1,6 @@
 # AEGIS – Web API (for the React interface)
 
-Version 2.2 · batches B1–B6 + Import new data (D-043…D-061, defects D-07, D-11, D-13) · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`, `api/review_view.py`, `api/evidence_view.py`, `api/practice_view.py`, `api/more_view.py`, `api/imports_view.py`
+Version 2.3 · batches B1–B6 + Import new data (D-043…D-061, defects D-07, D-11, D-13) · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`, `api/review_view.py`, `api/evidence_view.py`, `api/practice_view.py`, `api/more_view.py`, `api/imports_view.py`
 
 A thin local API over the existing `aegis` package (docs/05_UI_REDESIGN.md §3). **No business logic lives in the API:** every endpoint calls an existing `aegis` function and returns its result as JSON. Official names (statuses, severities, review statuses, control results) are returned exactly as stored; the interface turns them into simple words (`web/src/lib/words.ts`).
 
@@ -455,7 +455,7 @@ aegis has **no monitoring function** (the classic page assembles it from the run
 
 
 ## 8. Endpoint index
-B1 `GET /api/health` · `GET /api/runs` · `GET /api/runs/{id}` — B2 `POST /api/runs` · `GET /api/jobs` · `GET /api/jobs/{job_id}` · `GET /api/datasets` · `GET /api/profiles` — B3 `GET /api/runs/{id}/alerts` · `GET /api/runs/{id}/alerts.csv` · `GET /api/runs/{id}/alerts/{alert_id}` — B4 `GET /api/review-rules` · `GET|POST /api/runs/{id}/reviews` · `GET /api/runs/{id}/alerts/{alert_id}/reviews` · `POST /api/runs/{id}/close-review` · `GET /api/runs/{id}/feedback.csv` — B5 `GET /api/runs/{id}/evidence` · `POST /api/runs/{id}/verify` · `POST /api/runs/{id}/replay` · `GET /api/runs/{id}/files/{path}` · `GET /api/runs/{id}/evidence/{k}/download` — B6 `GET /api/runs/{id}/evaluation` · `POST /api/runs/{id}/freeze` · `POST /api/runs/{id}/evaluate` · `GET /api/reviewer-time/settings` · `GET|POST /api/reviewer-time/sessions` · `GET /api/reviewer-time/sessions/{id}` · `GET /api/reviewer-time/sessions/{id}/alerts` · `POST /api/reviewer-time/sessions/{id}/decisions` · `GET /api/reviewer-time/sessions/{id}/results` · `GET /api/reviewer-time/summary` · `GET /api/reviewer-time/sessions/{id}/results.md` · `GET /api/reviewer-time/summary.md` · `GET /api/monitoring` · `GET /api/settings` · `GET /api/catalogue` · `GET|POST /api/changes` — D-053 `POST /api/profiles/activate` — D-060 `POST /api/imports` · `GET /api/imports` · `GET /api/imports/template.csv` · `GET /api/datasets/{key}/file.csv` — D-064 `GET /api/session` · `POST /api/unlock` · `POST /api/lock`.
+B1 `GET /api/health` · `GET /api/runs` · `GET /api/runs/{id}` — B2 `POST /api/runs` · `GET /api/jobs` · `GET /api/jobs/{job_id}` · `GET /api/datasets` · `GET /api/profiles` — B3 `GET /api/runs/{id}/alerts` · `GET /api/runs/{id}/alerts.csv` · `GET /api/runs/{id}/alerts/{alert_id}` — B4 `GET /api/review-rules` · `GET|POST /api/runs/{id}/reviews` · `GET /api/runs/{id}/alerts/{alert_id}/reviews` · `POST /api/runs/{id}/close-review` · `GET /api/runs/{id}/feedback.csv` — B5 `GET /api/runs/{id}/evidence` · `POST /api/runs/{id}/verify` · `POST /api/runs/{id}/replay` · `GET /api/runs/{id}/files/{path}` · `GET /api/runs/{id}/evidence/{k}/download` — B6 `GET /api/runs/{id}/evaluation` · `POST /api/runs/{id}/freeze` · `POST /api/runs/{id}/evaluate` · `GET /api/reviewer-time/settings` · `GET|POST /api/reviewer-time/sessions` · `GET /api/reviewer-time/sessions/{id}` · `GET /api/reviewer-time/sessions/{id}/alerts` · `POST /api/reviewer-time/sessions/{id}/decisions` · `GET /api/reviewer-time/sessions/{id}/results` · `GET /api/reviewer-time/summary` · `GET /api/reviewer-time/sessions/{id}/results.md` · `GET /api/reviewer-time/summary.md` · `GET /api/monitoring` · `GET /api/settings` · `GET /api/catalogue` · `GET|POST /api/changes` — D-053 `POST /api/profiles/activate` — D-060 `POST /api/imports` · `GET /api/imports` · `GET /api/imports/template.csv` · `GET /api/datasets/{key}/file.csv` — D-064 `GET /api/session` · `POST /api/unlock` · `POST /api/lock` — D-065 `GET|POST /api/identity` · `POST /api/identity/sign-out`.
 
 ## 9. Parity with the classic Streamlit pages (D-053 check)
 
@@ -546,3 +546,37 @@ Deletes the cookie → `{"can_edit": false, "message": "Editing is locked."}`.
 ### Starting a public instance
 - **This PC + Cloudflare quick tunnel (now):** from a separate folder made by `git archive HEAD` **without data/sealed**: `set AEGIS_PUBLIC_MODE=1`, `set AEGIS_EDITOR_PASSCODE=<team passcode>`, optional `set AEGIS_SESSION_SECRET=<long random text>` (keeps people unlocked across restarts), optional `set PORT=8000`, then `.venv\Scripts\python -m api` (binds `bind_host` = 127.0.0.1 from the settings, override `AEGIS_BIND_HOST`; trusts forwarded headers) and `cloudflared tunnel --url http://localhost:8000`. Runs and imports are written inside that folder (or `AEGIS_RUNS_DIR` / `AEGIS_IMPORTS_DIR`).
 - **Render (permanent option):** `Dockerfile` + `render.yaml` (branch v1, free plan, health check `/api/health`). Environment variables on Render: `AEGIS_PUBLIC_MODE=1` (set by the blueprint and the image), **`AEGIS_EDITOR_PASSCODE` (you type it in the Render dashboard)**, `AEGIS_SESSION_SECRET` (generated by the blueprint). `PORT` is given by Render.
+
+## 12. Sign-in by email – the person's identity (D-065)
+
+**Identification, not proof of identity.** The person types an email address; there is **no password and no email is sent**. Anyone can type any address. The address is used as the person's name in every record they make. On the online demo, the team passcode (§11) still protects writing. Settings: `config/identity_settings_v1.0.yaml` (email pattern, max length 254, cookie name `aegis_identity`, max age 12 h, masking rule). Module: `api/identity.py`.
+
+### Endpoints
+| Endpoint | Answer |
+|---|---|
+| `POST /api/identity {email}` | Trimmed + lower case, then checked (one @, no spaces, a dot in the part after the @, ≤ 254 characters). **200** `{"signed_in": true, "email": "anna@interexco.fr"}` + cookie `aegis_identity` (signed with the same secret mechanism as the editing cookie: `AEGIS_SESSION_SECRET`, else random per start – so on the team PC people sign in again after a restart; `HttpOnly; SameSite=Strict; Path=/; Max-Age=43200`, `Secure` in public mode). Not valid → **422** `{"detail": "Please type a valid email address, for example name@company.com.", "fields": [{"field": "email", "message": <same>}]}`. Public mode: needs **no passcode**; 5 invalid tries from one client → **429** `{"detail": "Too many attempts. Please wait 60 seconds and try again."}` (same brake as the passcode, separate counter). |
+| `GET /api/identity` | `{"signed_in": true, "email": "…"}` or `{"signed_in": false, "email": null}` |
+| `POST /api/identity/sign-out` | Deletes the cookie → `{"signed_in": false, "email": null}` |
+| `GET /api/session` | now also has `email` (the signed-in address or null) |
+
+### Every write takes the person from the sign-in
+Without a valid sign-in cookie these answer **401** `{"detail": "Please sign in with your email first."}` (checked first; in public mode the passcode lock of §11 comes before it). Any person field sent by the client is **ignored** (same pattern as D-050) and no longer asked: the UI removes these fields.
+
+| Endpoint | Ignored body field (now optional) | Filled by the server with the email into |
+|---|---|---|
+| `POST /api/runs` | `run_by` | run.json `run_by` (job `run_by`) |
+| `POST /api/imports` (form) | `uploaded_by` | meta `uploaded_by`, `sources[0].uploaded_by` |
+| `POST /api/runs/{id}/reviews` | `reviewer_id` | reviews.jsonl `reviewer_id` |
+| `POST /api/runs/{id}/close-review` | `closed_by` | answer `closed_by` (server log) |
+| `POST /api/runs/{id}/replay` | `run_by` (body now optional) | replay run `run_by` |
+| `POST /api/runs/{id}/freeze` | `by` (body now optional) | frozen.json `frozen_by` |
+| `POST /api/runs/{id}/evaluate` | `by` (body now optional) | server log |
+| `POST /api/reviewer-time/sessions` | `reviewer_id` | session `reviewer_id` (the participant) |
+| `POST /api/reviewer-time/sessions/{id}/decisions` | – | only the session's participant may record: another signed-in person → **403** `{"detail": "This timing session belongs to another person: only they can record its decisions."}` |
+| `POST /api/changes` | `requested_by`, `approved_by` | change log `requested_by` **and** `approved_by` (only the control owner may submit, so the submitter approves) |
+| `POST /api/profiles/activate` | `by` | active_profile.jsonl `set_by` |
+
+Removed messages: "Please type your name or ID." (fields `run_by`, `closed_by`, `by`, `uploaded_by`), aegis' "A reviewer ID is required." / "Reviewer ID is required." and "'requested by' is required." can no longer occur through the API. Role checks (reviewer, control owner) are unchanged: the role stays a separate choice. aegis/ is unchanged; nothing already in runs/ is rewritten.
+
+### Masking in public mode
+In public mode every `/api/` answer and download (JSON, CSV, text, HTML, Markdown, YAML, JSON Lines, and every text member of a ZIP) has **other people's** email addresses masked: first character + `***` + `@domain`, e.g. `a***@interexco.fr` (`mask_keep_chars`, `mask_text`). The signed-in person sees their own address in full. Run lists, run pages, decision history, change log, timing tests, imports, alerts.csv, feedback.csv, run files and evidence ZIPs are all covered. A masked download differs from the stored file, so its fingerprints (SHA-256) no longer match the manifest: check integrity with **Verify** (server side, on the stored files) or on the team PC. On the team PC (local mode) addresses are shown in full.

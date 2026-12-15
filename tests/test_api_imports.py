@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 import pytest
 import yaml
 
-from conftest import PROJECT_ROOT
+from conftest import PROJECT_ROOT, QA_EMAIL, sign_in
 
 fastapi_testclient = pytest.importorskip("fastapi.testclient")
 TestClient = fastapi_testclient.TestClient
@@ -145,6 +145,7 @@ def sc(tmp_path, monkeypatch):
     from api.main import app
 
     with TestClient(app, raise_server_exceptions=False) as c:
+        sign_in(c)
         yield {"root": root, "runs": runs, "imports": imports, "c": c, "mp": monkeypatch}
 
 
@@ -175,7 +176,7 @@ def test_D060_renamed_reference_copy_same_61_alerts_and_saved_bytes(sc) -> None:
     iid = b["import_id"]
     today = datetime.now(_tz()).date().isoformat()
     assert iid.startswith("my_credit_data_copy_") and b["file_name"] == f"{iid}.csv"
-    assert b["original_name"] == "my credit data (copy).csv" and b["uploaded_by"] == "qa-imp" and b["label"] == "copy test"
+    assert b["original_name"] == "my credit data (copy).csv" and b["uploaded_by"] == QA_EMAIL and b["label"] == "copy test"  # D-065
     assert b["rows"] == 1188 and b["columns"] == REQUIRED
     assert b["countries"] == ["DE", "ES", "FR", "GB", "IT", "US"] and b["series"] == ["CREDIT", "GAP", "RATIO"]
     assert (b["first_period"], b["last_period"]) == ("2010-Q1", "2026-Q2")
@@ -185,7 +186,7 @@ def test_D060_renamed_reference_copy_same_61_alerts_and_saved_bytes(sc) -> None:
     assert meta["sha256"] == b["sha256"] == hashlib.sha256(REF_BYTES).hexdigest()
     assert meta["dataset_name"] == "imported" and meta["file_name"] == b["file_name"] and meta["row_count"] == 1188
     assert meta["download_date"] == today and meta["import_id"] == iid and meta["columns"] == REQUIRED
-    assert meta["sources"] == [{"dataset": "user upload", "file": "my credit data (copy).csv", "uploaded_by": "qa-imp"}]
+    assert meta["sources"] == [{"dataset": "user upload", "file": "my credit data (copy).csv", "uploaded_by": QA_EMAIL}]
     assert sorted(p.name for p in imports.iterdir()) == sorted([b["file_name"], f"{iid}.meta.json"])
     assert c.get("/api/imports").json() == [b]
     assert c.get("/api/datasets").json()[-1]["latest_import"] == b
@@ -304,12 +305,13 @@ def test_D060_import_precheck_422(sc, name, data, field, msg) -> None:
 
 def test_D060_import_form_422_missing_name_and_file(sc) -> None:
     c = sc["c"]
-    r = c.post("/api/imports", data={"uploaded_by": " "}, files={"file": ("a.csv", REF_BYTES, "text/csv")})
-    assert r.status_code == 422 and r.json()["fields"] == [{"field": "uploaded_by", "message": "Please type your name or ID."}]
+    from api.main import app  # D-065: not signed in -> 401; uploaded_by is never asked (sign-in email)
+    r = TestClient(app).post("/api/imports", data={"uploaded_by": "qa"}, files={"file": ("a.csv", REF_BYTES, "text/csv")})
+    assert r.status_code == 401 and r.json() == {"detail": "Please sign in with your email first."}
     r = c.post("/api/imports", data={"uploaded_by": "qa"})
     assert r.status_code == 422 and r.json()["fields"] == [{"field": "file", "message": "Please choose a file to import."}]
     r = c.post("/api/imports", data={})
-    assert r.status_code == 422 and {f["field"] for f in r.json()["fields"]} == {"uploaded_by", "file"}
+    assert r.status_code == 422 and {f["field"] for f in r.json()["fields"]} == {"file"}
     assert list(sc["imports"].iterdir()) == []
 
 

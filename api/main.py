@@ -38,7 +38,7 @@ from starlette.routing import Match
 
 from aegis.version import AEGIS_VERSION
 from api import API_VERSION
-from api import (alerts_view, evidence_view, imports_view, jobs, more_view, practice_view, public_mode,
+from api import (alerts_view, evidence_view, identity, imports_view, jobs, more_view, practice_view, public_mode,
                  review_view, views)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -93,6 +93,15 @@ app = FastAPI(
 def _error(status: int, message: str, **extra: Any) -> JSONResponse:
     return JSONResponse(status_code=status, content={"detail": message, **extra},
                         headers={"Cache-Control": "no-store"})
+
+
+def _who(request: Request) -> tuple[Optional[str], Optional[JSONResponse]]:
+    """(signed-in email, None) or (None, 401 "Please sign in with your email first.") (D-065).
+    Every write that records a person takes it from here; client-sent person fields are ignored."""
+    email = identity.current(request)
+    if not email:
+        return None, _error(401, identity.NOT_SIGNED_IN)
+    return email, None
 
 
 def _startup_check() -> None:
@@ -152,7 +161,30 @@ async def _guard(request: Request, call_next):
         response = _error(500, GENERIC_ERROR)
     if request.url.path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
+        if public:
+            response = await _masked(request, response)
     return _with_security_headers(response) if public else response
+
+
+async def _masked(request: Request, response):
+    """Public mode (D-065): other people's email addresses are masked in every API answer and
+    download (JSON, text, CSV, HTML, Markdown, ZIP members); the signed-in person's own address
+    stays in full. Local use: never called."""
+    try:
+        s = identity.load_settings()
+    except Exception:  # noqa: BLE001 - no settings: mask nothing rather than fail every answer
+        log.exception("Identity settings could not be read")
+        return response
+    if request.url.path.rstrip("/") in ("/api/identity", "/api/identity/sign-out"):
+        return response  # only the requester's own address
+    if not identity.should_mask(response.headers.get("content-type", ""), s):
+        return response
+    body = b""
+    async for chunk in response.body_iterator:
+        body += chunk if isinstance(chunk, bytes) else chunk.encode("utf-8")
+    masked = identity.mask_bytes(body, response.headers.get("content-type", ""), s, identity.current(request))
+    headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
+    return Response(content=masked, status_code=response.status_code, headers=headers)
 
 
 def _with_security_headers(response):
@@ -286,7 +318,7 @@ class StartRunBody(BaseModel):
     """Body of POST /api/runs. Defaults let the API answer with its own plain field messages."""
 
     dataset: str = ""
-    run_by: str = ""
+    run_by: Optional[str] = None  # ignored (D-065): the signed-in email is used
     profile_version: Optional[str] = None
     import_id: Optional[str] = None  # dataset "imported" (D-060): which saved import to check
 
@@ -297,19 +329,21 @@ def _settings_error(exc: Exception) -> HTTPException:
 
 
 @app.post("/api/runs", status_code=202, tags=["runs"])
-def start_run(body: StartRunBody) -> JSONResponse:
+def start_run(body: StartRunBody, request: Request) -> JSONResponse:
     """Start a check (FR-UI-01): aegis.pipeline.runner.run(RunRequest(dataset, run_by, profile_path))
     in the background; answers at once with a job id to poll (GET /api/jobs/{job_id})."""
     from aegis.config import ConfigError, load_app_settings, load_profile
     from aegis.context import default_profile_path
     from aegis.models import RunRequest
 
+    run_by, refused = _who(request)  # D-065: the signed-in email; body.run_by is ignored
+    if refused:
+        return refused
     try:
         app_settings = load_app_settings()
     except ConfigError as exc:
         raise _settings_error(exc) from None
     dataset = (body.dataset or "").strip()
-    run_by = (body.run_by or "").strip()
     fields: list[dict] = []
     imp_settings = _import_settings_or_none()
     imp_key = imp_settings["dataset_key"] if imp_settings else None
@@ -328,8 +362,6 @@ def start_run(body: StartRunBody) -> JSONResponse:
     elif not app_settings.dataset_file(dataset).is_file():
         fields.append({"field": "dataset", "message": "The data file for this choice was not found: "
                        + app_settings.datasets[dataset].file})
-    if not run_by:
-        fields.append({"field": "run_by", "message": "Please type your name or ID."})
     profile_path: Optional[str] = None
     if body.profile_version:
         from aegis.governance.change import profile_versions
@@ -518,7 +550,7 @@ class DecisionBody(BaseModel):
     model_config = {"extra": "allow"}
     alert_id: Optional[str] = None
     status: Optional[str] = None
-    reviewer_id: Optional[str] = None
+    reviewer_id: Optional[str] = None  # ignored (D-065): the signed-in email is used
     reason: Optional[str] = None
     proposed_action: Optional[str] = None
     why_valid: Optional[str] = None
@@ -530,7 +562,7 @@ class DecisionBody(BaseModel):
 
 
 class CloseBody(BaseModel):
-    closed_by: str = ""
+    closed_by: Optional[str] = None  # ignored (D-065)
     role: Optional[str] = None
 
 
@@ -565,12 +597,16 @@ def get_reviews(run_id: str) -> dict:
 
 
 @app.post("/api/runs/{run_id}/reviews", status_code=201, tags=["review"])
-def post_review(run_id: str, body: DecisionBody):
+def post_review(run_id: str, body: DecisionBody, request: Request):
     """Save a decision (FR-REV-02/03): role check (FR-UI-11), then aegis record_decision
     (validate_decision + append version n+1). 422 lists every aegis message, mapped to its field."""
+    who, refused = _who(request)
+    if refused:
+        return refused
     run_dir = _run_dir(run_id)
     data = body.model_dump()
     data.update(body.model_extra or {})
+    data["reviewer_id"] = who  # D-065: the client's reviewer_id is ignored
     if not review_view.role_allowed(data.get("role")):
         return _error(403, review_view.ROLE_REFUSED)
     saved, errors = review_view.record(run_dir, data)
@@ -582,22 +618,22 @@ def post_review(run_id: str, body: DecisionBody):
 
 
 @app.post("/api/runs/{run_id}/close-review", tags=["review"])
-def post_close_review(run_id: str, body: CloseBody):
+def post_close_review(run_id: str, body: CloseBody, request: Request):
     """Close the review (FR-REV-04): aegis close_review builds a NEW evidence version including the
     decisions (trigger "review"); earlier versions are kept unchanged."""
+    who, refused = _who(request)
+    if refused:
+        return refused
     run_dir = _run_dir(run_id)
     if not review_view.role_allowed(body.role):
         return _error(403, review_view.CLOSE_ROLE_REFUSED)
-    if not (body.closed_by or "").strip():
-        return _error(422, "Some values are missing or not valid.",
-                      fields=[{"field": "closed_by", "message": "Please type your name or ID."}])
-    log.info("Review of %s closed by %s", run_id, body.closed_by.strip())
+    log.info("Review of %s closed by %s", run_id, who)
     try:
         out = review_view.close(run_dir)
     except Exception as exc:  # noqa: BLE001 - aegis refusal: its own plain message
         log.exception("close_review refused for %s", run_id)
         return _error(409, f"The proof folder could not be updated: {exc}")
-    out["closed_by"] = body.closed_by.strip()
+    out["closed_by"] = who
     out["progress"] = review_view.progress(run_dir)
     return out
 
@@ -620,7 +656,7 @@ class VerifyBody(BaseModel):
 
 
 class ReplayBody(BaseModel):
-    run_by: str = ""
+    run_by: Optional[str] = None  # ignored (D-065)
 
 
 @app.get("/api/runs/{run_id}/evidence", tags=["evidence"])
@@ -651,15 +687,14 @@ def post_verify(run_id: str, body: Optional[VerifyBody] = None) -> dict:
 
 
 @app.post("/api/runs/{run_id}/replay", status_code=202, tags=["evidence"])
-def post_replay(run_id: str, body: ReplayBody):
+def post_replay(run_id: str, request: Request, body: Optional[ReplayBody] = None):
     """Run it again and compare (EV-04): aegis.evidence.replay.replay in a background job (kind
     "replay"); poll GET /api/jobs/{job_id}. The replay creates a new run and writes the comparison
     file replay_<new run>.json in both run folders (aegis behaviour)."""
+    run_by, refused = _who(request)
+    if refused:
+        return refused
     run_dir = _run_dir(run_id)
-    run_by = (body.run_by or "").strip()
-    if not run_by:
-        return _error(422, "Some values are missing or not valid.",
-                      fields=[{"field": "run_by", "message": "Please type your name or ID."}])
     ident = views.read_json(run_dir / "run.json")
     ident = ident if isinstance(ident, dict) else {}
     if ident.get("status") == "RUNNING":
@@ -730,15 +765,8 @@ def get_alert(run_id: str, alert_id: str) -> dict:
 
 # --------------------------------------------------------------------------- B6 endpoints
 class ByBody(BaseModel):
-    by: str = ""
+    by: Optional[str] = None  # ignored (D-065)
     role: Optional[str] = None
-
-
-def _need_name(value: str, field: str = "by") -> Optional[JSONResponse]:
-    if not (value or "").strip():
-        return _error(422, "Some values are missing or not valid.",
-                      fields=[{"field": field, "message": "Please type your name or ID."}])
-    return None
 
 
 # ---- Practice results (FR-UI-07, FR-EVAL-01..03). The API never opens data/sealed (CLAUDE.md §5.3).
@@ -749,38 +777,38 @@ def get_evaluation(run_id: str) -> dict:
 
 
 @app.post("/api/runs/{run_id}/freeze", tags=["practice"])
-def post_freeze(run_id: str, body: ByBody):
+def post_freeze(run_id: str, request: Request, body: Optional[ByBody] = None):
     """Lock the answers (FR-EVAL-01): aegis.evaluation.freeze.freeze. Refusal -> 409, verbatim.
     Already frozen -> 200 with already_frozen true (nothing written)."""
+    who, refused = _who(request)
+    if refused:
+        return refused
     run_dir = _run_dir(run_id)
-    bad = _need_name(body.by)
-    if bad:
-        return bad
     from aegis.evaluation.freeze import FreezeRefused
 
     refusal = practice_view.imported_refusal(run_dir)
     if refusal:
         return _error(409, refusal)
     try:
-        out = practice_view.do_freeze(run_dir, body.by.strip())
+        out = practice_view.do_freeze(run_dir, who)
     except FreezeRefused as exc:
         return _error(409, str(exc))
     return out
 
 
 @app.post("/api/runs/{run_id}/evaluate", tags=["practice"])
-def post_evaluate(run_id: str, body: ByBody):
+def post_evaluate(run_id: str, request: Request, body: Optional[ByBody] = None):
     """Open the answer card and compare (FR-EVAL-03): aegis.evaluation.evaluate.evaluate, which
     refuses unfrozen runs before reading the register. Refusals -> 409 with aegis' message.
     ``by`` goes to the server log (evaluate has no parameter for it)."""
+    who, refused = _who(request)
+    if refused:
+        return refused
     run_dir = _run_dir(run_id)
-    bad = _need_name(body.by)
-    if bad:
-        return bad
     from aegis.config import ConfigError
     from aegis.evaluation.evaluate import EvaluationRefused
 
-    log.info("Evaluation of %s requested by %s", run_id, body.by.strip())
+    log.info("Evaluation of %s requested by %s", run_id, who)
     refusal = practice_view.imported_refusal(run_dir)
     if refusal:
         return _error(409, refusal)
@@ -793,9 +821,10 @@ def post_evaluate(run_id: str, body: ByBody):
 
 
 # ---- Reviewer timing test (FR-UI-08) over aegis.evaluation.reviewer_time (its storage and checks)
+RT_NOT_YOURS = "This timing session belongs to another person: only they can record its decisions."
 class RtSessionBody(BaseModel):
     run_id: str = ""
-    reviewer_id: str = ""
+    reviewer_id: Optional[str] = None  # ignored (D-065): the participant is the signed-in email
     format_order: str = "AB"
     n_alerts: Optional[int] = None
     alert_ids: Optional[list[str]] = None
@@ -839,16 +868,19 @@ def get_rt_sessions(run_id: Optional[str] = None) -> list[dict]:
 
 
 @app.post("/api/reviewer-time/sessions", status_code=201, tags=["reviewer-time"])
-def post_rt_session(body: RtSessionBody):
+def post_rt_session(body: RtSessionBody, request: Request):
     """Set up a session (reviewer_time.create_session): 10-20 alerts picked by the existing seeded
     selection (or given), reviewer, order AB/BA, label real/rehearsal. Refusal -> 422 verbatim."""
+    who, refused = _who(request)
+    if refused:
+        return refused
     rt = _rt()
     if not (body.run_id or "").strip():
         return _error(422, "Some values are missing or not valid.",
                       fields=[{"field": "run_id", "message": "Please choose the check to use."}])
     _run_dir(body.run_id)  # 404 for an unknown check
     try:
-        sess = rt.create_session(body.run_id, body.reviewer_id, body.format_order, alert_ids=body.alert_ids,
+        sess = rt.create_session(body.run_id, who, body.format_order, alert_ids=body.alert_ids,
                                  n_alerts=body.n_alerts, label=body.label)
     except (rt.ReviewerTimeError, FileNotFoundError) as exc:
         return _rt_error(exc)
@@ -885,13 +917,19 @@ def get_rt_alerts(session_id: str, format: str = "A"):  # noqa: A002 - query nam
 
 
 @app.post("/api/reviewer-time/sessions/{session_id}/decisions", status_code=201, tags=["reviewer-time"])
-def post_rt_decision(session_id: str, body: RtDecisionBody):
-    """Record one timed decision (reviewer_time.record_decision, append-only, version n+1)."""
+def post_rt_decision(session_id: str, body: RtDecisionBody, request: Request):
+    """Record one timed decision (reviewer_time.record_decision, append-only, version n+1). Only
+    the session's participant (the signed-in email that set it up) can record (D-065)."""
+    who, refused = _who(request)
+    if refused:
+        return refused
     rt = _rt()
     try:
-        rt.load_session(session_id)
+        sess = rt.load_session(session_id)
     except rt.ReviewerTimeError as exc:
         raise HTTPException(404, str(exc)) from None
+    if str(sess.get("reviewer_id") or "").lower() != who:
+        return _error(403, RT_NOT_YOURS)
     try:
         rec = rt.record_decision(session_id, body.format, body.alert_id, body.status, body.seconds,
                                  started_at=body.started_at, ended_at=body.ended_at)
@@ -942,9 +980,9 @@ def get_monitoring(dataset: Optional[str] = None, replays: Optional[str] = "excl
 class ChangeBody(BaseModel):
     param: str = ""
     value: Any = None
-    requested_by: str = ""
+    requested_by: Optional[str] = None  # ignored (D-065): the signed-in email
     reason: str = ""
-    approved_by: Optional[str] = None
+    approved_by: Optional[str] = None   # ignored (D-065): the signed-in control owner approves
     activate: bool = True  # classic Governance page checkbox "make the new version active if ... passes"
     role: Optional[str] = None
 
@@ -952,7 +990,7 @@ class ChangeBody(BaseModel):
 class ActivateBody(BaseModel):
     version: Optional[str] = None
     path: Optional[str] = None
-    by: str = ""
+    by: Optional[str] = None  # ignored (D-065)
     reason: str = ""
     role: Optional[str] = None
 
@@ -1008,12 +1046,15 @@ def get_changes() -> list[dict]:
 
 
 @app.post("/api/changes", status_code=202, tags=["settings"])
-def post_change(body: ChangeBody):
+def post_change(body: ChangeBody, request: Request):
     """Request a settings change (FR-GOV-03): aegis.governance.change.request_change in a background
     job (kind "change"): new profile version, old one kept, non-regression (two runs), change log.
     Its refusals (ChangeRefused) end the job as REFUSED with the message verbatim."""
     from aegis.config import ConfigError, load_app_settings
 
+    who, refused = _who(request)
+    if refused:
+        return refused
     if not _change_role_ok(body.role):
         return _error(403, CHANGE_ROLE_REFUSED)
     fields = []
@@ -1027,8 +1068,8 @@ def post_change(body: ChangeBody):
         runs_root = load_app_settings().runs_path
     except ConfigError as exc:
         raise _settings_error(exc) from None
-    kwargs = {"param": body.param.strip(), "value": body.value, "requested_by": body.requested_by,
-              "reason": body.reason, "approved_by": (body.approved_by or None),
+    kwargs = {"param": body.param.strip(), "value": body.value, "requested_by": who,
+              "reason": body.reason, "approved_by": who,
               "activate": bool(body.activate), "settings_path": _gov_settings_path()}
     if jobs.registry.running() is not None:
         return _error(409, "A check is already running. Please wait until it has finished.")
@@ -1041,20 +1082,21 @@ def post_change(body: ChangeBody):
 
 
 @app.post("/api/profiles/activate", tags=["settings"])
-def post_activate_profile(body: ActivateBody):
+def post_activate_profile(body: ActivateBody, request: Request):
     """Make another existing, valid profile version the active one, e.g. roll back (D-053):
     aegis.governance.change.activate_profile (appends governance/active_profile.jsonl, edits
     nothing). Only files listed by profile_versions() can be chosen."""
     from aegis.config import ConfigError
     from aegis.governance.change import activate_profile, profile_versions
 
+    who, refused = _who(request)
+    if refused:
+        return refused
     if not _change_role_ok(body.role):
         return _error(403, CHANGE_ROLE_REFUSED)
     fields = []
     if not (body.version or body.path):
         fields.append({"field": "version", "message": "Please choose the settings version to make active."})
-    if not (body.by or "").strip():
-        fields.append({"field": "by", "message": "Please type your name or ID."})
     if not (body.reason or "").strip():
         fields.append({"field": "reason", "message": "A reason is required."})
     try:
@@ -1075,7 +1117,7 @@ def post_activate_profile(body: ActivateBody):
     if fields:
         return _error(422, "Some values are missing or not valid.", fields=fields)
     try:
-        rec = activate_profile(target["path"], body.by.strip(), body.reason.strip(),
+        rec = activate_profile(target["path"], who, body.reason.strip(),
                                settings_path=_gov_settings_path())
     except (ConfigError, ValueError, OSError) as exc:
         return _error(409, str(exc))
@@ -1163,8 +1205,8 @@ def get_imports() -> list[dict]:
 
 
 @app.post("/api/imports", tags=["imports"])
-async def post_import(file: Optional[UploadFile] = File(None), uploaded_by: str = Form(""),
-                      label: Optional[str] = Form(None)):
+async def post_import(request: Request, file: Optional[UploadFile] = File(None),
+                      uploaded_by: Optional[str] = Form(None), label: Optional[str] = Form(None)):
     """Import a CSV file (D-060): quick pre-checks only (empty, file type, size, encoding, columns),
     then the bytes are saved unchanged with a meta file (hash, rows, columns, who, when). 201."""
     from datetime import datetime
@@ -1173,10 +1215,11 @@ async def post_import(file: Optional[UploadFile] = File(None), uploaded_by: str 
     from aegis.config import ConfigError, load_app_settings, load_profile
     from aegis.context import default_profile_path
 
+    who, refused = _who(request)  # D-065: uploaded_by is ignored
+    if refused:
+        return refused
     s = _imports_settings()
     fields = []
-    if not (uploaded_by or "").strip():
-        fields.append({"field": "uploaded_by", "message": "Please type your name or ID."})
     data = b""
     name = ""
     if file is None or not (file.filename or "").strip():
@@ -1188,14 +1231,77 @@ async def post_import(file: Optional[UploadFile] = File(None), uploaded_by: str 
         return _error(422, "Some values are missing or not valid.", fields=fields)
     try:
         tz = ZoneInfo(load_profile(default_profile_path(load_app_settings())).review.timezone)
-        rec = imports_view.save_import(name, data, uploaded_by.strip(), (label or "").strip() or None,
+        rec = imports_view.save_import(name, data, who, (label or "").strip() or None,
                                        datetime.now(tz), s)
     except imports_view.ImportRefused as exc:
         return _error(422, "The file cannot be imported.", fields=exc.fields)
     except ConfigError as exc:
         raise _settings_error(exc) from None
-    log.info("Imported %s as %s by %s", name, rec["import_id"], uploaded_by.strip())
+    log.info("Imported %s as %s by %s", name, rec["import_id"], who)
     return JSONResponse(status_code=201, headers={"Cache-Control": "no-store"}, content=views.json_safe(rec))
+
+
+# ---- Sign-in by email (D-065): identification, NOT proof of identity (no password, no email sent)
+class IdentityBody(BaseModel):
+    email: Any = None
+
+
+def _identity_settings() -> dict:
+    from aegis.config import ConfigError
+
+    try:
+        return identity.load_settings()
+    except ConfigError as exc:
+        raise _settings_error(exc) from None
+
+
+@app.get("/api/identity", tags=["identity"])
+def get_identity(request: Request) -> dict:
+    """Who is signed in on this browser: {signed_in, email}."""
+    email = identity.current(request)
+    return {"signed_in": bool(email), "email": email}
+
+
+@app.post("/api/identity", tags=["identity"])
+def post_identity(body: IdentityBody, request: Request):
+    """Sign in with an email (trimmed, lower case, checked against the settings pattern) -> signed
+    cookie (HttpOnly, SameSite=Strict, Secure in public mode). No passcode needed; in public mode
+    invalid tries are slowed down by the same brake as the passcode."""
+    s = _identity_settings()
+    public = public_mode.is_public()
+    ps = public_mode.load_settings() if public else {}
+    client = public_mode.client_ip(request, ps) if public else ""
+    scope = str(s.get("brake_scope") or "identity:")
+    if public:
+        wait = public_mode.blocked_for(client, ps, scope=scope)
+        if wait:
+            return JSONResponse(status_code=429, headers={"Retry-After": str(wait), "Cache-Control": "no-store"},
+                                content={"detail": identity.TOO_MANY.format(s=wait)})
+    email = identity.normalise(body.email if isinstance(body.email, str) else "")
+    if not identity.valid_email(email, s):
+        if public:
+            wait = public_mode.note_failure(client, ps, scope=scope)
+            if wait:
+                return JSONResponse(status_code=429, headers={"Retry-After": str(wait), "Cache-Control": "no-store"},
+                                    content={"detail": identity.TOO_MANY.format(s=wait)})
+        return _error(422, identity.BAD_EMAIL, fields=[{"field": "email", "message": identity.BAD_EMAIL}])
+    if public:
+        public_mode.note_success(scope + client)
+    value, max_age = identity.make_cookie(email, s)
+    resp = JSONResponse(content={"signed_in": True, "email": email}, headers={"Cache-Control": "no-store"})
+    resp.set_cookie(s["cookie_name"], value, max_age=max_age, httponly=True, secure=public,
+                    samesite="strict", path="/")
+    return resp
+
+
+@app.post("/api/identity/sign-out", tags=["identity"])
+def post_identity_sign_out():
+    """Forget the sign-in cookie."""
+    s = _identity_settings()
+    resp = JSONResponse(content={"signed_in": False, "email": None}, headers={"Cache-Control": "no-store"})
+    resp.delete_cookie(s["cookie_name"], path="/", httponly=True, secure=public_mode.is_public(),
+                       samesite="strict")
+    return resp
 
 
 # ---- Online demo (public mode, D-064): session state, unlock / lock editing

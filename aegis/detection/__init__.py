@@ -11,7 +11,7 @@ same input and profile give identical alerts and scores (FR-DET-10).
 Methods: M1 rules (DT-02 stale, DT-03 cross-series), M2 robust z (DT-01), M3 change-point (DT-01),
 M4 peer divergence (DT-04), then follow-on alerts of an episode are folded into the episode
 alert (``consolidate``), optional M5 isolation forest (only when ``detection.iforest.enabled``;
-scikit-learn is imported only then, decision D-014).
+pure numpy, no scikit-learn: decisions D-014, D-067).
 Ranking/grouping: ``aegis.detection.ranking.rank_and_group``.
 
 Every alert is a possible issue that needs review, never a confirmed error.
@@ -34,7 +34,7 @@ def build_methods(profile, catalogue=None) -> list:
     methods = [cls(profile, catalogue) for cls in METHOD_CLASSES]
     if bool(getattr(profile.detection.iforest, "enabled", False)):
         try:
-            from aegis.detection.iforest import IForest  # optional, imports scikit-learn
+            from aegis.detection.iforest import IForest  # optional, pure numpy (D-067)
             methods.append(IForest(profile, catalogue))
         except Exception as exc:  # pragma: no cover - M5 optional
             methods.append(_Unavailable("M5", str(profile.detection.iforest.version), exc))

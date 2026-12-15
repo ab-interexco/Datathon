@@ -1,7 +1,8 @@
 # AEGIS – Detection methods and calibration report
 
 Owner: detection-scientist. Code: `aegis/detection/`. Settings: `config/profile_bis_credit_v1.0.yaml`
-(section `detection`). Requirements: SRS FR-DET-01 … FR-DET-10.
+(section `detection`); `config/profile_bis_credit_v1.1.yaml` = v1.0 + M5 switched on (section 5b).
+Requirements: SRS FR-DET-01 … FR-DET-10.
 
 **An alert is a possible issue that needs review, never a confirmed error.** Every method below
 points a reviewer at an unusual observation and shows the numbers behind it; the reviewer decides.
@@ -15,7 +16,7 @@ points a reviewer at an unusual observation and shows the numbers behind it; the
 | M2 | Robust z-score `M2_ROBUST_Z v1.0` | DT-01 | AN03 spike or drop (one unusual value) | Statistics on one series |
 | M3 | Change-point (PELT) `M3_PELT v1.0` | DT-01 | AN04 persistent level shift | Change over time |
 | M4 | Peer divergence `M4_PEERS v1.0` | DT-04 | AN06 country moving unlike its peers | Context / comparison group |
-| M5 | Isolation forest `M5_IFOREST v1.0` | – | Optional, **switched off** (`iforest.enabled: false`) | Machine learning |
+| M5 | Isolation forest `M5_IFOREST v1.0` (optional) | DT-01 | AN03 `UNUSUAL_COMBINATION`: an unusual combination of a country's movements. Off in profile v1.0, **on in v1.1** | Machine learning (pure numpy) |
 
 How they complement each other:
 - **Rules (M0, M1)** catch problems that have an exact definition (a missing row, three identical
@@ -27,6 +28,11 @@ How they complement each other:
 - **M4** asks "did this country move unlike the other five in the same quarter?" A shock that hits
   every country (COVID in 2020) is normal for the peers, so M4 can tell a common movement from a
   country-specific one, which M2 alone cannot.
+- **M5** (profile v1.1 only) asks "is this country's quarter, taken as a whole, unlike its usual
+  quarters?" It looks at four movements together (credit, ratio and gap changes, and the credit change
+  compared with peers). Each movement may look only a little unusual on its own, but the combination may
+  be rare. M5 is extra evidence with Low severity. It can also score the early quarters that M2 and M4
+  cannot score.
 - When several methods flag the same series and quarter, the alerts are grouped and the group ranks
   higher (more methods agreeing).
 
@@ -153,6 +159,64 @@ Words used below:
   limits this); a shock that hits countries in different quarters can look like divergence (2020-Q2
   vs 2020-Q3 in the reference data).
 
+## 5b. M5 – Isolation forest (AN03 `UNUSUAL_COMBINATION`, optional, profile v1.1)
+- **Purpose:** extra evidence. M5 finds a country-quarter whose four movements, taken together, are
+  unlike that country's usual quarters ("an unusual combination of movements"). Each movement can be only
+  a little unusual on its own. M5 never says what is wrong: a person looks at the numbers and decides.
+- **How it works, in plain words:** an *isolation forest* (Liu, Ting and Zhou, 2008) builds many random
+  "trees". Each tree cuts the data again and again at random places. An unusual point is separated from
+  the others in a few cuts; an ordinary point needs many. The score is high (close to 1) when a point is
+  isolated quickly in most trees, and about 0.5 or less for ordinary points.
+- **Features** (per country and quarter, `iforest.feature_series` and `iforest.peer_series`):
+  `change_credit`, `change_ratio`, `change_gap`: the quarterly change of each series, defined exactly
+  as the profile's `series.*.change` (log change × 100 for CREDIT, difference for RATIO and GAP);
+  `peer_dev`: the credit change minus the median credit change of the other countries in the same
+  quarter (as M4; a majority of the peers must have a change).
+- **Standardisation:** each feature is turned into "spreads from usual":
+  (value − median) ÷ (1.4826 × MAD), with the median and MAD of **that country's own whole history**
+  (mean absolute deviation if the MAD is zero, as M2). This way a volatile country is not flagged just
+  for being volatile.
+- **Forest:** one forest for all countries together (390 country-quarters on the reference data).
+  It has `n_estimators` = **200** trees. Each tree uses `max_samples` = **256** points drawn at random
+  and stops at depth ceil(log2(256)) = 8. At each cut a feature is chosen at random, and the cut value is
+  drawn at random between that feature's smallest and largest value in the node.
+  Path length h = depth reached + c(points left in the leaf), with c(n) = 2·(ln(n−1) + 0.5772) −
+  2·(n−1)/n.
+  **Score** s = 2^(−average h ÷ c(256)).
+- **Implementation:** written in numpy only (no scikit-learn, decision D-067). The only random source
+  is `numpy.random.default_rng(iforest.random_seed = 42)` and the draws always happen in the same order,
+  so every run and every replay gives bit-for-bit the same scores. The seed is in `model_evidence`
+  and in the evidence pack.
+- **Alert:** when score > `score_threshold` = **0.70**. If `score_threshold` is left empty, the top
+  `contamination` share (2%) of scores is flagged instead. Severity `severity` = **Low**. Control DT-01
+  ("Unusual change"). Reason `UNUSUAL_COMBINATION`, anomaly code **AN03** (unusual value, decision
+  D-067). The alert is placed on the series whose feature stands out most (largest |spreads|; `peer_dev`
+  belongs to CREDIT). It therefore groups with any M2/M4 alert on the same series and quarter.
+- **What the reviewer sees:** the score and limit; all four movements, each with its **usual range**
+  (median ± `usual_range_spreads` = **2** robust spreads, about 95% of ordinary quarters) and its
+  distance in spreads; which movement stands out most and how many are outside their usual range. The
+  supporting observations are the usual quarters of that series, the other two series of the country
+  and the peers' credit in the quarter and the quarter before. `reference_values.features` holds every
+  number. The expected range is the previous value moved by the series' usual change ± 2 spreads.
+- **Skipped (FR-DET-09):** a quarter with a missing feature is not scored and is logged, with the
+  quarter and the missing feature. This includes the first quarter (2010-Q1), which has no previous
+  quarter, so there are 6 log lines on the reference data. A country with fewer than `min_history` =
+  **12** complete quarters is not scored. With fewer than 3 countries there is no peer feature, so M5 is
+  skipped.
+- **Calibration (reference data only):** with the threshold at 0.70, M5 raises **4 alerts**:
+  FR.RATIO 2020-Q2 and ES.RATIO 2020-Q2 (COVID, already flagged by M2/M4), DE.CREDIT 2014-Q4 (already
+  flagged), and ES.CREDIT 2012-Q4, a new group. In 2012-Q4 Spanish credit fell 4.5% with the ratio and
+  the gap. M2/M4 cannot score that quarter because it falls in their first 12 quarters. The next score
+  is 0.69, below the limit. With seeds 7 and 123 the same 4 country-quarters are the only ones above
+  0.70, so the result does not depend on a lucky seed. Profile v1.1 on the test dataset: 3 M5 alerts
+  (count only). The M0–M4 alerts are unchanged on both datasets.
+- **Limits:** M5 does not say which number is off. It only says that the combination is rare. The
+  usual ranges use the whole history, so one very large movement (COVID) widens them a little for every
+  quarter. A one-off value can make two quarters unusual (the move and the move back); M5 does not
+  merge them as M2 and M4 do. With only about 65 quarters per country, the score threshold is a judgement on
+  one reference dataset. The scores depend on the seed and on the number of trees, but only slightly
+  (about ±0.01 between seeds with 200 trees).
+
 ## 6. Grouping, follow-on alerts and ranking (FR-DET-08, decision D-006)
 - **Follow-on alerts** (`aegis/detection/consolidate.py`): when M3 finds a temporary shift that moved
   back, the M2/M4 alerts in the opposite direction at the move-back quarter, and the DT-03 alert of the
@@ -171,13 +235,14 @@ Words used below:
 - **Fallback (FR-DET-09):** a series with too little history, a quarter without measurable spread, or
   a solver failure becomes a `skipped` entry `{method, series_id, reason}`; the other series and
   methods continue. An unexpected failure of one method or series never stops the run.
-- **Determinism (FR-DET-10):** no random numbers (M1–M4), fixed processing order (sorted series), so
+- **Determinism (FR-DET-10):** no random numbers in M1–M4; M5 uses only the profile seed, with draws
+  always in the same order (section 5b). The processing order is fixed (sorted series), so
   the same input and profile give the same alert IDs and scores. Checked: two runs on the reference give
   byte-identical output. Runtime ≈ 1.5 s for 1,188 rows.
 - **Model evidence:** for each method, `model_evidence` records method, name, version, all parameters
-  (from the profile), history window and seed (`"not applicable"` for M1–M4).
-- **No external services, no scikit-learn:** M5 is the only method that would use scikit-learn and it is
-  only imported when switched on (decision D-014).
+  (from the profile), history window and seed (`"not applicable"` for M1–M4, the profile seed for M5).
+- **No external services, no scikit-learn:** M5 is written in numpy. scikit-learn is never imported
+  (decisions D-014, D-067; checked by `tests/test_iforest.py`).
 
 ## 8. Calibration on the reference data (`data/reference/reference_v1.csv`, profile v1.0)
 
@@ -229,11 +294,17 @@ RATIO found with AN04, while level shifts on a GAP close to zero are only seen b
 | `detection.*.severity` | Medium (DT-02, M4), High (DT-03, M3) | all |
 | `ranking.severity_weight` | High 3, Medium 2, Low 1 | ranking |
 | `explanation.history_quarters_shown` / `next_quarters_shown` | 4 / 1 | supporting observations |
+| `detection.iforest.enabled` | false (v1.0) / **true (v1.1)** | M5 |
+| `detection.iforest.feature_series` / `peer_series` | CREDIT, RATIO, GAP / CREDIT | M5 features |
+| `detection.iforest.n_estimators` / `max_samples` / `random_seed` | 200 / 256 / 42 | M5 forest |
+| `detection.iforest.score_threshold` / `contamination` | 0.70 / 0.02 (used only if no score threshold) | M5 alert |
+| `detection.iforest.min_history` / `severity` / `usual_range_spreads` / `control_id` | 12 / Low / 2.0 / DT-01 | M5 |
 
 Fixed parts of the method definitions (mathematical constants or rules written in the technical
 design, not tuning knobs): 1.4826 (MAD to spread), √2 (spread of a two-quarter move), "half the shift"
 hold rule of M3 (overridable by `changepoint.hold_fraction`), "majority of peers" for a peer median,
-normalised score 1.0 for alerts without a score (INTERFACES §2). DT-03 uses the series named CREDIT
+normalised score 1.0 for alerts without a score (INTERFACES §2). M5: Euler's constant 0.5772… in c(n),
+tree depth limit ceil(log2(subsample)), and the score formula 2^(−h/c) (Liu et al. 2008). DT-03 uses the series named CREDIT
 and RATIO (overridable by `cross_series.credit_series` / `ratio_series`).
 
 ## 10. Official results (test run, profile v1.0, no tuning)

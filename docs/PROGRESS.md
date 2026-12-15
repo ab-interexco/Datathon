@@ -63,3 +63,32 @@ Plan: docs/05_UI_REDESIGN.md. Chosen design: docs/design/D_*.dc.html. Business l
 **Lead end-to-end check (2026-12-15 09:58, scratch runs folder, not official):** new practice check RUN-20261215-095803-test-9d83 started through the new API → 82 alerts, alert-list fingerprint 8b570c59… (identical to the official test run) → locked (freeze) → compared (evaluate, run by the Lead as allowed by CLAUDE.md §5.3): 11 of 11 found, precision 0.2805 (23/82), group precision 0.2222 – identical to the official evaluation. Practice results page renders it with no page error. Official runs untouched.
 
 **2026-12-15:** Final UI QA GATE PASSED (qa/UI_QA_REPORT.md, 558 tests, final browser walk, D-01..D-18 Verified). Online demo live via Cloudflare quick tunnel (public mode, answer key not deployed); public-mode security QA in progress.
+
+**2026-12-15:** Public-mode security QA GATE PASSED (D-19 Minor fixed, API docs hidden online; 576 tests). Jury sheet docs/CONTROLS_PROTOTYPE_v1.8_vs_AEGIS.xlsx (31 controls compared).
+
+## M5 Isolation Forest (user request 2026-12-15)
+
+| Step | Owner | SRS | Status |
+|---|---|---|---|
+| M5 in pure numpy (no scikit-learn, D-014), profile v1.1 with M5 on, tests, METHODS.md | detection-scientist | FR-DET-06, FR-DET-09 | Done (16 tests; reference 4 M5 alerts, 65 total) |
+| Screens: M5 label, reason UNUSUAL_COMBINATION, Low badge, alert detail table | ui-ux-designer (French instance) | FR-UI-* | In progress |
+| Activate v1.1, new reference + practice runs, freeze, evaluate | Lead | §6.2, §6.6 | Waiting |
+| QA gate | qa-tester | all | Waiting |
+| Docs (README, TRACEABILITY, LIMITATIONS, REFERENCE_RUN_NOTES) | tech-writer | §6.10 | Waiting |
+
+## Email sign-in (user request 2026-12-15, in parallel with M5)
+
+| Step | Owner | Status |
+|---|---|---|
+| /api/identity, cookie, server fills every identity field, masking online, tests | pipeline-engineer | In progress |
+| /sign-in page, gate, top bar email + sign out, 9 "who are you" fields removed | ui-ux-designer | Done (dist rebuilt) |
+| QA gate | qa-tester | Waiting |
+
+## French language (user request 2026-12-15, in parallel)
+
+| Step | Owner | Status |
+|---|---|---|
+| Step 1: i18n provider, French dictionary, API message map, EN/FR switch (new files only) | ui-ux-designer (2nd instance) | In progress |
+| Step 2: wire into every screen after sign-in merge, rebuild, screenshots | ui-ux-designer | Waiting |
+
+**Lead scratch evaluation, profile v1.1 (not official):** RUN-20261215-122238-test-706d → frozen → evaluated: 11 of 11 found, precision 25/85 (29.4%, was 28.0%), groups 13/55; M5 contributed to 1 sustained shift. Official v1.0 runs untouched.

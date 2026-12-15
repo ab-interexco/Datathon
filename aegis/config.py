@@ -297,6 +297,16 @@ class IForestSettings(_Cfg):
     n_estimators: int = Field(gt=0)
     contamination: float = Field(gt=0, le=0.5)
     random_seed: int
+    # Added for M5 (profile v1.1, detection-scientist, decision D-067). Defaults keep v1.0 loadable;
+    # profile v1.1 sets every one of them explicitly.
+    control_id: str = "DT-01"
+    max_samples: int = Field(default=256, ge=2)        # subsample size per tree (psi)
+    score_threshold: Optional[float] = Field(default=None, gt=0, lt=1)  # None -> contamination rule
+    severity: Sev = "Low"
+    min_history: int = Field(default=12, gt=0)          # complete quarters needed per country
+    feature_series: list[str] = Field(default_factory=lambda: ["CREDIT", "RATIO", "GAP"], min_length=1)
+    peer_series: Optional[str] = "CREDIT"               # series whose peer deviation is a feature
+    usual_range_spreads: float = Field(default=2.0, gt=0)  # usual range = median +/- k x spread
 
 
 

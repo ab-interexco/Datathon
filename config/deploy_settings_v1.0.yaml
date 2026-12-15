@@ -27,7 +27,7 @@ deploy_settings:
   # Client address for the brake: first header present wins, else the socket address.
   client_ip_headers: [CF-Connecting-IP, X-Forwarded-For]
   # POST paths that write nothing (no passcode needed). Shell-style patterns.
-  read_only_posts: ["/api/unlock", "/api/lock", "/api/runs/*/verify"]
+  read_only_posts: ["/api/unlock", "/api/lock", "/api/runs/*/verify", "/api/identity", "/api/identity/sign-out"]
   settings_changes_enabled_online: false
   # API documentation pages answered with 404 in public mode (kept on the team PC).
   hidden_paths: [/api/docs, /api/docs/oauth2-redirect, /api/redoc, /api/openapi.json]

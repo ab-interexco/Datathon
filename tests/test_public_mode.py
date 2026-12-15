@@ -34,7 +34,8 @@ LOCKED = "Editing is locked on the online demo. Click 'Unlock editing' and type 
 SETTINGS_OFF = "Settings can only be changed on the team PC."
 NO_CARD = "The answer card is not on this server. Compare on the team PC."
 BAD_HOST = "This address is not allowed for this application."
-READ_ONLY_POSTS = {"POST /api/unlock", "POST /api/lock", "POST /api/runs/{run_id}/verify"}
+READ_ONLY_POSTS = {"POST /api/unlock", "POST /api/lock", "POST /api/runs/{run_id}/verify",
+                   "POST /api/identity", "POST /api/identity/sign-out"}  # D-065: sign-in needs no passcode
 SETTINGS_POSTS = {"POST /api/changes", "POST /api/profiles/activate"}
 
 
@@ -286,4 +287,5 @@ def test_D064_deploy_settings_hold_no_secret_values() -> None:
     assert not any(k in s for k in ("passcode", "editor_passcode", "session_secret", "secret"))
     assert s["forbidden_folders"] == ["data/sealed"] and s["settings_changes_enabled_online"] is False
     assert s["cookie_secure"] is True and s["writes_require_passcode"] is True
-    assert set(s["read_only_posts"]) == {"/api/unlock", "/api/lock", "/api/runs/*/verify"}
+    assert set(s["read_only_posts"]) == {"/api/unlock", "/api/lock", "/api/runs/*/verify",
+                                         "/api/identity", "/api/identity/sign-out"}  # D-065

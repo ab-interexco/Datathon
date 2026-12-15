@@ -331,7 +331,30 @@ def _t_evidence_gap(a: dict, rv: _RV, nm: _Names) -> str:
             f"provided. This needs review before the run results are relied on.")
 
 
+def _t_combination(a: dict, rv: _RV, nm: _Names) -> str:
+    """UNUSUAL_COMBINATION (M5 isolation forest, decision D-067): the country-quarter as a whole is
+    unusual; the movement that stands out most is quoted with its usual range."""
+    feats = rv.need("features")
+    feats = feats if isinstance(feats, dict) else {}
+    key = rv.need("standout_feature")
+    f = feats.get(key) if isinstance(key, str) else None
+    s = (f"In {a.get('period')}, {nm.country(a.get('country', ''))} shows an unusual combination of "
+         f"quarterly movements ({len(feats) or 'several'} measures across its series and peers) "
+         f"compared with its own usual quarters.")
+    if isinstance(f, dict) and None not in (f.get("value"), f.get("usual_low"), f.get("usual_high")):
+        u = "%" if f.get("unit_label") == "%" else " points"
+        what = (f"the change in {nm.label(f.get('series', ''))} compared with the peer median"
+                if f.get("kind") == "peer_deviation" else f"the change in {nm.label(f.get('series', ''))}")
+        s += (f" Stands out most: {what}, {_signed(f['value'])}{u} (usually {_signed(f['usual_low'])}"
+              f"{u} to {_signed(f['usual_high'])}{u}).")
+    if a.get("score") is not None and a.get("threshold") is not None:
+        s += (f" The combination scores {fmt_score(a['score'])}, above the alert limit of "
+              f"{fmt_threshold(a['threshold'])}.")
+    return s + " It may be a data issue or a genuine movement and needs review."
+
+
 TEMPLATES: dict[str, Callable[[dict, _RV, _Names], str]] = {
+    "UNUSUAL_COMBINATION": _t_combination,
     "MISSING_PERIOD": _t_missing_period,
     "MISSING_VALUE": _t_missing_value,
     "DUPLICATE": _t_duplicate,

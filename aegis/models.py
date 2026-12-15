@@ -94,6 +94,8 @@ REASON_STALE_SERIES = "STALE_SERIES"
 REASON_PEER_DIVERGENCE = "PEER_DIVERGENCE"
 REASON_CROSS_SERIES = "CROSS_SERIES_INCONSISTENCY"
 REASON_EVIDENCE_GAP = "EVIDENCE_GAP"
+# M5 isolation forest (decision D-067): an unusual combination of a country's quarterly movements.
+REASON_UNUSUAL_COMBINATION = "UNUSUAL_COMBINATION"
 REASON_CODES = (
     REASON_MISSING_PERIOD,
     REASON_MISSING_VALUE,
@@ -106,6 +108,7 @@ REASON_CODES = (
     REASON_PEER_DIVERGENCE,
     REASON_CROSS_SERIES,
     REASON_EVIDENCE_GAP,
+    REASON_UNUSUAL_COMBINATION,
 )
 # Reason code -> anomaly code. Appendix A has no own code for an out-of-limits value (DQ-03); it is an
 # unusual single value, so it is filed under AN03 with its own reason code OUT_OF_LIMITS.
@@ -121,6 +124,9 @@ REASON_TO_ANOMALY: dict[str, str] = {
     REASON_PEER_DIVERGENCE: "AN06",
     REASON_CROSS_SERIES: "AN07",
     REASON_EVIDENCE_GAP: "AN08",
+    # M5 (D-067): filed under AN03 "unusual single value" of control DT-01 "Unusual change": the
+    # country-quarter is unusual as a whole, the alert sits on the series that stands out most.
+    REASON_UNUSUAL_COMBINATION: "AN03",
 }
 
 # Method codes (technical design section 4)

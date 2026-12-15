@@ -35,7 +35,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from conftest import PROJECT_ROOT
+from conftest import PROJECT_ROOT, QA_EMAIL, sign_in
 
 fastapi_testclient = pytest.importorskip("fastapi.testclient")
 TestClient = fastapi_testclient.TestClient
@@ -121,7 +121,7 @@ def _client(sc: dict, monkeypatch):
     monkeypatch.setenv("AEGIS_RUNS_DIR", str(sc["runs"]))
     from api.main import app
 
-    return TestClient(app, raise_server_exceptions=False)
+    return sign_in(TestClient(app, raise_server_exceptions=False))
 
 
 def _poll(c, job_id: str, timeout: float = POLL_TIMEOUT_S) -> dict:
@@ -234,10 +234,11 @@ def test_FR_EVAL_01_evaluation_state_of_reference_run(client) -> None:
 def test_FR_EVAL_01_freeze_422_then_200_then_already_frozen(own) -> None:
     sc, c = own
     rd = sc["runs"] / REF_ID
-    for body in ({}, {"by": ""}, {"by": "   "}):
-        r = c.post(f"/api/runs/{REF_ID}/freeze", json=body)
-        assert r.status_code == 422, r.text
-        assert r.json()["fields"] == [{"field": "by", "message": "Please type your name or ID."}]
+    from api.main import app  # D-065: not signed in -> 401 (the name is never asked: sign-in email)
+    for body in ({}, {"by": ""}, {"by": "qa-b6"}):
+        r = TestClient(app).post(f"/api/runs/{REF_ID}/freeze", json=body)
+        assert r.status_code == 401, r.text
+        assert r.json() == {"detail": "Please sign in with your email first."}
     assert not (rd / "frozen.json").exists(), "a refused freeze wrote frozen.json"
     r = c.post(f"/api/runs/{REF_ID}/freeze", json={"by": "qa-b6"})
     assert r.status_code == 200, r.text
@@ -246,7 +247,7 @@ def test_FR_EVAL_01_freeze_422_then_200_then_already_frozen(own) -> None:
     assert b["already_frozen"] is False and b["ok"] is True
     assert b["message"] == f"{on_disk['alert_count']} alerts frozen; the run can now be evaluated."
     assert {k: b[k] for k in on_disk} == on_disk
-    assert on_disk["frozen_by"] == "qa-b6" and on_disk["run_id"] == REF_ID
+    assert on_disk["frozen_by"] == QA_EMAIL and on_disk["run_id"] == REF_ID  # D-065
     assert on_disk["sha256"] == hashlib.sha256((rd / "stage4_alerts.json").read_bytes()).hexdigest()
     assert on_disk["alert_count"] == len(_json(rd / "stage4_alerts.json")["alerts"])
     raw = (rd / "frozen.json").read_bytes()
@@ -320,7 +321,8 @@ def test_FR_EVAL_01_evaluate_refused_before_freeze_without_touching_register(own
     before = _snapshot(rd)
     st = c.get(f"/api/runs/{TEST_ID}/evaluation").json()["state"]
     assert st["frozen"] is False and st["can_freeze"] is True and st["can_evaluate"] is False
-    assert c.post(f"/api/runs/{TEST_ID}/evaluate", json={"by": ""}).status_code == 422
+    from api.main import app  # D-065: not signed in -> 401
+    assert TestClient(app).post(f"/api/runs/{TEST_ID}/evaluate", json={"by": ""}).status_code == 401
     called.update(load_matching_rule=0)  # GET evaluation reads the matching-rule YAML (allowed)
     r = c.post(f"/api/runs/{TEST_ID}/evaluate", json={"by": "qa-b6"})
     assert r.status_code == 409, r.text
@@ -511,7 +513,6 @@ def test_FR_UI_08_reviewer_time_422_field_errors(own) -> None:
     base = {"run_id": TEST_ID, "reviewer_id": "qa-b6", "format_order": "AB", "n_alerts": 10, "label": "rehearsal"}
     cases = [
         ({"run_id": ""}, "run_id", "Please choose the check to use."),
-        ({"reviewer_id": " "}, "reviewer_id", "A reviewer ID is required."),
         ({"n_alerts": 30}, "n_alerts", "Choose between 10 and 20 alerts (30 given)."),
         ({"n_alerts": 9}, "n_alerts", "Choose between 10 and 20 alerts (9 given)."),
         ({"format_order": "XY"}, "format_order", "Format order must be one of AB, BA."),
@@ -707,7 +708,7 @@ def test_FR_GOV_03_change_422_empty_param_or_value(own) -> None:
 
 REFUSALS = [
     # (param, value, requested_by, reason, expected verbatim message, field)
-    ("detection.robust_z.threshold", "4.0", "", "QA", "'requested by' is required.", "requested_by"),
+    # D-065: requested_by is always the signed-in email, so the "'requested by' is required." refusal cannot occur
     ("detection.robust_z.threshold", "4.0", "qa", "  ", "A reason is required.", "reason"),
     ("profile.version", "9.9", "qa", "QA", "'profile.version' is managed by the workflow and cannot be changed directly.",
      "param"),
@@ -754,7 +755,7 @@ def test_D053_activate_profile_422_and_200(own) -> None:
     assert r.status_code == 422
     assert {f["field"]: f["message"] for f in r.json()["fields"]} == {
         "version": "Please choose the settings version to make active.",
-        "by": "Please type your name or ID.", "reason": "A reason is required."}
+        "reason": "A reason is required."}  # D-065: "by" is the signed-in email, never asked
     r = c.post("/api/profiles/activate", json={"version": "9.9", "by": "qa", "reason": "QA", **role})
     assert r.status_code == 422 and r.json()["fields"] == [{"field": "version",
                                                             "message": "There is no valid settings version 9.9."}]
@@ -764,17 +765,18 @@ def test_D053_activate_profile_422_and_200(own) -> None:
     r = c.post("/api/profiles/activate", json={"version": "1.0", "by": "qa-b6", "reason": "QA roll back", **role})
     assert r.status_code == 200, r.text
     b = r.json()
-    assert b["message"] == "Version 1.0 is now active." and b["version"] == "1.0" and b["set_by"] == "qa-b6"
+    assert b["message"] == "Version 1.0 is now active." and b["version"] == "1.0" and b["set_by"] == QA_EMAIL
     assert b["reason"] == "QA roll back" and b["change_id"] is None
     lines = (sc["gov"] / "active_profile.jsonl").read_text(encoding="utf-8").splitlines()
-    assert len(lines) == 1 and json.loads(lines[0])["set_by"] == "qa-b6"
+    assert len(lines) == 1 and json.loads(lines[0])["set_by"] == QA_EMAIL
+    sign_in(c, "qa.second@example.com")  # D-065: the person is the signed-in email
     r = c.post("/api/profiles/activate", json={"path": "config/profile_bis_credit_v1.0.yaml", "by": "qa-b6b",
                                                "reason": "QA again", "role": "control_owner"})
     assert r.status_code == 200
     lines2 = (sc["gov"] / "active_profile.jsonl").read_text(encoding="utf-8").splitlines()
     assert lines2[0] == lines[0] and len(lines2) == 2, "active_profile.jsonl not append-only"
     p = c.get("/api/profiles").json()
-    assert p["active"]["set_by"] == "qa-b6b" and p["active"]["version"] == "1.0"
+    assert p["active"]["set_by"] == "qa.second@example.com" and p["active"]["version"] == "1.0"
 
 
 def test_D055_D11_settings_page_reads_same_governance_file_as_profiles(own) -> None:
@@ -817,6 +819,7 @@ def text(p):
 
 res = {"api_file": str(Path(sys.modules["api.main"].__file__).resolve())}
 with TestClient(app) as c:
+    c.post("/api/identity", json={"email": "qa.tester@example.com"})  # D-065 sign-in
     res["profiles_before"] = c.get("/api/profiles").json()
     r = c.post("/api/changes", json={"param": "detection.robust_z.threshold", "value": "4.0", "requested_by": "qa-b6",
                                     "reason": "QA B6 change test", "approved_by": "qa-owner", "role": "Control owner"})
@@ -888,7 +891,7 @@ def test_FR_GOV_03_change_success_on_archive_copy(archive_copy, tmp_path) -> Non
     assert j1["status"] == "COMPLETED", j1
     rec1 = j1["result"]
     assert rec1["param"] == "detection.robust_z.threshold" and rec1["old_value"] == 3.5 and rec1["new_value"] == 4.0
-    assert rec1["old_version"] == "1.0" and rec1["new_version"] == "1.1" and rec1["approved_by"] == "qa-owner"
+    assert rec1["old_version"] == "1.0" and rec1["new_version"] == "1.1" and rec1["approved_by"] == "qa.tester@example.com"  # D-065
     assert rec1["new_file"] == "config/profile_bis_credit_v1.1.yaml"
     assert rec1["non_regression"]["result"] == "PASS", rec1["non_regression"]
     assert rec1["activated"] is True and rec1["ok"] is True

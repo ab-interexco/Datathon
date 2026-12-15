@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import PROJECT_ROOT
+from conftest import PROJECT_ROOT, sign_in
 
 fastapi_testclient = pytest.importorskip("fastapi.testclient")
 TestClient = fastapi_testclient.TestClient
@@ -72,7 +72,7 @@ def client(runs_copy, monkeypatch):
     from api.main import app
 
     with TestClient(app, raise_server_exceptions=False) as c:
-        yield c
+        yield sign_in(c)
 
 
 def _json(path: Path):

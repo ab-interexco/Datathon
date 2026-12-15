@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import PROJECT_ROOT, make_app_settings, reference_rows, write_dataset
+from conftest import PROJECT_ROOT, QA_EMAIL, make_app_settings, reference_rows, write_dataset, sign_in
 
 fastapi_testclient = pytest.importorskip("fastapi.testclient")
 TestClient = fastapi_testclient.TestClient
@@ -74,7 +74,7 @@ def client(scratch):
 
     before = _real_runs_names()
     with TestClient(app, raise_server_exceptions=False) as c:
-        yield c
+        yield sign_in(c)
     # never leave a job running for the next test
     deadline = time.monotonic() + POLL_TIMEOUT_S
     while jobs.registry.running() is not None and time.monotonic() < deadline:
@@ -118,9 +118,8 @@ def _alert_ids(run_dir: Path) -> list[str]:
 
 # --------------------------------------------------------------------------- 422 / 409 / 404
 @pytest.mark.parametrize("body,fields", [
-    ({}, {"dataset", "run_by"}),
-    ({"dataset": "reference"}, {"run_by"}),
-    ({"dataset": "reference", "run_by": "   "}, {"run_by"}),
+    ({}, {"dataset"}),  # D-065: run_by is no longer asked (the signed-in email is used)
+    ({"dataset": "nope", "run_by": "   "}, {"dataset"}),
     ({"dataset": "nope", "run_by": "qa"}, {"dataset"}),
     ({"dataset": "../data/sealed", "run_by": "qa"}, {"dataset"}),
     ({"dataset": "test", "run_by": "qa", "profile_version": "9.9"}, {"profile_version"}),
@@ -140,7 +139,7 @@ def test_FR_UI_01_start_check_refuses_invalid_input_422(client, scratch, body, f
 def test_FR_UI_01_start_check_documented_messages(client) -> None:
     out = client.post("/api/runs", json={}).json()
     msgs = {f["field"]: f["message"] for f in out["fields"]}
-    assert msgs["run_by"] == "Please type your name or ID."
+    assert "run_by" not in msgs  # D-065
     assert msgs["dataset"].startswith("Please choose the data to check:")
     assert "reference" in msgs["dataset"] and "test" in msgs["dataset"]
     out = client.post("/api/runs", json={"dataset": "test", "run_by": "qa", "profile_version": "9.9"}).json()
@@ -179,7 +178,7 @@ def test_FR_UI_01_NFR_02_start_test_check_polls_to_completed_same_alert_ids(clie
     seen: list[dict] = []
     final = _poll(client, started["job_id"], seen)
     assert final["status"] == "COMPLETED", final["message"]
-    assert final["kind"] == "run" and final["dataset"] == "test" and final["run_by"] == "qa-b2"
+    assert final["kind"] == "run" and final["dataset"] == "test" and final["run_by"] == QA_EMAIL  # D-065: client run_by ignored
     assert final["ended_at"] and final["run_id"]
 
     # live steps: while RUNNING, at most one of the 5 machine steps is running, none failed

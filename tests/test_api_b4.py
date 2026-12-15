@@ -21,7 +21,7 @@ from urllib.parse import quote
 
 import pytest
 
-from conftest import PROJECT_ROOT
+from conftest import PROJECT_ROOT, QA_EMAIL, sign_in
 
 fastapi_testclient = pytest.importorskip("fastapi.testclient")
 TestClient = fastapi_testclient.TestClient
@@ -63,7 +63,7 @@ def env(tmp_path, monkeypatch, real_runs_before):
     from api.main import app
 
     with TestClient(app, raise_server_exceptions=False) as c:
-        yield runs, c
+        yield runs, sign_in(c)
     for rid in OFFICIAL:
         assert _snapshot(RUNS / rid) == real_runs_before[rid], f"real runs/{rid} was changed"
 
@@ -104,6 +104,7 @@ def expected_messages(decision: dict, run_dir: Path) -> list[str]:
     from aegis.pipeline.review import validate_decision, run_profile
 
     d = {k: v for k, v in decision.items() if k not in ("role", "decided_at") and v not in (None, "")}
+    d["reviewer_id"] = QA_EMAIL  # D-065: the API always fills the signed-in email
     return validate_decision(d, run_profile(run_dir))
 
 
@@ -142,7 +143,7 @@ def test_FR_REV_02_incomplete_decision_refused_for_every_status(env, status) -> 
     aid = alert_ids(REF_ID)[0]
     run_dir = runs / REF_ID
     full = complete(aid, status)
-    required = ["reviewer_id", "reason", *EXTRA[status]]
+    required = ["reason", *EXTRA[status]]  # D-065: reviewer_id comes from the sign-in, never from the body
     # each required field missing alone (absent, empty, blank) -> 422, that field named, nothing written
     for f in required:
         for missing_as in ("absent", "", "   "):
@@ -244,7 +245,7 @@ def test_FR_REV_03_versions_are_appended_never_rewritten(env) -> None:
     assert r1.status_code == 201, r1.text
     d1 = r1.json()["decision"]
     assert d1["version"] == 1 and d1["status"] == "Deferred" and d1["alert_id"] == aid
-    assert d1["run_id"] == TEST_ID and d1["reviewer_id"] == "qa-b4"
+    assert d1["run_id"] == TEST_ID and d1["reviewer_id"] == QA_EMAIL  # D-065: client reviewer_id ignored
     assert r1.json()["progress"] == {"total": 82, "decided": 1, "open": 81, "all_decided": False}
     first = reviews_bytes(runs, TEST_ID)
     r2 = post(c, TEST_ID, complete(aid, "Confirmed anomaly", reviewer_id="qa-b4-second"))
@@ -323,16 +324,16 @@ def test_FR_REV_04_close_review_makes_v2_and_keeps_v1(env) -> None:
         assert r.status_code == 201, (aid, r.text)
     prog = r.json()["progress"]
     assert prog == {"total": 61, "decided": 61, "open": 0, "all_decided": True}
-    # refusals first: empty name, wrong role -> nothing built
-    r = c.post(f"/api/runs/{REF_ID}/close-review", json={"closed_by": "  ", "role": "reviewer"})
-    assert r.status_code == 422 and r.json()["fields"] == [{"field": "closed_by", "message": "Please type your name or ID."}]
+    # refusals first: wrong role -> nothing built (D-065: closed_by is the signed-in email, never asked)
+    r = c.post(f"/api/runs/{REF_ID}/close-review", json={"closed_by": "  ", "role": "auditor"})
+    assert r.status_code == 403
     assert not (run_dir / "evidence_v2").exists()
     r = c.post(f"/api/runs/{REF_ID}/close-review", json={"closed_by": "qa-closer", "role": "reviewer"})
     assert r.status_code == 200, r.text
     b = r.json()
     assert b["previous_version"] == 1 and b["evidence_version"] == 2
     assert b["status"] == "COMPLETE" and b["completion_pct"] >= 95 and b["blockers"] == []
-    assert b["closed_by"] == "qa-closer" and b["progress"]["all_decided"] is True
+    assert b["closed_by"] == QA_EMAIL and b["progress"]["all_decided"] is True
     assert b["run_id"] == REF_ID and b["an08_alert_id"] is None
     assert (run_dir / "evidence_v2" / "manifest.json").is_file()
     assert _snapshot(run_dir / "evidence_v1") == v1_before, "evidence v1 changed when v2 was built"

@@ -265,3 +265,16 @@ def isolated(tmp_path, monkeypatch):
     if app_file is not None:
         monkeypatch.setenv("AEGIS_APP_SETTINGS", str(app_file))
     return app
+
+
+# --------------------------------------------------------------------------- sign-in (D-065)
+# Every API write that records a person takes it from the email sign-in cookie; client-sent
+# person fields are ignored. API tests sign their TestClient in with this helper.
+QA_EMAIL = "qa.tester@example.com"
+
+
+def sign_in(client: Any, email: str = QA_EMAIL) -> Any:
+    """Sign a FastAPI TestClient in (POST /api/identity) and return it."""
+    r = client.post("/api/identity", json={"email": email})
+    assert r.status_code == 200, r.text
+    return client

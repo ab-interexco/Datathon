@@ -166,21 +166,23 @@ def can_edit(request: Any, s: dict) -> bool:
 _ALL = "__all_clients__"  # second, global counter: forged client headers cannot avoid the brake
 
 
-def blocked_for(client: str, s: dict, now: Optional[float] = None) -> int:
-    """Seconds this client (or everybody, after too many failures overall) must still wait."""
+def blocked_for(client: str, s: dict, now: Optional[float] = None, scope: str = "") -> int:
+    """Seconds this client (or everybody, after too many failures overall) must still wait.
+    ``scope`` keeps separate counters (e.g. "identity:" for the email sign-in)."""
     now = now or time.time()
     with _lock:
-        waits = [rec[1] - now for rec in (_failures.get(client), _failures.get(_ALL)) if rec and rec[1] > now]
+        waits = [rec[1] - now for rec in (_failures.get(scope + client), _failures.get(scope + _ALL))
+                 if rec and rec[1] > now]
     return int(max(waits)) + 1 if waits else 0
 
 
-def note_failure(client: str, s: dict, now: Optional[float] = None) -> int:
+def note_failure(client: str, s: dict, now: Optional[float] = None, scope: str = "") -> int:
     """Count a wrong passcode for the client and overall; returns the wait in seconds if a limit is
     now reached, else 0."""
     now = now or time.time()
     wait_s = int(s.get("brake_wait_seconds") or 60)
-    limits = ((client, int(s.get("brake_max_failures") or 5)),
-              (_ALL, int(s.get("brake_global_max_failures") or 20)))
+    limits = ((scope + client, int(s.get("brake_max_failures") or 5)),
+              (scope + _ALL, int(s.get("brake_global_max_failures") or 20)))
     hit = 0
     with _lock:
         for key, limit in limits:
@@ -189,7 +191,7 @@ def note_failure(client: str, s: dict, now: Optional[float] = None) -> int:
             if rec[0] >= limit:
                 rec[0] = 0
                 rec[1] = now + wait_s
-                if key == client:
+                if key == scope + client:
                     hit = wait_s
     return hit
 
@@ -219,15 +221,18 @@ def answer_card_present() -> bool:
 
 
 def session_payload(request: Any) -> dict:
-    """Body of GET /api/session."""
+    """Body of GET /api/session (+ ``email`` of the signed-in person, or null)."""
+    from api import identity
+
+    email = identity.current(request)
     public = is_public()
     if not public:
         return {"public_mode": False, "can_edit": True, "banner": None, "settings_changes_enabled": True,
-                "compare_available": answer_card_present(), "passcode_set": None}
+                "compare_available": answer_card_present(), "passcode_set": None, "email": email}
     s = load_settings()
     return {"public_mode": True, "can_edit": can_edit(request, s), "banner": s.get("banner_text"),
             "settings_changes_enabled": bool(s.get("settings_changes_enabled_online")),
-            "compare_available": answer_card_present(), "passcode_set": passcode_set(s)}
+            "compare_available": answer_card_present(), "passcode_set": passcode_set(s), "email": email}
 
 
 __all__ = ["load_settings", "is_public", "host_allowed", "client_ip", "is_write", "is_settings_change",

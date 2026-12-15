@@ -1,0 +1,27 @@
+# AEGIS sign-in by email (identity) settings. Owner: pipeline-engineer. Read by api/identity.py only.
+#
+# IDENTIFICATION, NOT PROOF OF IDENTITY: the person types an email address; no password is asked and
+# no email is sent. The address is used as the person's name in every record they make (decisions,
+# closing a review, starting a check, imports, timing test, settings changes). Anyone can type any
+# address: on the online demo the team passcode still protects writing.
+
+identity_settings:
+  version: "1.0"
+  # A simple check: one @, no spaces, a dot in the part after the @, at most 254 characters.
+  email_pattern: '^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$'
+  max_length: 254
+  cookie_name: aegis_identity
+  max_age_hours: 12
+  # Public mode: other people's addresses are masked in every answer and download of the API
+  # (the signed-in person sees their own address in full). Local use shows addresses in full.
+  mask_in_public_mode: true
+  mask_keep_chars: 1              # characters kept before the @  (anna@x.fr -> a***@x.fr)
+  mask_text: "***"
+  # How addresses are found in answers and downloads to be masked.
+  find_pattern: '[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+'
+  # Downloads masked in public mode (by content type); ZIP files are masked member by member.
+  mask_content_types: [application/json, text/, application/zip, application/octet-stream, application/vnd.ms-excel,
+                       application/x-yaml, application/yaml, application/x-ndjson]
+  mask_zip_member_suffixes: [.json, .jsonl, .csv, .html, .md, .txt, .yaml, .yml, .log]
+  # Brute-force brake on POST /api/identity in public mode (same mechanism as the passcode brake).
+  brake_scope: "identity:"
