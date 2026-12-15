@@ -15,9 +15,9 @@ An unreadable answer fails the job with a plain message; the raw text is logged 
 Every answer (and every failure) is appended to runs/<run_id>/model_opinions.jsonl with kind "llm":
 model, digest (from /api/tags), exact input text, raw answer, parsed fields, flags, latency, who, when.
 Never a key (both keys are scrubbed). Nothing else changes: no score, ranking, review or evidence rule reads it.
-OFF on practice-data (test) runs (D-084: the practice result must stay independent of the sealed register).
+On practice-data (test) runs too since settings v1.3 (D-085); v1.2 refused them (D-084).
 
-Settings: the ``llm`` block of config/model_service_settings_v1.2.yaml.
+Settings: the ``llm`` block of config/model_service_settings_v1.3.yaml.
 """
 from __future__ import annotations
 

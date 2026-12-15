@@ -197,14 +197,35 @@ def test_parse_answer_unit() -> None:
 
 
 # --------------------------------------------------------------------------- who and where
-def test_practice_data_run_is_refused(llm) -> None:
+def test_practice_data_run_is_allowed_v13(llm) -> None:
+    """D-085 (settings v1.3): the language model also answers on practice-data (test) runs; only the log grows."""
+    shutil.copytree(RUNS / TEST_RUN, llm.runs / TEST_RUN)
+    aid = json.loads((llm.runs / TEST_RUN / "stage4_alerts.json").read_text(encoding="utf-8"))["alerts"][0]["alert_id"]
+    latest = llm.c.get(f"/api/runs/{TEST_RUN}/alerts/{aid}/model-opinion/llm").json()
+    assert latest["llm_available"] is True and latest["llm_unavailable_reason"] is None
+    before = sorted(p.name for p in (llm.runs / TEST_RUN).rglob("*") if p.is_file())
+    r = _ask(llm, aid, run_id=TEST_RUN)
+    assert r.status_code == 202, r.text
+    job = _wait(llm, r.json()["job_id"])
+    assert job["status"] == "DONE" and job["llm"]["control_id"] == "DT-04", job
+    assert len(_chats(llm)) == 1
+    after = sorted(p.name for p in (llm.runs / TEST_RUN).rglob("*") if p.is_file())
+    assert sorted(set(after) - set(before)) == ([LOG] if LOG not in before else [])
+
+
+def test_practice_data_run_is_refused_with_v12(llm) -> None:
+    """Settings v1.2 (D-084) still refuse practice-data runs: the old version is kept unchanged."""
+    import yaml
+
+    doc = yaml.safe_load((PROJECT_ROOT / "config" / "model_service_settings_v1.2.yaml").read_text(encoding="utf-8"))
+    doc["model_service_settings"]["secrets_file"] = str(llm.tmp / "fake_secrets.env")   # as the fixture
+    f = llm.tmp / "v12.yaml"
+    f.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    llm.monkeypatch.setenv("AEGIS_MODEL_SERVICE_SETTINGS", str(f))
     shutil.copytree(RUNS / TEST_RUN, llm.runs / TEST_RUN)
     aid = json.loads((llm.runs / TEST_RUN / "stage4_alerts.json").read_text(encoding="utf-8"))["alerts"][0]["alert_id"]
     r = _ask(llm, aid, run_id=TEST_RUN)
     assert (r.status_code, r.json()) == (403, {"detail": PRACTICE})
-    latest = llm.c.get(f"/api/runs/{TEST_RUN}/alerts/{aid}/model-opinion/llm").json()
-    assert latest == {"llm_latest": None, "llm_available": False, "llm_unavailable_reason": PRACTICE,
-                      "llm_running_job_id": None}
     assert _chats(llm) == [] and not (llm.runs / TEST_RUN / LOG).exists()
 
 
@@ -431,6 +452,19 @@ def test_scores_reviews_and_evidence_unchanged(llm) -> None:
     assert {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in keep} == before
     assert sorted(p.name for p in llm.run.iterdir() if p.is_file()) == \
         sorted({p.name for p in keep if p.parent == llm.run} | {LOG})
+
+
+def test_settings_v13_llm_on_practice_data() -> None:
+    import yaml
+
+    s = yaml.safe_load((PROJECT_ROOT / "config" / "model_service_settings_v1.3.yaml").read_text(encoding="utf-8"))
+    assert s["model_service_settings"]["version"] == "1.3"
+    m = s["model_service_settings"]["llm"]
+    assert m["allowed_datasets"] == ["reference", "imported", "test"] and m["practice_datasets"] == []
+    v12 = yaml.safe_load((PROJECT_ROOT / "config" / "model_service_settings_v1.2.yaml").read_text(encoding="utf-8"))
+    m12 = v12["model_service_settings"]["llm"]
+    assert {k: v for k, v in m.items() if k not in ("allowed_datasets", "practice_datasets")} == \
+        {k: v for k, v in m12.items() if k not in ("allowed_datasets", "practice_datasets")}
 
 
 def test_settings_v12_llm_block() -> None:

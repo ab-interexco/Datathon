@@ -13,7 +13,7 @@ Checks:
    or "Same control", and the invented example shown apart under "Example given by the model".
 2. French, 390 px: the latest answer is shown with "Exemple donné par le modèle", and there is no
    sideways scroll.
-3. practice (test) run: the screen says "not used for this check"; the API answers 403 with the exact text.
+3. practice (test) run (D-085, settings v1.3): the API answers 202, the job ends DONE and the answer is shown.
    viewer: the button is disabled and the API answers 403. Busy: a second question answers 409.
 4. the fake received keep_alive and the LANGUAGE-MODEL key (never the model-service key) on /api/chat.
 5. no "aegis_sk" in any API answer, run file, ZIP or server log; Verify intact; model_opinions.jsonl
@@ -195,19 +195,29 @@ def walk(base: str, sc: dict, fake: FakeOllama, shots: Path | None) -> tuple[lis
         sw = pf.evaluate("document.documentElement.scrollWidth")
         check(sw <= 391, f"FR 390: sideways scroll {sw}")
         shot(pf, "3_answer_fr_390")
-        # practice run
+        # practice run (D-085, settings v1.3): the language model answers there too
         talerts = rc.request.get(f"{base}/api/runs/{TEST_ID}/alerts").json()["alerts"]
         tid = quote(talerts[0]["alert_id"], safe="")
         n = len(fake.calls)
         r = rc.request.post(f"{base}/api/runs/{TEST_ID}/alerts/{tid}/model-opinion/llm")
-        check(r.status == 403 and r.json().get("detail") == PRACTICE, f"practice: {r.status} {r.text()[:120]}")
+        check(r.status == 202, f"practice: {r.status} {r.text()[:120]}")
+        if r.status == 202:
+            jid = r.json()["job_id"]
+            for _ in range(120):
+                st = rc.request.get(f"{base}/api/jobs/{jid}").json()
+                if st.get("status") != "RUNNING":
+                    break
+                time.sleep(0.5)
+            check(st.get("status") == "DONE", f"practice: job {st.get('status')}")
+        check(any(c["path"].endswith("/api/chat") for c in fake.calls[n:]), "practice: the model was not called")
         pg.evaluate(f"localStorage.setItem('aegis.selectedRun', '{TEST_ID}')")
         pg.goto(f"{base}/alerts/{tid}", wait_until="networkidle")
-        check(pg.get_by_text(PRACTICE).count() >= 1 or pg.get_by_text("The language model is not used for this check.").count() >= 1,
-              "practice: screen note missing")
-        check(pg.get_by_role("button", name="Ask the language model (about 40 s)").count() == 0
-              or pg.get_by_role("button", name="Ask the language model (about 40 s)").is_disabled(), "practice: button enabled")
-        check(not any(c["path"].endswith("/api/chat") for c in fake.calls[n:]), "practice: the model was called")
+        check(pg.get_by_text(PRACTICE).count() == 0, "practice: the old refusal text is still shown")
+        try:
+            pg.get_by_text("DT-04").first.wait_for(timeout=15000)
+        except Exception:  # noqa: BLE001
+            problems.append("practice: the answer is not shown on the screen")
+        shot(pg, "4_practice_answer")
         # viewer
         vc = ctx(email="qa.llm.viewer@example.com", roles=["viewer"])
         r = vc.request.post(f"{base}/api/runs/{REF_ID}/alerts/{qa}/model-opinion/llm")
@@ -262,7 +272,7 @@ def run(shots: Path | None) -> list[str]:
     try:
         root = archive_head(tmp)
         sc = scratch(tmp, root)
-        ms = yaml.safe_load((root / "config" / "model_service_settings_v1.2.yaml").read_text(encoding="utf-8"))
+        ms = yaml.safe_load((root / "config" / "model_service_settings_v1.3.yaml").read_text(encoding="utf-8"))
         ms["model_service_settings"]["secrets_file"] = str(tmp / "qa_no_secrets.env")
         (tmp / "ms.yaml").write_text(yaml.safe_dump(ms, allow_unicode=True, sort_keys=False), encoding="utf-8")
         fake = FakeOllama(delay=8)

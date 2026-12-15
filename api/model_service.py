@@ -42,7 +42,7 @@ from aegis.config import ConfigError, resolve_path
 
 log = logging.getLogger("aegis.api.model_service")
 
-DEFAULT_SETTINGS = "config/model_service_settings_v1.2.yaml"   # v1.2 = v1.1 + llm block (D-084)
+DEFAULT_SETTINGS = "config/model_service_settings_v1.3.yaml"   # v1.3 = v1.2 + llm on practice data (D-085)
 ENV_SETTINGS = "AEGIS_MODEL_SERVICE_SETTINGS"
 
 # Messages shown on the screens (plain English)
