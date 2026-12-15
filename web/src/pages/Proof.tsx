@@ -1,3 +1,4 @@
+import { RecordedAs, useIdentity } from "../lib/identity";
 import { LockMark, useEditGate } from "../lib/session";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -19,8 +20,10 @@ import {
   type VerifyAnswer,
 } from "../lib/api";
 import { useRuns } from "../lib/state";
-import { label, official, TEXT, runDataLabel } from "../lib/words";
-import { formatNumber, formatPct, formatWhen } from "../lib/format";
+import { useT, type UiKey } from "../lib/i18n";
+import { OriginalText, OriginalTextTag } from "../components/OriginalText";
+
+const PLAIN_RESULT: Record<string, UiKey> = { Passed: "Passed", Failed: "Failed", Warning: "Warning", "Not run yet": "Not run yet" };
 
 const NAME_KEY = "aegis.reviewerId";
 const POLL_MS = 1000;
@@ -39,13 +42,15 @@ const fmtTol = (v: number | null | undefined) => (typeof v === "number" ? String
 
 /* --------------------------------------------------------------- the ring */
 function Ring({ pct, complete }: { pct: number | null | undefined; complete: boolean }) {
+  const { t, fmt } = useT();
+  const formatPct = fmt.pct;
   const r = 70;
   const c = 2 * Math.PI * r;
   const p = typeof pct === "number" ? Math.max(0, Math.min(100, pct)) : 0;
   const color = complete ? "#067647" : "#C8102E";
   const track = complete ? "#E7F6EE" : "#FDECEC";
   return (
-    <svg width="170" height="170" viewBox="0 0 170 170" role="img" aria-label={`Proof folder ${formatPct(pct)} complete`}>
+    <svg width="170" height="170" viewBox="0 0 170 170" role="img" aria-label={t("Proof folder {pct} complete", { pct: formatPct(pct) })}>
       <circle cx="85" cy="85" r={r} fill="none" stroke={track} strokeWidth="16" />
       <circle
         cx="85"
@@ -67,6 +72,8 @@ function Ring({ pct, complete }: { pct: number | null | undefined; complete: boo
 
 /* ---------------------------------------------------- check nothing changed */
 function VerifyCard({ runId, version }: { runId: string; version: number }) {
+  const { t, tn, official, text, fmt } = useT();
+  const formatNumber = fmt.number;
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<VerifyAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +88,7 @@ function VerifyCard({ runId, version }: { runId: string; version: number }) {
     try {
       setRes(await verifyEvidence(runId, version));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : TEXT.genericError);
+      setError(e instanceof ApiError ? e.message : text("genericError"));
     } finally {
       setBusy(false);
     }
@@ -90,47 +97,50 @@ function VerifyCard({ runId, version }: { runId: string; version: number }) {
   return (
     <section className="panel flex flex-col gap-3 p-6" aria-labelledby="verify-title">
       <h2 id="verify-title" className="m-0 text-[22px] font-extrabold">
-        Check nothing was changed
+        {t("Check nothing was changed")}
       </h2>
       <p className="m-0 text-sm leading-normal text-ink-muted">
-        AEGIS recalculates the fingerprint of every file and compares it with the list saved at the end of the check.
+        {t("AEGIS recalculates the fingerprint of every file and compares it with the list saved at the end of the check.")}
       </p>
       <button type="button" onClick={run} disabled={busy} className="btn-primary self-start px-5 text-[15px] disabled:opacity-60">
-        {busy ? "Checking the files…" : "Check the files"}
+        {busy ? t("Checking the files…") : t("Check the files")}
       </button>
       <div aria-live="polite" className="flex flex-col gap-2">
         {error && <ErrorBox message={error} />}
         {res && res.intact && (
           <span className="rounded-[10px] bg-done-bg px-3.5 py-2.5 text-sm font-semibold text-done">
-            ✓ Every file matches its fingerprint ({formatNumber(res.ok)} of {formatNumber(res.checked)} files unchanged)
+            {t("✓ Every file matches its fingerprint ({ok} of {checked} files unchanged)", { ok: formatNumber(res.ok), checked: formatNumber(res.checked) })}
           </span>
         )}
         {res && !res.intact && (
           <div className="flex flex-col gap-1.5 rounded-[10px] bg-accent-soft px-3.5 py-2.5 text-sm text-ink" role="alert">
             <b className="text-accent">
-              ✗ Some files no longer match their fingerprint. Do not use this folder: AEGIS must make a new version.
+              {t("✗ Some files no longer match their fingerprint. Do not use this folder: AEGIS must make a new version.")}
             </b>
             {res.changed.length > 0 && (
               <span>
-                Changed: <span className="mono break-all">{res.changed.join(", ")}</span>
+                {t("Changed:")} <span className="mono break-all">{res.changed.join(", ")}</span>
               </span>
             )}
             {res.missing.length > 0 && (
               <span>
-                Missing: <span className="mono break-all">{res.missing.join(", ")}</span>
+                {t("Missing:")} <span className="mono break-all">{res.missing.join(", ")}</span>
               </span>
             )}
           </div>
         )}
         {res && allowed > 0 && (
           <span className="text-xs text-ink-muted">
-            {formatNumber(allowed)} file{allowed === 1 ? "" : "s"} only grew or were added after this version (allowed, e.g. new
-            decisions or a run-again comparison).
+            {tn(allowed, "{n} file only grew or was added after this version (allowed, e.g. new decisions or a run-again comparison).", "{n} files only grew or were added after this version (allowed, e.g. new decisions or a run-again comparison).")}
           </span>
         )}
-        {res?.message && <span className="auditor">{res.message}</span>}
+        {res?.message && (
+          <span className="auditor">
+            <OriginalText>{res.message}</OriginalText>
+          </span>
+        )}
       </div>
-      <span className="auditor">Official: {official("term", "verify")} · fingerprint = {official("term", "hash")}</span>
+      <span className="auditor">{t("Official: {verify} · fingerprint = {hash}", { verify: official("term", "verify"), hash: official("term", "hash") })}</span>
     </section>
   );
 }
@@ -138,8 +148,12 @@ function VerifyCard({ runId, version }: { runId: string; version: number }) {
 /* ------------------------------------------------- run it again and compare */
 function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: string | null) => void }) {
   const { guard } = useEditGate();
+  const { email } = useIdentity();
   const { selectedDetail, selectRun } = useRuns();
   const navigate = useNavigate();
+  const { t, official, text, apiMsg, fmt } = useT();
+  const formatNumber = fmt.number;
+  const formatWhen = fmt.when;
   const [name, setName] = useState(defaultName);
   const [nameError, setNameError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -178,7 +192,7 @@ function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: st
       } catch (e) {
         failures += 1;
         if (failures >= 5 || (e instanceof ApiError && e.status === 404)) {
-          setError(e instanceof ApiError ? e.message : TEXT.serverDown);
+          setError(e instanceof ApiError ? e.message : text("serverDown"));
           setJobId(null);
           return;
         }
@@ -198,12 +212,13 @@ function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: st
     setError(null);
     setNameError(null);
     setResult(null);
-    if (!name.trim()) {
-      setNameError("Please type your name or ID.");
+    const who = (email ?? name).trim();
+    if (!who) {
+      setNameError(t("Please type your name or ID."));
       return;
     }
     try {
-      const ans = await startReplay(runId, name.trim());
+      const ans = await startReplay(runId, who);
       started.current = Date.now();
       setJob(null);
       setJobId(ans.job_id);
@@ -211,7 +226,7 @@ function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: st
       if (err instanceof ApiError) {
         if (err.fields.run_by) setNameError(err.fields.run_by);
         else setError(err.message);
-      } else setError(TEXT.genericError);
+      } else setError(text("genericError"));
     }
   }
 
@@ -226,16 +241,25 @@ function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: st
   return (
     <section className="panel flex flex-col gap-3 p-6" aria-labelledby="replay-title">
       <h2 id="replay-title" className="m-0 text-[22px] font-extrabold">
-        Run it again and compare
+        {t("Run it again and compare")}
       </h2>
       <p className="m-0 text-sm leading-normal text-ink-muted">
-        AEGIS runs the same check again with the saved file and settings, then compares the results. This adds a check to All
-        past checks.
+        {t("AEGIS runs the same check again with the saved file and settings, then compares the results. This adds a check to All past checks.")}
       </p>
       <form onSubmit={submit} noValidate className="flex flex-wrap items-start gap-3">
+        {email ? (
+          <div className="flex min-w-0 flex-[1_1_180px] flex-col gap-1 pt-[25px]">
+            <RecordedAs email={email} />
+            {nameError && (
+              <span role="alert" className="text-[13px] font-semibold text-accent">
+                {nameError}
+              </span>
+            )}
+          </div>
+        ) : (
         <div className="flex min-w-0 flex-[1_1_180px] flex-col gap-1">
           <label htmlFor="replay-by" className="text-sm font-semibold">
-            Your name or ID
+            {t("Your name or ID")}
           </label>
           <input
             id="replay-by"
@@ -252,12 +276,13 @@ function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: st
             </span>
           )}
         </div>
+        )}
         <div className="pt-[25px]">
           <button type="submit" disabled={running} className="btn-primary px-5 text-[15px] disabled:opacity-60">
-            {running ? "Running it again…" : (
+            {running ? t("Running it again…") : (
               <>
                 <LockMark />
-                Run it again
+                {t("Run it again")}
               </>
             )}
           </button>
@@ -267,7 +292,7 @@ function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: st
       {running && (
         <div className="flex flex-col gap-2" aria-busy="true">
           <span className="text-[13px] text-ink-muted">
-            Running for {Math.max(0, Math.round((Date.now() - started.current) / 1000))} s
+            {t("Running for {s} s", { s: Math.max(0, Math.round((Date.now() - started.current) / 1000)) })}
           </span>
           <StepProgress stages={job?.stages} icons />
         </div>
@@ -278,15 +303,19 @@ function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: st
           <>
             {r.identical ? (
               <span className="rounded-[10px] bg-done-bg px-3.5 py-2.5 text-sm font-semibold text-done">
-                ✓ Same results: {formatNumber(r.alerts_compared ?? r.alerts_original)} of {formatNumber(r.alerts_original)} alerts
-                identical, biggest score difference {fmtDiff(r.max_score_diff)} (limit {fmtTol(r.tolerance)})
+                {t("✓ Same results: {compared} of {total} alerts identical, biggest score difference {diff} (limit {tol})", {
+                  compared: formatNumber(r.alerts_compared ?? r.alerts_original),
+                  total: formatNumber(r.alerts_original),
+                  diff: fmtDiff(r.max_score_diff),
+                  tol: fmtTol(r.tolerance),
+                })}
               </span>
             ) : (
               <div className="flex flex-col gap-1 rounded-[10px] bg-accent-soft px-3.5 py-2.5 text-sm" role="alert">
-                <b className="text-accent">✗ The results are not the same.</b>
-                {r.message && <span>{r.message}</span>}
-                {(r.only_in_original?.length ?? 0) > 0 && <span>Only in the first check: {r.only_in_original!.length} alerts</span>}
-                {(r.only_in_replay?.length ?? 0) > 0 && <span>Only in the new check: {r.only_in_replay!.length} alerts</span>}
+                <b className="text-accent">{t("✗ The results are not the same.")}</b>
+                {r.message && <span>{apiMsg(r.message)}</span>}
+                {(r.only_in_original?.length ?? 0) > 0 && <span>{t("Only in the first check: {n} alerts", { n: r.only_in_original!.length })}</span>}
+                {(r.only_in_replay?.length ?? 0) > 0 && <span>{t("Only in the new check: {n} alerts", { n: r.only_in_replay!.length })}</span>}
               </div>
             )}
             {r.replay_run_id && (
@@ -295,34 +324,46 @@ function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: st
                 onClick={() => openReplay(r.replay_run_id!)}
                 className="min-h-[44px] cursor-pointer self-start border-0 bg-transparent p-0 text-left text-sm font-semibold text-ink underline underline-offset-[3px] hover:text-accent"
               >
-                Open the new check →
+                {t("Open the new check →")}
               </button>
             )}
-            {r.message && r.identical && <span className="auditor">{r.message}</span>}
+            {r.message && r.identical && (
+              <span className="auditor">
+                <OriginalText>{r.message}</OriginalText>
+              </span>
+            )}
           </>
         )}
         {result && result.status !== "COMPLETED" && (
           <div className="rounded-[10px] bg-accent-soft px-3.5 py-2.5 text-sm" role="alert">
             <b className="text-accent">
-              {result.status === "REFUSED" ? "AEGIS could not run this check again." : "Running it again stopped before the end."}
+              {result.status === "REFUSED" ? t("AEGIS could not run this check again.") : t("Running it again stopped before the end.")}
             </b>{" "}
-            {result.message}
+            {apiMsg(result.message)}
           </div>
         )}
         {!result && !running && last && (
           <span className={`text-[13px] ${last.identical ? "text-done" : "text-accent"}`}>
-            Last time ({formatWhen(last.replayed_at)}): {last.identical ? "same results" : "different results"}, biggest score
-            difference {fmtDiff(last.max_score_diff)} (limit {fmtTol(last.tolerance)}).
+            {t(
+              last.identical
+                ? "Last time ({when}): same results, biggest score difference {diff} (limit {tol})."
+                : "Last time ({when}): different results, biggest score difference {diff} (limit {tol}).",
+              { when: formatWhen(last.replayed_at), diff: fmtDiff(last.max_score_diff), tol: fmtTol(last.tolerance) },
+            )}
           </span>
         )}
       </div>
-      <span className="auditor">Official: {official("term", "replay")}</span>
+      <span className="auditor">{t("Official: {term}", { term: official("term", "replay") })}</span>
     </section>
   );
 }
 
 /* --------------------------------------------------------------------- page */
 export default function Proof() {
+  const { t, label, official, text, runDataLabel, screen, fmt } = useT();
+  const formatNumber = fmt.number;
+  const formatPct = fmt.pct;
+  const formatWhen = fmt.when;
   const { selected, loading: runsLoading, error: runsError, reload, refreshSelected } = useRuns();
   const [params, setParams] = useSearchParams();
   const vParam = Number(params.get("version")) || null;
@@ -340,7 +381,7 @@ export default function Proof() {
       .then(setEv)
       .catch((e) => {
         if ((e as Error)?.name === "AbortError") return;
-        setError({ status: e instanceof ApiError ? e.status : 0, message: e instanceof ApiError ? e.message : TEXT.genericError });
+        setError({ status: e instanceof ApiError ? e.status : 0, message: e instanceof ApiError ? e.message : text("genericError") });
       });
     return () => ctrl.abort();
   }, [runId, vParam, tick]);
@@ -355,10 +396,10 @@ export default function Proof() {
   const header = (
     <PageHeader
       step={4}
-      title="Proof folder"
+      title={screen("proof")}
       purpose={
         <>
-          Everything AEGIS did is saved here, so anyone can check it later or run it again.
+          {t("Everything AEGIS did is saved here, so anyone can check it later or run it again.")}
           {selected && (
             <>
               {" "}
@@ -392,10 +433,10 @@ export default function Proof() {
       <>
         {header}
         <section className="panel flex flex-col items-start gap-3">
-          <h2 className="m-0 text-2xl font-extrabold">No check yet</h2>
-          <p className="m-0 text-[15px] text-ink-muted">Start a check first: AEGIS saves its proof folder at the end.</p>
+          <h2 className="m-0 text-2xl font-extrabold">{t("No check yet")}</h2>
+          <p className="m-0 text-[15px] text-ink-muted">{t("Start a check first: AEGIS saves its proof folder at the end.")}</p>
           <Link to="/" className="btn-primary">
-            Start a check →
+            {t("Start a check →")}
           </Link>
         </section>
       </>
@@ -410,7 +451,7 @@ export default function Proof() {
       {current && current.versions.length > 0 && (
         <div className="flex flex-col gap-1">
           <label htmlFor="version" className="text-xs font-semibold text-info">
-            Version of the proof folder
+            {t("Version of the proof folder")}
           </label>
           <select
             id="version"
@@ -426,8 +467,8 @@ export default function Proof() {
           >
             {[...current.versions].sort((a, b) => b - a).map((v) => (
               <option key={v} value={v}>
-                Version {v}
-                {v === (current.latest_version ?? Math.max(...current.versions)) ? " (latest)" : ""}
+                {t("Version {v}", { v })}
+                {v === (current.latest_version ?? Math.max(...current.versions)) ? t(" (latest)") : ""}
               </option>
             ))}
           </select>
@@ -443,7 +484,7 @@ export default function Proof() {
         {switcher}
         {error.status === 404 ? (
           <section className="panel flex flex-col gap-2">
-            <h2 className="m-0 text-2xl font-extrabold">No proof folder yet</h2>
+            <h2 className="m-0 text-2xl font-extrabold">{t("No proof folder yet")}</h2>
             <p className="m-0 text-[15px] text-ink-muted">{error.message}</p>
           </section>
         ) : (
@@ -457,7 +498,7 @@ export default function Proof() {
         {header}
         {switcher}
         <div className="panel">
-          <Loading text="Opening the proof folder…" />
+          <Loading text={t("Opening the proof folder…")} />
         </div>
       </>
     );
@@ -478,30 +519,37 @@ export default function Proof() {
       {switcher}
       {current.trigger && (
         <p className="m-0 -mt-3 text-[13px] text-ink-muted">
-          Version {current.version} was made {current.trigger === "review" ? "when the review was closed" : "at the end of the check"}
-          {current.created_at ? ` · ${formatWhen(current.created_at)}` : ""}. Earlier versions are kept unchanged.
+          {t(
+            current.trigger === "review"
+              ? "Version {v} was made when the review was closed{when}. Earlier versions are kept unchanged."
+              : "Version {v} was made at the end of the check{when}. Earlier versions are kept unchanged.",
+            { v: current.version, when: current.created_at ? ` · ${formatWhen(current.created_at)}` : "" },
+          )}
         </p>
       )}
 
       <div className="flex flex-wrap items-stretch gap-5">
         <section className="panel flex flex-[1_1_300px] flex-col items-center gap-3 p-6 text-center" aria-labelledby="ring-title">
           <h2 id="ring-title" className="sr-only">
-            How complete the proof folder is
+            {t("How complete the proof folder is")}
           </h2>
           <Ring pct={current.completion_pct} complete={complete} />
           <span className={`rounded-full px-3.5 py-1.5 text-sm font-bold ${complete ? "bg-done-bg text-done" : "bg-accent-soft text-accent"}`}>
-            {complete ? "Complete — nothing missing" : "Incomplete — something required is missing"}
+            {complete ? t("Complete — nothing missing") : t("Incomplete — something required is missing")}
           </span>
           <span className="text-[13px] leading-normal text-ink-muted">
-            The bank asks for at least {formatPct(current.threshold ?? null)}. Missing input, settings, software versions or file list
-            would block the folder, whatever the score.
+            {t("The bank asks for at least {pct}. Missing input, settings, software versions or file list would block the folder, whatever the score.", { pct: formatPct(current.threshold ?? null) })}
           </span>
-          {current.status_reason && <span className="auditor">{current.status_reason}</span>}
+          {current.status_reason && (
+            <span className="auditor">
+              <OriginalText>{current.status_reason}</OriginalText>
+            </span>
+          )}
         </section>
 
         <section className="panel flex min-w-0 flex-[2_1_420px] flex-col gap-1.5 p-6" aria-labelledby="inside-title">
           <h2 id="inside-title" className="m-0 text-[22px] font-extrabold">
-            What's inside
+            {t("What's inside")}
           </h2>
           <ul className="m-0 list-none p-0">
             {items.map((it) => {
@@ -519,10 +567,10 @@ export default function Proof() {
                   </span>
                   <span className="flex-1 text-[15px]">
                     {label("evidenceItem", it.id)}
-                    <span className="sr-only">: {na ? "not needed yet" : ok ? "present" : "something missing"}</span>
-                    {na && <span className="block text-xs text-ink-muted">Not needed yet{it.id === "review" ? ": no decision recorded" : ""}</span>}
+                    <span className="sr-only">: {na ? t("not needed yet") : ok ? t("present") : t("something missing")}</span>
+                    {na && <span className="block text-xs text-ink-muted">{it.id === "review" ? t("Not needed yet: no decision recorded") : t("Not needed yet")}</span>}
                     {!na && !ok && typeof it.missing === "number" && (
-                      <span className="block text-xs font-semibold text-accent">{it.missing} required item(s) missing</span>
+                      <span className="block text-xs font-semibold text-accent">{t("{n} required item(s) missing", { n: it.missing })}</span>
                     )}
                   </span>
                   <span className="text-xs text-[#5C6370]">{official("evidenceItem", it.id)}</span>
@@ -536,11 +584,11 @@ export default function Proof() {
       {(blockers.length > 0 || missing.length > 0) && (
         <section className="panel flex flex-col gap-3 border-l-4 border-l-accent p-6" role="alert" aria-labelledby="missing-title">
           <h2 id="missing-title" className="m-0 text-[22px] font-extrabold text-accent">
-            What is missing
+            {t("What is missing")} <OriginalTextTag />
           </h2>
           {blockers.length > 0 && (
             <div className="flex flex-col gap-1">
-              <b className="text-sm">These block the folder, whatever the score:</b>
+              <b className="text-sm">{t("These block the folder, whatever the score:")}</b>
               <ul className="m-0 pl-5 text-sm text-accent">
                 {blockers.map((b, i) => (
                   <li key={i}>{typeof b === "string" ? b : String((b as Record<string, unknown>).item ?? (b as Record<string, unknown>).name ?? JSON.stringify(b))}</li>
@@ -575,86 +623,88 @@ export default function Proof() {
       <div className="flex flex-wrap gap-3">
         {current.report_path && (
           <a href={runFileUrl(selected.run_id, current.report_path)} target="_blank" rel="noopener" className="btn-primary">
-            Open the report
-            <span className="sr-only"> (opens in a new tab)</span>
+            {t("Open the report")}
+            <span className="sr-only"> {t("(opens in a new tab)")}</span>
           </a>
         )}
         <a href={evidenceZipUrl(selected.run_id, current.version)} download className="btn-secondary">
-          Download the proof folder
+          {t("Download the proof folder")}
         </a>
         <a href={evidenceZipUrl(selected.run_id, current.version, true)} download className="btn-secondary">
-          Download everything (with fingerprints list)
+          {t("Download everything (with fingerprints list)")}
         </a>
       </div>
 
       <details className="card rounded-panel p-5 [&_summary]:cursor-pointer">
-        <summary className="min-h-[44px] py-2.5 text-[15px] font-semibold">For auditors: controls, files and fingerprints</summary>
+        <summary className="min-h-[44px] py-2.5 text-[15px] font-semibold">{t("For auditors: controls, files and fingerprints")}</summary>
         <div className="mt-3 flex flex-col gap-5">
           <div className="overflow-x-auto">
             <table className="stack-sm w-full min-w-[560px] border-collapse text-sm">
-              <caption className="pb-2 text-left text-xs text-ink-muted">Evidence controls of version {current.version}</caption>
+              <caption className="pb-2 text-left text-xs text-ink-muted">{t("Evidence controls of version {v}", { v: current.version })}</caption>
               <thead>
                 <tr className="text-left text-xs text-ink-muted">
-                  <th scope="col" className="border-b border-line px-2 py-2">Control</th>
-                  <th scope="col" className="border-b border-line px-2 py-2">In simple words</th>
-                  <th scope="col" className="border-b border-line px-2 py-2">Result</th>
-                  <th scope="col" className="border-b border-line px-2 py-2">Detail</th>
+                  <th scope="col" className="border-b border-line px-2 py-2">{t("Control")}</th>
+                  <th scope="col" className="border-b border-line px-2 py-2">{t("In simple words")}</th>
+                  <th scope="col" className="border-b border-line px-2 py-2">{t("Result")}</th>
+                  <th scope="col" className="border-b border-line px-2 py-2">
+                    {t("Detail")} <OriginalTextTag />
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {Object.entries(current.controls ?? {}).map(([id, c]) => (
                   <tr key={id}>
                     <th scope="row" className="border-b border-chip px-2 py-2 text-left font-mono text-xs">{id}</th>
-                    <td data-label="In simple words" className="border-b border-chip px-2 py-2">{label("control", id)}</td>
-                    <td data-label="Result" className={`border-b border-chip px-2 py-2 font-semibold ${c.result === "PASS" ? "text-done" : c.result === "FAIL" ? "text-accent" : "text-info"}`}>
-                      {c.plain ?? c.result} <span className="font-mono text-[11px] font-normal text-ink-muted">{c.result}</span>
+                    <td data-label={t("In simple words")} className="border-b border-chip px-2 py-2">{label("control", id)}</td>
+                    <td data-label={t("Result")} className={`border-b border-chip px-2 py-2 font-semibold ${c.result === "PASS" ? "text-done" : c.result === "FAIL" ? "text-accent" : "text-info"}`}>
+                      {c.plain && PLAIN_RESULT[c.plain] ? t(PLAIN_RESULT[c.plain]!) : (c.plain ?? c.result)} <span className="font-mono text-[11px] font-normal text-ink-muted">{c.result}</span>
                     </td>
-                    <td data-label="Detail" className="border-b border-chip px-2 py-2 text-xs text-ink-muted">{c.detail}</td>
+                    <td data-label={t("Detail")} lang="en" className="border-b border-chip px-2 py-2 text-xs text-ink-muted">{c.detail}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p className="m-0 text-xs text-ink-muted">
-            Manifest: {formatNumber(current.manifest?.file_count ?? files.length)} files, fingerprints {current.manifest?.hash_algorithm?.toUpperCase() ?? "SHA256"}.
-            Completeness {formatNumber(current.numerator)} of {formatNumber(current.denominator)} applicable items
-            {typeof current.excluded_count === "number" ? `, ${formatNumber(current.excluded_count)} not applicable` : ""}. Checklist v
-            {String(current.checklist_version ?? "—")} · run {selected.run_id} · evidence v{current.version}.
+            {t("Manifest: {n} files, fingerprints {algo}.", { n: formatNumber(current.manifest?.file_count ?? files.length), algo: current.manifest?.hash_algorithm?.toUpperCase() ?? "SHA256" })}{" "}
+            {t("Completeness {num} of {den} applicable items", { num: formatNumber(current.numerator), den: formatNumber(current.denominator) })}
+            {typeof current.excluded_count === "number" ? t(", {n} not applicable", { n: formatNumber(current.excluded_count) }) : ""}
+            {t(". Checklist v{v} · run {run} · evidence v{ev}.", { v: String(current.checklist_version ?? "—"), run: selected.run_id, ev: current.version })}
           </p>
           <div className="flex flex-col gap-1 sm:max-w-[420px]">
             <label htmlFor="file-search" className="text-sm font-semibold text-ink">
-              Search a file
+              {t("Search a file")}
             </label>
             <input
               id="file-search"
               type="search"
               value={fileQ}
               onChange={(e) => setFileQ(e.target.value)}
-              placeholder="Name, part or fingerprint"
+              placeholder={t("Name, part or fingerprint")}
               className="min-h-[44px] rounded-[10px] border border-field bg-card px-3 py-2.5 text-base"
             />
             <span className="text-xs text-ink-muted" aria-live="polite">
-              {formatNumber(shownFiles.length)} of {formatNumber(files.length)} files
+              {t("{shown} of {total} files", { shown: formatNumber(shownFiles.length), total: formatNumber(files.length) })}
             </span>
           </div>
           <div className="overflow-x-auto">
             <table className="stack-sm w-full min-w-[640px] border-collapse text-xs text-ink-muted">
-              <caption className="pb-2 text-left text-xs">Files listed in the manifest, with their fingerprints (SHA-256)</caption>
+              <caption className="pb-2 text-left text-xs">{t("Files listed in the manifest, with their fingerprints (SHA-256)")}</caption>
               <thead>
                 <tr className="text-left">
-                  <th scope="col" className="border-b border-line px-2 py-2">File</th>
-                  <th scope="col" className="border-b border-line px-2 py-2">Part</th>
-                  <th scope="col" className="border-b border-line px-2 py-2 text-right">Size (bytes)</th>
-                  <th scope="col" className="border-b border-line px-2 py-2">Fingerprint</th>
+                  <th scope="col" className="border-b border-line px-2 py-2">{t("File")}</th>
+                  <th scope="col" className="border-b border-line px-2 py-2">{t("Part")}</th>
+                  <th scope="col" className="border-b border-line px-2 py-2 text-right">{t("Size (bytes)")}</th>
+                  <th scope="col" className="border-b border-line px-2 py-2">{t("Fingerprint")}</th>
                 </tr>
               </thead>
               <tbody>
                 {shownFiles.map((f) => (
                   <tr key={f.path}>
                     <td className="border-b border-chip px-2 py-1.5 font-mono text-ink">{f.path}</td>
-                    <td data-label="Part" className="border-b border-chip px-2 py-1.5">{f.component}</td>
-                    <td data-label="Size (bytes)" className="border-b border-chip px-2 py-1.5 text-right">{formatNumber(f.bytes)}</td>
-                    <td data-label="Fingerprint" className="break-all border-b border-chip px-2 py-1.5 font-mono">{f.sha256}</td>
+                    <td data-label={t("Part")} className="border-b border-chip px-2 py-1.5">{f.component}</td>
+                    <td data-label={t("Size (bytes)")} className="border-b border-chip px-2 py-1.5 text-right">{formatNumber(f.bytes)}</td>
+                    <td data-label={t("Fingerprint")} className="break-all border-b border-chip px-2 py-1.5 font-mono">{f.sha256}</td>
                   </tr>
                 ))}
               </tbody>

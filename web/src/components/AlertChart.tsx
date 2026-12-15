@@ -20,14 +20,20 @@ import {
 } from "recharts";
 import type { ChartPoint } from "../lib/api";
 import { type Levels, type NamedLine, type ParsedRange, type PeerChanges } from "./chartData";
+import { useT } from "../lib/i18n";
 
 const GREY_LINE = "#6B6B6B";
 const PEER_LINE = "#C4C4C4";
 const BAND = "#E6E6E6";
 const RED = "#C8102E";
 
-const nf = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
-const fmt = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? nf.format(v) : "—");
+/** Numbers with up to 2 decimals in the current language. */
+function useNumbers() {
+  const { fmt: f } = useT();
+  const nf = { format: (n: number) => f.number(n, 2) };
+  const fmt = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? nf.format(v) : "—");
+  return { nf, fmt };
+}
 
 /* ------------------------------------------------------------------ charts */
 const shortQ = (p: string) => (/^\d{4}-Q\d$/.test(p) ? `${p.slice(2, 4)}-${p.slice(5)}` : p);
@@ -49,6 +55,8 @@ interface SeriesChartProps {
 
 /** One series over time; the alert quarter in red; the usual range as a light grey band. */
 export function SeriesChart({ points, alertPeriod, alertValue, range, peers = [], levels, repeated, mainName, yLabel, ariaLabel, height = 220 }: SeriesChartProps) {
+  const { t } = useT();
+  const { nf, fmt } = useNumbers();
   // merge all lines on the same quarters
   const periods = Array.from(new Set([...points.map((p) => p.period), ...peers.flatMap((l) => l.points.map((p) => p.period))])).sort();
   const data = periods.map((period) => {
@@ -75,7 +83,7 @@ export function SeriesChart({ points, alertPeriod, alertValue, range, peers = []
             tickLine={false}
             axisLine={{ stroke: "#EBEBEB" }}
             minTickGap={18}
-            label={{ value: "Quarter", position: "insideBottom", offset: -14, fontSize: 11, fill: "#5C5C5C" }}
+            label={{ value: t("Quarter"), position: "insideBottom", offset: -14, fontSize: 11, fill: "#5C5C5C" }}
           />
           <YAxis
             tick={{ fontSize: 11, fill: "#5C5C5C" }}
@@ -88,13 +96,13 @@ export function SeriesChart({ points, alertPeriod, alertValue, range, peers = []
           />
           <Tooltip
             formatter={(v: unknown, name: string) => {
-              if (Array.isArray(v)) return [`${fmt(v[0])} to ${fmt(v[1])}`, "Usual range"];
+              if (Array.isArray(v)) return [t("{from} to {to}", { from: fmt(v[0]), to: fmt(v[1]) }), t("Usual range")];
               return [fmt(v), name];
             }}
-            labelFormatter={(l: string) => `Quarter ${l}`}
+            labelFormatter={(l: string) => t("Quarter {q}", { q: l })}
             contentStyle={{ borderRadius: 10, border: "1px solid #EBEBEB", fontSize: 12 }}
           />
-          {range?.perPoint && <Area dataKey="band" name="Usual range" stroke="none" fill={BAND} fillOpacity={1} isAnimationActive={false} connectNulls />}
+          {range?.perPoint && <Area dataKey="band" name={t("Usual range")} stroke="none" fill={BAND} fillOpacity={1} isAnimationActive={false} connectNulls />}
           {repeated && repeated.length > 0 && (
             <ReferenceArea x1={repeated[0]} x2={repeated[repeated.length - 1]} fill="#FEF0E1" fillOpacity={0.9} ifOverflow="extendDomain" />
           )}
@@ -161,29 +169,29 @@ export function SeriesChart({ points, alertPeriod, alertValue, range, peers = []
         {peers.length > 0 && (
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-[2px] w-4 rounded" style={{ background: PEER_LINE }} />
-            Other countries
+            {t("Other countries")}
           </span>
         )}
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: RED }} />
-          This alert ({alertPeriod})
+          {t("This alert ({period})", { period: alertPeriod })}
         </span>
         {levels && (
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block w-4 border-t-2 border-dashed border-ink" />
-            Average level before / after
+            {t("Average level before / after")}
           </span>
         )}
         {(at || range?.perPoint) && (
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-2.5 w-4 rounded-sm" style={{ background: BAND }} />
-            Usual range
+            {t("Usual range")}
           </span>
         )}
         {repeated && repeated.length > 0 && (
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-2.5 w-4 rounded-sm" style={{ background: "#FEF0E1" }} />
-            Same value repeated
+            {t("Same value repeated")}
           </span>
         )}
       </div>
@@ -195,11 +203,13 @@ export function SeriesChart({ points, alertPeriod, alertValue, range, peers = []
 export function PeerChangeChart({ data }: { data: PeerChanges }) {
   const unit = data.unit ? ` ${data.unit}` : "";
   const own = data.rows.find((r) => r.self);
+  const { t } = useT();
+  const { nf, fmt } = useNumbers();
   return (
     <div
       role="img"
-      aria-label={`Change this quarter by country. ${own ? `${own.name}: ${nf.format(own.change)}${unit}. ` : ""}${
-        data.median !== null ? `Middle of the other countries: ${nf.format(data.median)}${unit}.` : ""
+      aria-label={`${t("Change this quarter by country.")} ${own ? `${t("{name}: {value}.", { name: own.name, value: `${nf.format(own.change)}${unit}` })} ` : ""}${
+        data.median !== null ? t("Middle of the other countries: {value}.", { value: `${nf.format(data.median)}${unit}` }) : ""
       }`}
     >
       <ResponsiveContainer width="100%" height={28 * data.rows.length + 40}>
@@ -211,11 +221,11 @@ export function PeerChangeChart({ data }: { data: PeerChanges }) {
             tickLine={false}
             axisLine={{ stroke: "#EBEBEB" }}
             tickFormatter={(v: number) => nf.format(v)}
-            label={{ value: `Change this quarter${unit}`, position: "insideBottom", offset: -10, fontSize: 11, fill: "#5C5C5C" }}
+            label={{ value: t("Change this quarter{unit}", { unit }), position: "insideBottom", offset: -10, fontSize: 11, fill: "#5C5C5C" }}
           />
           <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 12, fill: "#111111" }} tickLine={false} axisLine={false} />
           <Tooltip
-            formatter={(v: unknown) => [`${fmt(v)}${unit}`, "Change"]}
+            formatter={(v: unknown) => [`${fmt(v)}${unit}`, t("Change")]}
             contentStyle={{ borderRadius: 10, border: "1px solid #EBEBEB", fontSize: 12 }}
           />
           {data.median !== null && <ReferenceLine x={data.median} stroke="#111111" strokeDasharray="4 3" />}
@@ -227,7 +237,7 @@ export function PeerChangeChart({ data }: { data: PeerChanges }) {
         </BarChart>
       </ResponsiveContainer>
       {data.median !== null && (
-        <span className="text-xs text-ink-muted">Dashed line: the middle value of the other countries ({fmt(data.median)}{unit}).</span>
+        <span className="text-xs text-ink-muted">{t("Dashed line: the middle value of the other countries ({value}).", { value: `${fmt(data.median)}${unit}` })}</span>
       )}
     </div>
   );

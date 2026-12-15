@@ -1,3 +1,4 @@
+import { RecordedAs, useIdentity } from "../lib/identity";
 import { useSession } from "../lib/session";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { PageHeader } from "../components/PageHeader";
@@ -15,8 +16,8 @@ import {
   type SettingsAnswer,
 } from "../lib/api";
 import { useRole } from "../lib/state";
-import { label, official, ROLES, TEXT } from "../lib/words";
-import { formatWhen } from "../lib/format";
+import { useT, type I18n, type UiKey } from "../lib/i18n";
+import { OriginalText, OriginalTextTag } from "../components/OriginalText";
 
 const POLL_MS = 1000;
 /** Sections whose numeric settings can be changed (same rule as the classic Governance page). */
@@ -34,19 +35,25 @@ function numericSettings(raw: unknown, prefix = ""): Array<{ param: string; valu
   return out;
 }
 const CHANGE_ROLE = "control_owner";
-const roleLabel = (code: string) => ROLES.find((r) => r.code === code)?.label ?? code;
-
-function settingLabel(param: string, fallback?: string): string {
+function settingLabelIn(label: I18n["label"]) {
+  return (param: string, fallback?: string) => settingLabel(label, param, fallback);
+}
+function settingLabel(label: I18n["label"], param: string, fallback?: string): string {
   const l = label("setting", param);
   return l === param ? fallback ?? param : l;
 }
 
-function ReadOnlyNote({ what }: { what: string }) {
+function ReadOnlyNote({ what }: { what: UiKey }) {
   const { role } = useRole();
+  const { t, role: roleLabel } = useT();
   return (
     <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]">
-      Only the {roleLabel(CHANGE_ROLE)} can {what}. You are using AEGIS as {roleLabel(role)}, so this part is read-only. If you are the{" "}
-      {roleLabel(CHANGE_ROLE).toLowerCase()}, choose that role at the top right.
+      {t("Only the {owner} can {what}. You are using AEGIS as {role}, so this part is read-only. If you are the {ownerLower}, choose that role at the top right.", {
+        owner: roleLabel(CHANGE_ROLE),
+        what: t(what),
+        role: roleLabel(role),
+        ownerLower: roleLabel(CHANGE_ROLE).toLowerCase(),
+      })}
     </p>
   );
 }
@@ -54,6 +61,10 @@ function ReadOnlyNote({ what }: { what: string }) {
 /* ---------------------------------------------------------------- change request */
 function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: () => void }) {
   const { role } = useRole();
+  const { email } = useIdentity();
+  const { t, label, official, text, apiMsg, lang } = useT();
+  const vt = (v: unknown) => valueText(v, lang);
+  const settingLabel = settingLabelIn(label);
   const allowed = role === CHANGE_ROLE;
   const [param, setParam] = useState("");
   const [value, setValue] = useState("");
@@ -95,19 +106,20 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
             const list = ((j.result as { fields?: Array<{ field?: string | null; message?: string }> } | null)?.fields ?? []);
             for (const x of list) if (x.field) f[x.field] = x.message ?? "";
             setFields(f);
-            if (!list.some((x) => x.field)) setFormError(j.message ?? TEXT.genericError);
+            if (!list.some((x) => x.field)) setFormError(j.message ? apiMsg(j.message) : text("genericError"));
           } else if (s === "COMPLETED") {
             onDone();
           } else {
-            setFormError(j.message ?? TEXT.genericError);
+            setFormError(j.message ? apiMsg(j.message) : text("genericError"));
           }
         })
         .catch((e) => {
           setRunning(false);
-          setFormError(e instanceof ApiError ? e.message : TEXT.genericError);
+          setFormError(e instanceof ApiError ? e.message : text("genericError"));
         });
     },
-    [onDone],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [onDone, apiMsg, text],
   );
 
   async function submit(e: FormEvent) {
@@ -116,32 +128,33 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
     setFormError(null);
     setJob(null);
     const f: Record<string, string> = {};
-    if (!param) f.param = "Please choose the setting to change.";
-    if (!value.trim()) f.value = "Please give the new value.";
-    if (!reason.trim()) f.reason = "A reason is required.";
-    if (!by.trim()) f.requested_by = "Please type your name or ID.";
+    if (!param) f.param = t("Please choose the setting to change.");
+    if (!value.trim()) f.value = t("Please give the new value.");
+    if (!reason.trim()) f.reason = t("A reason is required.");
+    const who = (email ?? by).trim();
+    if (!who) f.requested_by = t("Please type your name or ID.");
     if (Object.keys(f).length) {
       setFields(f);
       return;
     }
-    rememberName(by.trim());
+    if (!email) rememberName(who);
     setRunning(true);
     try {
       const a = await gov.requestChange({
         param,
         value: value.trim(),
-        requested_by: by.trim(),
+        requested_by: who,
         reason: reason.trim(),
         activate,
         role,
-        approved_by: approvedBy.trim() || undefined,
+        approved_by: email ? undefined : approvedBy.trim() || undefined,
       });
       setJob({ job_id: a.job_id, status: a.status ?? "RUNNING" });
       poll(a.job_id);
     } catch (err) {
       setRunning(false);
       if (err instanceof ApiError && Object.keys(err.fields).length) setFields(err.fields);
-      else setFormError(err instanceof ApiError ? err.message : TEXT.genericError);
+      else setFormError(err instanceof ApiError ? err.message : text("genericError"));
     }
   }
 
@@ -151,12 +164,10 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
   return (
     <section className="panel flex flex-col gap-4 p-6" aria-labelledby="change-title">
       <h2 id="change-title" className="m-0 text-[22px] font-extrabold">
-        Ask for a change
+        {t("Ask for a change")}
       </h2>
       <p className="m-0 max-w-[760px] text-[15px] leading-relaxed text-ink-body">
-        A change never edits the current settings: AEGIS saves a new version and keeps the old one. It then runs a safety test
-        (the original data is checked again with the old and the new settings, a few seconds) and records everything in the
-        change log.
+        {t("A change never edits the current settings: AEGIS saves a new version and keeps the old one. It then runs a safety test (the original data is checked again with the old and the new settings, a few seconds) and records everything in the change log.")}
       </p>
       {!allowed ? (
         <ReadOnlyNote what="ask for a settings change" />
@@ -165,26 +176,26 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <SelectField
               id="chg-param"
-              label="Setting to change"
+              label={t("Setting to change")}
               value={param}
               onChange={(e) => setParam(e.target.value)}
               disabled={running}
               error={fields.param}
-              hint={current ? `Today: ${valueText(current.value)} · ${current.setting === current.param ? current.param : `${current.setting} (${current.param})`}` : undefined}
+              hint={current ? t("Today: {value} · {setting}", { value: vt(current.value), setting: current.setting === current.param ? current.param : `${current.setting} (${current.param})` }) : undefined}
             >
-              <option value="">Choose a setting…</option>
-              <optgroup label="Key limits">
-                {settings.thresholds.map((t) => (
-                  <option key={t.param} value={t.param}>
-                    {settingLabel(t.param, t.setting)} (today {valueText(t.value)})
+              <option value="">{t("Choose a setting…")}</option>
+              <optgroup label={t("Key limits")}>
+                {settings.thresholds.map((x) => (
+                  <option key={x.param} value={x.param}>
+                    {t("{name} (today {value})", { name: settingLabel(x.param, x.setting), value: vt(x.value) })}
                   </option>
                 ))}
               </optgroup>
               {others.length > 0 && (
-                <optgroup label="Other settings">
-                  {others.map((t) => (
-                    <option key={t.param} value={t.param}>
-                      {settingLabel(t.param, t.setting)} (today {valueText(t.value)})
+                <optgroup label={t("Other settings")}>
+                  {others.map((x) => (
+                    <option key={x.param} value={x.param}>
+                      {t("{name} (today {value})", { name: settingLabel(x.param, x.setting), value: vt(x.value) })}
                     </option>
                   ))}
                 </optgroup>
@@ -192,28 +203,39 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
             </SelectField>
             <TextField
               id="chg-value"
-              label="New value"
+              label={t("New value")}
               value={value}
               onChange={(e) => setValue(e.target.value)}
               disabled={running}
               error={fields.value}
-              placeholder={current ? `e.g. ${valueText(current.value)}` : ""}
+              placeholder={current ? t("e.g. {value}", { value: vt(current.value) }) : ""}
               autoComplete="off"
             />
           </div>
           <TextArea
             id="chg-reason"
-            label="Why is this change needed?"
+            label={t("Why is this change needed?")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             disabled={running}
             error={fields.reason}
-            placeholder="e.g. Too many false alarms on the credit gap"
+            placeholder={t("e.g. Too many false alarms on the credit gap")}
           />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {email ? (
+              <div className="flex flex-col gap-1 lg:col-span-2">
+                <RecordedAs email={email} />
+                {(fields.requested_by || fields.approved_by) && (
+                  <span role="alert" className="text-[13px] font-semibold text-accent">
+                    {fields.requested_by || fields.approved_by}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <>
             <TextField
               id="chg-by"
-              label="Your name or ID"
+              label={t("Your name or ID")}
               value={by}
               onChange={(e) => setBy(e.target.value)}
               disabled={running}
@@ -222,14 +244,16 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
             />
             <TextField
               id="chg-approved"
-              label="Approved by (control owner)"
+              label={t("Approved by (control owner)")}
               value={approvedBy}
               onChange={(e) => setApprovedBy(e.target.value)}
               disabled={running}
               error={fields.approved_by}
-              hint="Optional. The name of the control owner who approved this change; written in the change log."
+              hint={t("Optional. The name of the control owner who approved this change; written in the change log.")}
               autoComplete="off"
             />
+              </>
+            )}
             <label className="flex min-h-[44px] cursor-pointer items-start gap-3 text-[15px] lg:col-span-2">
               <input
                 type="checkbox"
@@ -239,36 +263,41 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
                 disabled={running}
               />
               <span>
-                Use the new version straight away if the safety test passes
-                <span className="block text-xs text-ink-muted">Official: activate if the non-regression test passes</span>
+                {t("Use the new version straight away if the safety test passes")}
+                <span className="block text-xs text-ink-muted">{t("Official: activate if the non-regression test passes")}</span>
               </span>
             </label>
           </div>
           {formError && <ErrorBox message={formError} />}
           <div>
             <button type="submit" disabled={running} className="btn-primary disabled:opacity-60">
-              {running ? "Checking the change…" : "Ask for this change"}
+              {running ? t("Checking the change…") : t("Ask for this change")}
             </button>
           </div>
           {running && (
             <p role="status" className="m-0 text-[15px] text-ink-muted">
-              {job?.message ?? "The settings change is being checked."}
+              {job?.message ? apiMsg(job.message) : t("The settings change is being checked.")}
             </p>
           )}
         </form>
       )}
       {rec && (
         <div role="status" className="flex flex-col gap-1 rounded-xl bg-done-bg px-4 py-3">
-          <span className="text-[15px] font-semibold text-done">{done?.message ?? rec.message ?? "The change is recorded."}</span>
+          <span className="text-[15px] font-semibold text-done">{done?.message ?? rec.message ? apiMsg((done?.message ?? rec.message)!) : t("The change is recorded.")}</span>
           <span className="text-sm">
-            {settingLabel(rec.param)}: {valueText(rec.old_value)} → {valueText(rec.new_value)} · version {rec.old_version} → {rec.new_version}
+            {t("{name}: {old} → {new} · version {ov} → {nv}", { name: settingLabel(rec.param), old: vt(rec.old_value), new: vt(rec.new_value), ov: rec.old_version, nv: rec.new_version })}
             {" · "}
-            {rec.activated ? "now in use" : "saved, not in use"}
+            {rec.activated ? t("now in use") : t("saved, not in use")}
           </span>
-          {rec.non_regression?.message && <span className="auditor">Safety test: {rec.non_regression.message}</span>}
+          {rec.non_regression?.message && (
+            <span className="auditor">
+              {t("Safety test: {message}", { message: "" })}
+              <OriginalText>{rec.non_regression.message}</OriginalText>
+            </span>
+          )}
         </div>
       )}
-      <span className="auditor">Official: {official("term", "governance")} · change request (FR-GOV-03)</span>
+      <span className="auditor">{t("Official: {term} · change request (FR-GOV-03)", { term: official("term", "governance") })}</span>
     </section>
   );
 }
@@ -276,6 +305,8 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
 /* ---------------------------------------------------------------- roll back */
 function RollBack({ profiles, onDone }: { profiles: ProfilesAnswer; onDone: () => void }) {
   const { role } = useRole();
+  const { email } = useIdentity();
+  const { t, text, apiMsg } = useT();
   const allowed = role === CHANGE_ROLE;
   const choices = profiles.versions.filter((v) => v.valid !== false && !v.active);
   const [version, setVersion] = useState("");
@@ -292,24 +323,25 @@ function RollBack({ profiles, onDone }: { profiles: ProfilesAnswer; onDone: () =
     setError(null);
     setMsg(null);
     const f: Record<string, string> = {};
-    if (!version) f.version = "Please choose the settings version to make active.";
-    if (!by.trim()) f.by = "Please type your name or ID.";
-    if (!reason.trim()) f.reason = "A reason is required.";
+    if (!version) f.version = t("Please choose the settings version to make active.");
+    const who = (email ?? by).trim();
+    if (!who) f.by = t("Please type your name or ID.");
+    if (!reason.trim()) f.reason = t("A reason is required.");
     if (Object.keys(f).length) {
       setFields(f);
       return;
     }
-    rememberName(by.trim());
+    if (!email) rememberName(who);
     setBusy(true);
     try {
-      const r = await gov.activate({ version, by: by.trim(), reason: reason.trim(), role });
-      setMsg(r.message ?? `Version ${version} is now active.`);
+      const r = await gov.activate({ version, by: who, reason: reason.trim(), role });
+      setMsg(r.message ? apiMsg(r.message) : t("Version {v} is now active.", { v: version }));
       setVersion("");
       setReason("");
       onDone();
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length) setFields(err.fields);
-      else setError(err instanceof ApiError ? err.message : TEXT.genericError);
+      else setError(err instanceof ApiError ? err.message : text("genericError"));
     } finally {
       setBusy(false);
     }
@@ -318,11 +350,10 @@ function RollBack({ profiles, onDone }: { profiles: ProfilesAnswer; onDone: () =
   return (
     <section className="panel flex flex-col gap-4 p-6" aria-labelledby="rollback-title">
       <h2 id="rollback-title" className="m-0 text-[22px] font-extrabold">
-        Go back to an older settings version
+        {t("Go back to an older settings version")}
       </h2>
       <p className="m-0 max-w-[760px] text-[15px] leading-relaxed text-ink-body">
-        Choose another saved version to use from now on. Nothing is deleted: the switch is written down with your name and
-        reason.
+        {t("Choose another saved version to use from now on. Nothing is deleted: the switch is written down with who you are and reason.")}
       </p>
       {msg && (
         <p role="status" className="m-0 text-[15px] font-semibold text-done">
@@ -331,34 +362,44 @@ function RollBack({ profiles, onDone }: { profiles: ProfilesAnswer; onDone: () =
       )}
       {choices.length === 0 ? (
         <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]">
-          There is only one settings version (version {profiles.active.version ?? "—"}), so there is nothing to go back to.
+          {t("There is only one settings version (version {v}), so there is nothing to go back to.", { v: profiles.active.version ?? "—" })}
         </p>
       ) : !allowed ? (
         <ReadOnlyNote what="switch the settings version" />
       ) : (
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <SelectField id="rb-version" label="Version to use" value={version} onChange={(e) => setVersion(e.target.value)} error={fields.version ?? fields.path} disabled={busy}>
-              <option value="">Choose a version…</option>
+            <SelectField id="rb-version" label={t("Version to use")} value={version} onChange={(e) => setVersion(e.target.value)} error={fields.version ?? fields.path} disabled={busy}>
+              <option value="">{t("Choose a version…")}</option>
               {choices.map((v) => (
                 <option key={v.path} value={v.version}>
-                  Version {v.version}
-                  {v.effective_date ? ` (from ${v.effective_date})` : ""}
+                  {v.effective_date ? t("Version {v} (from {date})", { v: v.version, date: v.effective_date }) : t("Version {v}", { v: v.version })}
                 </option>
               ))}
             </SelectField>
-            <TextField id="rb-by" label="Your name or ID" value={by} onChange={(e) => setBy(e.target.value)} error={fields.by} disabled={busy} autoComplete="off" />
+            {email ? (
+              <div className="flex flex-col gap-1 lg:pt-[26px]">
+                <RecordedAs email={email} />
+                {fields.by && (
+                  <span role="alert" className="text-[13px] font-semibold text-accent">
+                    {fields.by}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <TextField id="rb-by" label={t("Your name or ID")} value={by} onChange={(e) => setBy(e.target.value)} error={fields.by} disabled={busy} autoComplete="off" />
+            )}
           </div>
-          <TextArea id="rb-reason" label="Why go back?" value={reason} onChange={(e) => setReason(e.target.value)} error={fields.reason} disabled={busy} />
+          <TextArea id="rb-reason" label={t("Why go back?")} value={reason} onChange={(e) => setReason(e.target.value)} error={fields.reason} disabled={busy} />
           {error && <ErrorBox message={error} />}
           <div>
             <button type="submit" disabled={busy} className="btn-primary disabled:opacity-60">
-              {busy ? "Switching…" : "Use this version"}
+              {busy ? t("Switching…") : t("Use this version")}
             </button>
           </div>
         </form>
       )}
-      <span className="auditor">Official: activate profile version (roll back)</span>
+      <span className="auditor">{t("Official: activate profile version (roll back)")}</span>
     </section>
   );
 }
@@ -366,22 +407,26 @@ function RollBack({ profiles, onDone }: { profiles: ProfilesAnswer; onDone: () =
 /* ---------------------------------------------------------------- page */
 /** Online demo (D-064): the change and roll-back forms are replaced by this note. */
 function OnlineSettingsNote() {
+  const { t } = useT();
   return (
     <section className="panel flex flex-col gap-3 p-6" aria-labelledby="change-title">
       <h2 id="change-title" className="m-0 text-[22px] font-extrabold">
-        Ask for a change
+        {t("Ask for a change")}
       </h2>
       <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]">
-        Settings can only be changed on the team PC. On this online demo you can see the settings in use and every change made so
-        far.
+        {t("Settings can only be changed on the team PC. On this online demo you can see the settings in use and every change made so far.")}
       </p>
-      <span className="auditor">Official: Governance · change request and roll back are switched off online (D-064)</span>
+      <span className="auditor">{t("Official: Governance · change request and roll back are switched off online (D-064)")}</span>
     </section>
   );
 }
 
 export default function Settings() {
   const { session } = useSession();
+  const { t, tn, tr, label, text, screen, lang, fmt } = useT();
+  const vt = (v: unknown) => valueText(v, lang);
+  const settingLabel = settingLabelIn(label);
+  const formatWhen = fmt.when;
   const changesOff = session.public_mode && !session.settings_changes_enabled;
   const [settings, setSettings] = useState<SettingsAnswer | null>(null);
   const [profiles, setProfiles] = useState<ProfilesAnswer | null>(null);
@@ -404,9 +449,10 @@ export default function Settings() {
       })
       .catch((e: unknown) => {
         if ((e as Error)?.name === "AbortError") return;
-        setError(e instanceof ApiError ? e.message : TEXT.genericError);
+        setError(e instanceof ApiError ? e.message : text("genericError"));
       });
     return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick]);
 
   const active = settings?.active;
@@ -418,11 +464,11 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader title="Settings & changes" purpose="The settings AEGIS uses today, how to ask for a change, and every change made so far." />
+      <PageHeader title={screen("settings")} purpose={t("The settings AEGIS uses today, how to ask for a change, and every change made so far.")} />
       {error && <ErrorBox message={error} onRetry={reload} />}
       {!error && !settings && (
         <div className="panel">
-          <Loading text="Loading the settings…" />
+          <Loading text={t("Loading the settings…")} />
         </div>
       )}
       {!error && settings && profiles && (
@@ -430,22 +476,35 @@ export default function Settings() {
           <section className="panel flex flex-col gap-4 p-6" aria-labelledby="active-title">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 id="active-title" className="m-0 text-[22px] font-extrabold">
-                Settings in use: version {active?.version ?? settings.version ?? "—"}
+                {t("Settings in use: version {v}", { v: active?.version ?? settings.version ?? "—" })}
               </h2>
-              <span className="rounded-full bg-done-bg px-3 py-1.5 text-[13px] font-semibold text-done">In use</span>
+              <span className="rounded-full bg-done-bg px-3 py-1.5 text-[13px] font-semibold text-done">{t("In use")}</span>
             </div>
             <p className="m-0 text-[15px] text-ink-body">
-              {active?.set_at
-                ? `Made active ${formatWhen(active.set_at)}${active.set_by ? ` by ${active.set_by}` : ""}${active.reason ? `: ${active.reason}` : "."}`
-                : "These are the original settings delivered with AEGIS; nobody has changed them."}{" "}
-              {otherVersions} {otherVersions === 1 ? "version is" : "versions are"} saved.
+              {active?.set_at ? (
+                <>
+                  {active.set_by
+                    ? t("Made active {when} by {name}", { when: formatWhen(active.set_at), name: active.set_by })
+                    : t("Made active {when}", { when: formatWhen(active.set_at) })}
+                  {active.reason ? (
+                    <>
+                      {lang === "fr" ? " : " : ": "}
+                      <OriginalText>{active.reason}</OriginalText>
+                    </>
+                  ) : (
+                    "."
+                  )}
+                </>
+              ) : (
+                t("These are the original settings delivered with AEGIS; nobody has changed them.")
+              )}{" "}
+              {tn(otherVersions, "{n} version is saved.", "{n} versions are saved.")}
             </p>
-            <h3 className="m-0 mt-2 text-[17px] font-extrabold">Key limits</h3>
-            <LimitsTable rows={settings.thresholds} caption="Key limits of the settings in use" />
+            <h3 className="m-0 mt-2 text-[17px] font-extrabold">{t("Key limits")}</h3>
+            <LimitsTable rows={settings.thresholds} caption={t("Key limits of the settings in use")} />
             <span className="auditor break-words">
-              {TEXT.auditorPrefix} profile {settings.profile_id} v{settings.version} · file {active?.path ?? "—"} · source{" "}
-              {active?.source ?? "—"}
-              {active?.change_id ? ` · change ${active.change_id}` : ""}
+              {text("auditorPrefix")} {t("profile {id} v{v} · file {file} · source {source}", { id: settings.profile_id, v: settings.version, file: active?.path ?? "—", source: active?.source ?? "—" })}
+              {active?.change_id ? t(" · change {id}", { id: active.change_id }) : ""}
             </span>
           </section>
 
@@ -453,33 +512,45 @@ export default function Settings() {
 
           <section className="panel flex flex-col gap-3 p-6" aria-labelledby="log-title">
             <h2 id="log-title" className="m-0 text-[22px] font-extrabold">
-              Change log
+              {t("Change log")}
             </h2>
             {!changes || changes.length === 0 ? (
-              <p className="m-0 text-[15px] text-ink-muted">No change yet: the settings are still the original version.</p>
+              <p className="m-0 text-[15px] text-ink-muted">{t("No change yet: the settings are still the original version.")}</p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-3 p-0">
                 {changes.map((c) => (
                   <li key={c.change_id} className="flex flex-col gap-1 border-t border-chip pt-3">
                     <span className="text-[15px]">
-                      <span className="font-semibold">{formatWhen(c.at)}</span> · {c.requested_by ?? "—"} changed{" "}
-                      <span className="font-semibold">{settingLabel(c.param)}</span> from {valueText(c.old_value)} to {valueText(c.new_value)}
+                      <span className="font-semibold">{formatWhen(c.at)}</span> ·{" "}
+                      {tr("{name} changed {setting} from {old} to {new}", {
+                        name: c.requested_by ?? "—",
+                        setting: <span className="font-semibold">{settingLabel(c.param)}</span>,
+                        old: vt(c.old_value),
+                        new: vt(c.new_value),
+                      })}
                     </span>
-                    <span className="text-sm text-ink-body">Why: {c.reason ?? "—"}</span>
+                    <span className="text-sm text-ink-body">
+                      {t("Why: {reason}", { reason: "" })}
+                      {c.reason ? <OriginalText>{c.reason}</OriginalText> : "—"}
+                    </span>
                     <span className="flex flex-wrap items-center gap-2 text-sm">
                       <span>
-                        Version {c.old_version} → {c.new_version}
+                        {t("Version {a} → {b}", { a: c.old_version, b: c.new_version })}
                       </span>
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           c.non_regression?.result === "PASS" ? "bg-done-bg text-done" : "bg-soon-bg text-soon"
                         }`}
                       >
-                        Safety test: {c.non_regression?.result === "PASS" ? "passed" : c.non_regression?.result === "FAIL" ? "failed" : "not run"}
+                        {c.non_regression?.result === "PASS" ? t("Safety test: passed") : c.non_regression?.result === "FAIL" ? t("Safety test: failed") : t("Safety test: not run")}
                       </span>
-                      <span className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-semibold">{c.activated ? "Put in use" : "Not put in use"}</span>
+                      <span className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-semibold">{c.activated ? t("Put in use") : t("Not put in use")}</span>
                     </span>
-                    {c.non_regression?.message && <span className="auditor">{c.non_regression.message}</span>}
+                    {c.non_regression?.message && (
+                      <span className="auditor">
+                        <OriginalText>{c.non_regression.message}</OriginalText>
+                      </span>
+                    )}
                     <span className="auditor break-words">
                       {c.change_id} · {c.param} · {c.new_file} · <span className="font-mono">{c.new_file_sha256}</span>
                     </span>
@@ -493,40 +564,41 @@ export default function Settings() {
 
           <details className="card px-5 py-2">
             <summary className="min-h-[44px] cursor-pointer py-2.5 text-[15px] font-semibold">
-              For auditors: the list of controls{catalogue ? ` (${catalogue.controls.length})` : ""} and every setting
+              {catalogue ? t("For auditors: the list of controls ({n}) and every setting", { n: catalogue.controls.length }) : t("For auditors: the list of controls and every setting")}
             </summary>
             {catalogue && (
               <div className="flex flex-col gap-3 pb-4">
                 <p className="m-0 text-sm text-ink-muted">
-                  Control catalogue version {catalogue.version} ({catalogue.file}), in force from {catalogue.effective_date}, owner{" "}
-                  {catalogue.owner_role}.
+                  {t("Control catalogue version {v} ({file}), in force from {date}, owner {owner}.", { v: catalogue.version, file: catalogue.file, date: catalogue.effective_date, owner: catalogue.owner_role })}
                 </p>
                 <div className="flex flex-col gap-1 sm:max-w-[420px]">
                   <label htmlFor="control-search" className="text-sm font-semibold">
-                    Search a control
+                    {t("Search a control")}
                   </label>
                   <input
                     id="control-search"
                     type="search"
                     value={controlQ}
                     onChange={(e) => setControlQ(e.target.value)}
-                    placeholder="ID, name, step or owner"
+                    placeholder={t("ID, name, step or owner")}
                     className="min-h-[44px] rounded-[10px] border border-field bg-card px-3 py-2.5 text-base"
                   />
                   <span className="text-xs text-ink-muted" aria-live="polite">
-                    {shownControls.length} of {catalogue.controls.length} controls
+                    {t("{shown} of {total} controls", { shown: shownControls.length, total: catalogue.controls.length })}
                   </span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="stack-sm w-full min-w-[760px] border-collapse text-sm">
-                    <caption className="sr-only">Control catalogue</caption>
+                    <caption className="sr-only">{t("Control catalogue")}</caption>
                     <thead>
                       <tr className="text-left text-xs text-ink-muted">
-                        <th scope="col" className="border-b border-line p-2 font-semibold">Control</th>
-                        <th scope="col" className="border-b border-line p-2 font-semibold">What it makes sure</th>
-                        <th scope="col" className="border-b border-line p-2 font-semibold">Step</th>
-                        <th scope="col" className="border-b border-line p-2 font-semibold">If it fails</th>
-                        <th scope="col" className="border-b border-line p-2 font-semibold">Owner</th>
+                        <th scope="col" className="border-b border-line p-2 font-semibold">{t("Control")}</th>
+                        <th scope="col" className="border-b border-line p-2 font-semibold">
+                          {t("What it makes sure")} <OriginalTextTag />
+                        </th>
+                        <th scope="col" className="border-b border-line p-2 font-semibold">{t("Step")}</th>
+                        <th scope="col" className="border-b border-line p-2 font-semibold">{t("If it fails")}</th>
+                        <th scope="col" className="border-b border-line p-2 font-semibold">{t("Owner")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -536,13 +608,13 @@ export default function Settings() {
                             {k.id}
                             <span className="block text-xs font-normal text-ink-muted">{k.name}</span>
                           </th>
-                          <td data-label="What it makes sure" className="border-b border-chip p-2">
+                          <td data-label={t("What it makes sure")} lang="en" className="border-b border-chip p-2">
                             {k.objective}
-                            {k.threshold && <span className="block text-xs text-ink-muted">Limit: {k.threshold}</span>}
+                            {k.threshold && <span className="block text-xs text-ink-muted">{t("Limit: {value}", { value: k.threshold })}</span>}
                           </td>
-                          <td data-label="Step" className="border-b border-chip p-2">{k.stage}</td>
-                          <td data-label="If it fails" className="border-b border-chip p-2">{k.on_failure}</td>
-                          <td data-label="Owner" className="border-b border-chip p-2">{k.owner}</td>
+                          <td data-label={t("Step")} lang="en" className="border-b border-chip p-2">{k.stage}</td>
+                          <td data-label={t("If it fails")} lang="en" className="border-b border-chip p-2">{k.on_failure}</td>
+                          <td data-label={t("Owner")} className="border-b border-chip p-2">{k.owner}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -550,7 +622,7 @@ export default function Settings() {
                 </div>
                 {settings.content && (
                   <details className="rounded-xl border border-line px-4 py-2">
-                    <summary className="min-h-[44px] cursor-pointer py-2.5 text-sm font-semibold">Every setting of version {settings.version} (read-only)</summary>
+                    <summary className="min-h-[44px] cursor-pointer py-2.5 text-sm font-semibold">{t("Every setting of version {v} (read-only)", { v: settings.version })}</summary>
                     <pre className="m-0 max-h-[420px] overflow-auto whitespace-pre-wrap break-words pb-3 font-mono text-xs text-ink-body">
                       {JSON.stringify(settings.content, null, 2)}
                     </pre>

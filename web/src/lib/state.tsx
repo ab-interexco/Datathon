@@ -4,7 +4,8 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ApiError, getRun, listRuns, type RunDetail, type RunSummary } from "./api";
-import { ROLES, TEXT, type RoleCode } from "./words";
+import { ROLES, type RoleCode } from "./words";
+import { fixedText } from "./i18n";
 
 const ROLE_KEY = "aegis.role";
 const RUN_KEY = "aegis.selectedRun";
@@ -85,7 +86,7 @@ export function RunsProvider({ children }: { children: ReactNode }) {
       })
       .catch((e: unknown) => {
         if ((e as Error)?.name === "AbortError") return;
-        setError(e instanceof ApiError ? e.message : TEXT.genericError);
+        setError(e instanceof ApiError ? e.message : fixedText("genericError"));
       })
       .finally(() => {
         if (!ctrl.signal.aborted) setLoading(false);

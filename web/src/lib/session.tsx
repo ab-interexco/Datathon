@@ -3,6 +3,7 @@
  * unlock). When the API is older or the call fails, the app behaves as on the team PC: nothing locked.
  * Any API answer 401 (editing locked) opens the "Unlock editing" dialog with the API message.
  */
+import { useT } from "./i18n";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, LOCKED_EVENT } from "./api";
 import { UnlockDialog } from "../components/UnlockDialog";
@@ -123,6 +124,7 @@ export function useEditGate(): { locked: boolean; guard: () => boolean } {
 /** Small lock icon put inside a write button while editing is locked (nothing on the team PC). */
 export function LockMark() {
   const { locked } = useSession();
+  const { t } = useT();
   if (!locked) return null;
   return (
     <>
@@ -130,7 +132,7 @@ export function LockMark() {
         <rect x="4" y="11" width="16" height="10" rx="2" />
         <path d="M8 11V7a4 4 0 0 1 8 0v4" />
       </svg>
-      <span className="sr-only"> (locked: needs the team passcode)</span>
+      <span className="sr-only"> {t("(locked: needs the team passcode)")}</span>
     </>
   );
 }

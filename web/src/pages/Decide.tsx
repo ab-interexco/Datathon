@@ -1,3 +1,4 @@
+import { RecordedAs, useIdentity } from "../lib/identity";
 import { LockMark, useEditGate } from "../lib/session";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -23,8 +24,8 @@ import {
   type ReviewRules,
 } from "../lib/api";
 import { useRole, useRuns } from "../lib/state";
-import { help, label, official, ROLES, TEXT } from "../lib/words";
-import { formatNumber, formatPct, formatWhen } from "../lib/format";
+import { useT } from "../lib/i18n";
+import { OriginalText } from "../components/OriginalText";
 
 const REVIEWER_KEY = "aegis.reviewerId";
 
@@ -69,6 +70,8 @@ function Toast({ text, onDone }: { text: string; onDone: () => void }) {
 /* --------------------------------------------------------- close the review */
 function CloseReviewCard({ runId, defaultName, onClosed, open = 0 }: { runId: string; defaultName: string; onClosed: () => void; open?: number }) {
   const { guard } = useEditGate();
+  const { t, tn, tr, text, fmt } = useT();
+  const { email } = useIdentity();
   const { role, canDecide } = useRole();
   const [name, setName] = useState(defaultName);
   const [busy, setBusy] = useState(false);
@@ -101,14 +104,14 @@ function CloseReviewCard({ runId, defaultName, onClosed, open = 0 }: { runId: st
     setFieldError(null);
     setBusy(true);
     try {
-      const out = await closeReview(runId, name.trim(), role);
+      const out = await closeReview(runId, (email ?? name).trim(), role);
       setResult(out);
       onClosed();
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.fields.closed_by) setFieldError(err.fields.closed_by);
         else setError(err.message);
-      } else setError(TEXT.genericError);
+      } else setError(text("genericError"));
     } finally {
       setBusy(false);
     }
@@ -119,24 +122,24 @@ function CloseReviewCard({ runId, defaultName, onClosed, open = 0 }: { runId: st
     return (
       <section className="panel flex flex-col gap-3 border-l-4 border-l-done" role="status" aria-labelledby="closed-title">
         <h2 id="closed-title" className="m-0 text-2xl font-extrabold">
-          The proof folder is updated
+          {t("The proof folder is updated")}
         </h2>
         <p className="m-0 text-[15px]">
-          Your decisions are now saved in <b>version {result.evidence_version ?? "—"}</b> of the proof folder
-          {result.previous_version ? ` (version ${result.previous_version} is kept unchanged)` : ""}. It is{" "}
+          {tr("Your decisions are now saved in {version} of the proof folder", { version: <b>{t("version {v}", { v: result.evidence_version ?? "—" })}</b> })}
+          {result.previous_version ? t(" (version {v} is kept unchanged)", { v: result.previous_version }) : ""}{t(". It is")}{" "}
           <b className={complete ? "text-done" : "text-accent"}>
-            {formatPct(result.completion_pct)} {complete ? "complete" : "— incomplete"}
+            {complete ? t("{pct} complete", { pct: fmt.pct(result.completion_pct) }) : t("{pct} — incomplete", { pct: fmt.pct(result.completion_pct) })}
           </b>
           .
         </p>
-        {!complete && result.status_reason && <p className="m-0 text-sm text-accent">{result.status_reason}</p>}
+        {!complete && result.status_reason && <OriginalText block className="m-0 text-sm text-accent">{result.status_reason}</OriginalText>}
         <div>
           <Link to="/proof" className="btn-primary">
-            Open the proof folder →
+            {t("Open the proof folder →")}
           </Link>
         </div>
         <span className="auditor">
-          Technical detail for auditors: evidence pack v{result.evidence_version} · {result.status} · closed by {result.closed_by}
+          {text("auditorPrefix")} {t("evidence pack v{v} · {status} · closed by {name}", { v: result.evidence_version, status: result.status, name: result.closed_by })}
         </span>
       </section>
     );
@@ -146,30 +149,42 @@ function CloseReviewCard({ runId, defaultName, onClosed, open = 0 }: { runId: st
     <section className={`panel flex flex-col gap-4 border-l-4 ${open > 0 ? "border-l-line" : "border-l-done"}`} aria-labelledby="close-title">
       <div className="flex flex-col gap-1">
         <h2 id="close-title" className="m-0 text-2xl font-extrabold">
-          {open > 0 ? "Close the review" : "Every alert has a decision"}
+          {open > 0 ? t("Close the review") : t("Every alert has a decision")}
         </h2>
         <p className="m-0 text-[15px] text-ink-muted">
-          Close the review to add your decisions to the proof folder. AEGIS makes a new version of the folder; the earlier
-          one is kept.
+          {t("Close the review to add your decisions to the proof folder. AEGIS makes a new version of the folder; the earlier one is kept.")}
         </p>
         {open > 0 && (
           <p className="m-0 text-[15px] font-semibold text-soon">
-            {formatNumber(open)} {open === 1 ? "alert is" : "alerts are"} still not decided: {open === 1 ? "it" : "they"} will stay
-            &lsquo;not decided&rsquo; in the new proof folder version.
+            {tn(open, "{n} alert is still not decided: it will stay ‘not decided’ in the new proof folder version.", "{n} alerts are still not decided: they will stay ‘not decided’ in the new proof folder version.")}
           </p>
         )}
       </div>
       {already && (
         <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]" role="note">
-          Version {already.version} of the proof folder (made {formatWhen(already.at)}) already contains these{" "}
-          {formatNumber(already.decisions)} {already.decisions === 1 ? "decision" : "decisions"}: nothing has changed since. Closing
-          again makes a new version with the same decisions. <Link to="/proof">Open the proof folder</Link>
+          {tn(
+            already.decisions,
+            "Version {v} of the proof folder (made {when}) already contains these {n} decision: nothing has changed since. Closing again makes a new version with the same decisions.",
+            "Version {v} of the proof folder (made {when}) already contains these {n} decisions: nothing has changed since. Closing again makes a new version with the same decisions.",
+            { v: already.version, when: fmt.when(already.at) },
+          )}{" "}
+          <Link to="/proof">{t("Open the proof folder")}</Link>
         </p>
       )}
       <form onSubmit={submit} className="flex flex-wrap items-start gap-3.5" noValidate>
+        {email ? (
+          <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-1 pt-[26px]">
+            <RecordedAs email={email} />
+            {fieldError && (
+              <span role="alert" className="text-[13px] font-semibold text-accent">
+                {fieldError}
+              </span>
+            )}
+          </div>
+        ) : (
         <fieldset disabled={!canDecide || busy} className="m-0 flex min-w-0 flex-[1_1_260px] flex-col gap-1.5 border-0 p-0">
           <label htmlFor="closed-by" className="text-sm font-semibold">
-            Your name or ID
+            {t("Your name or ID")}
           </label>
           <input
             id="closed-by"
@@ -185,18 +200,19 @@ function CloseReviewCard({ runId, defaultName, onClosed, open = 0 }: { runId: st
             </span>
           )}
         </fieldset>
+        )}
         <div className="pt-[26px]">
           <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={!canDecide || busy}>
-            {busy ? "Updating the proof folder…" : (
+            {busy ? t("Updating the proof folder…") : (
               <>
                 <LockMark />
-                Close the review and update the proof folder
+                {t("Close the review and update the proof folder")}
               </>
             )}
           </button>
         </div>
       </form>
-      {!canDecide && <p className="m-0 text-sm text-ink-muted">Only a Reviewer can close the review.</p>}
+      {!canDecide && <p className="m-0 text-sm text-ink-muted">{t("Only a Reviewer can close the review.")}</p>}
       {error && <ErrorBox message={error} />}
     </section>
   );
@@ -205,27 +221,28 @@ function CloseReviewCard({ runId, defaultName, onClosed, open = 0 }: { runId: st
 /* ------------------------------------------------------------------ history */
 function History({ history }: { history: Decision[] }) {
   const sorted = [...history].sort((a, b) => b.version - a.version);
+  const { t, label, fmt } = useT();
   const extra = ["proposed_action", "why_valid", "feedback_label", "information_needed", "follow_up_owner", "target_review_date"];
   return (
     <section className="panel flex flex-col gap-4" aria-labelledby="history-title">
       <div className="flex flex-col gap-1">
         <h2 id="history-title" className="m-0 text-[22px] font-extrabold">
-          Decision history
+          {t("Decision history")}
         </h2>
-        <p className="m-0 text-sm text-ink-muted">Every decision is kept as a new version. Nothing is erased.</p>
+        <p className="m-0 text-sm text-ink-muted">{t("Every decision is kept as a new version. Nothing is erased.")}</p>
       </div>
       {sorted.length === 0 ? (
-        <p className="m-0 text-[15px] text-ink-muted">No decision yet. Yours will be version 1.</p>
+        <p className="m-0 text-[15px] text-ink-muted">{t("No decision yet. Yours will be version 1.")}</p>
       ) : (
         <ol className="m-0 flex list-none flex-col gap-3 p-0">
           {sorted.map((d, i) => (
             <li key={d.version} className={`flex flex-col gap-1.5 rounded-xl p-4 ${i === 0 ? "bg-page" : "border border-line"}`}>
               <div className="flex flex-wrap items-center gap-2">
-                <b className="text-[15px]">Version {d.version}</b>
+                <b className="text-[15px]">{t("Version {v}", { v: d.version })}</b>
                 <DecisionChip status={d.status} />
-                {i === 0 && <span className="text-xs font-semibold text-done">Current</span>}
+                {i === 0 && <span className="text-xs font-semibold text-done">{t("Current")}</span>}
                 <span className="text-[13px] text-ink-muted">
-                  by {d.reviewer_id} · {formatWhen(d.decided_at)}
+                  {t("by {name} · {when}", { name: d.reviewer_id, when: fmt.when(d.decided_at) })}
                 </span>
               </div>
               <p className="m-0 text-[15px]">
@@ -251,6 +268,9 @@ function History({ history }: { history: Decision[] }) {
 /* --------------------------------------------------------------------- page */
 export default function Decide() {
   const { guard } = useEditGate();
+  const { t, tr, label, official, help, text, role: roleName, screen, apiMsg, fmt } = useT();
+  const formatNumber = fmt.number;
+  const { email } = useIdentity();
   const { selected, selectedDetail, loading: runsLoading, error: runsError, reload, refreshSelected } = useRuns();
   const { role, canDecide } = useRole();
   const alertId = useAlertIdParam();
@@ -279,7 +299,7 @@ export default function Decide() {
     listAlerts(runId, {}, ctrl.signal)
       .then(setList)
       .catch((e) => {
-        if ((e as Error)?.name !== "AbortError") setLoadError(e instanceof ApiError ? e.message : TEXT.genericError);
+        if ((e as Error)?.name !== "AbortError") setLoadError(e instanceof ApiError ? e.message : text("genericError"));
       });
     return () => ctrl.abort();
   }, [runId, tick]);
@@ -289,7 +309,7 @@ export default function Decide() {
     getReviewRules(runId, ctrl.signal)
       .then(setRules)
       .catch((e) => {
-        if ((e as Error)?.name !== "AbortError") setLoadError(e instanceof ApiError ? e.message : TEXT.genericError);
+        if ((e as Error)?.name !== "AbortError") setLoadError(e instanceof ApiError ? e.message : text("genericError"));
       });
     return () => ctrl.abort();
   }, [runId]);
@@ -305,10 +325,10 @@ export default function Decide() {
         if ((e as Error)?.name === "AbortError") return;
         setLoadError(
           e instanceof ApiError && e.status === 404
-            ? "This alert is not part of the check you are looking at."
+            ? t("This alert is not part of the check you are looking at.")
             : e instanceof ApiError
               ? e.message
-              : TEXT.genericError,
+              : text("genericError"),
         );
       });
     return () => ctrl.abort();
@@ -361,18 +381,18 @@ export default function Decide() {
     const body: Record<string, string | undefined> = {
       alert_id: alertId,
       status: status || undefined,
-      reviewer_id: reviewer.trim() || undefined,
+      reviewer_id: (email ?? reviewer).trim() || undefined,
       role,
     };
     for (const f of [...commonFields, ...extraFields]) body[f] = values[f]?.trim() || undefined;
     try {
       const out = await saveDecision(runId, body);
       try {
-        window.localStorage.setItem(REVIEWER_KEY, reviewer.trim());
+        if (!email) window.localStorage.setItem(REVIEWER_KEY, reviewer.trim());
       } catch {
         /* ignore */
       }
-      setToast(`Saved as version ${out.decision.version}`);
+      setToast(t("Saved as version {v}", { v: out.decision.version }));
       setStatus("");
       setValues({});
       afterChange();
@@ -382,10 +402,10 @@ export default function Decide() {
         setFieldErrors(fields);
         const msgs = err.messages.length ? err.messages : [err.message];
         setSummary({
-          title: err.status === 403 ? err.message : (err.detail as { detail?: string })?.detail ?? err.message,
+          title: err.status === 403 ? err.message : apiMsg((err.detail as { detail?: string })?.detail ?? err.message),
           messages: err.status === 403 ? [] : msgs,
         });
-      } else setSummary({ title: TEXT.genericError, messages: [] });
+      } else setSummary({ title: text("genericError"), messages: [] });
       window.setTimeout(() => summaryRef.current?.focus(), 0);
     } finally {
       setSaving(false);
@@ -402,18 +422,18 @@ export default function Decide() {
   const header = (
     <PageHeader
       step={3}
-      title="You decide"
-      purpose="Look at the alert, choose what it means, and say why. Your decision is saved in the proof folder and never erased."
-      note={TEXT.alertNote}
+      title={screen("decide")}
+      purpose={t("Look at the alert, choose what it means, and say why. Your decision is saved in the proof folder and never erased.")}
+      note={text("alertNote")}
       aside={
         alertId ? (
           <div className="flex flex-wrap gap-2">
             <Link to={alertPath(alertId)} className="btn-secondary min-h-[44px] px-3.5 py-2.5 text-[15px]">
-              ← Back to the list
+              {t("← Back to the list")}
             </Link>
             {nextUndecided ? (
               <Link to={decidePath(nextUndecided)} className="btn-secondary min-h-[44px] px-3.5 py-2.5 text-[15px]">
-                Next alert →
+                {t("Next alert →")}
               </Link>
             ) : null}
           </div>
@@ -443,10 +463,10 @@ export default function Decide() {
       <>
         {header}
         <section className="panel flex flex-col items-start gap-3">
-          <h2 className="m-0 text-2xl font-extrabold">No check yet</h2>
-          <p className="m-0 text-[15px] text-ink-muted">Start a check first, then decide on what AEGIS found.</p>
+          <h2 className="m-0 text-2xl font-extrabold">{t("No check yet")}</h2>
+          <p className="m-0 text-[15px] text-ink-muted">{t("Start a check first, then decide on what AEGIS found.")}</p>
           <Link to="/" className="btn-primary">
-            Start a check →
+            {t("Start a check →")}
           </Link>
         </section>
       </>
@@ -472,7 +492,7 @@ export default function Decide() {
       <CloseReviewCard
         key={`${selected.run_id}-${allDecided}`}
         runId={selected.run_id}
-        defaultName={reviewer}
+        defaultName={email ?? reviewer}
         open={allDecided ? 0 : openCount}
         onClosed={() => {
           afterChange();
@@ -489,7 +509,7 @@ export default function Decide() {
         <>
           {header}
           <div className="panel">
-            <Loading text="Looking for the next alert to decide…" />
+            <Loading text={t("Looking for the next alert to decide…")} />
           </div>
         </>
       );
@@ -499,17 +519,17 @@ export default function Decide() {
         <Reminders runId={selected.run_id} rows={list.alerts} refreshKey={tick} />
         {list.total === 0 ? (
           <section className="panel flex flex-col gap-2">
-            <h2 className="m-0 text-2xl font-extrabold">Nothing to decide</h2>
-            <p className="m-0 text-[15px] text-ink-muted">AEGIS did not flag any number in this check.</p>
+            <h2 className="m-0 text-2xl font-extrabold">{t("Nothing to decide")}</h2>
+            <p className="m-0 text-[15px] text-ink-muted">{t("AEGIS did not flag any number in this check.")}</p>
           </section>
         ) : (
           <section className="panel flex flex-col items-start gap-3">
-            <h2 className="m-0 text-2xl font-extrabold">Everything is decided</h2>
+            <h2 className="m-0 text-2xl font-extrabold">{t("Everything is decided")}</h2>
             <p className="m-0 text-[15px] text-ink-muted">
-              All {formatNumber(list.total)} alerts of this check have a decision. You can still change one from the list.
+              {t("All {n} alerts of this check have a decision. You can still change one from the list.", { n: formatNumber(list.total) })}
             </p>
             <Link to="/alerts" className="btn-secondary">
-              See the list
+              {t("See the list")}
             </Link>
           </section>
         )}
@@ -524,7 +544,7 @@ export default function Decide() {
       <>
         {header}
         <div className="panel">
-          <Loading text="Loading this alert…" />
+          <Loading text={t("Loading this alert…")} />
         </div>
       </>
     );
@@ -536,7 +556,7 @@ export default function Decide() {
   const ways = (Array.isArray(a.methods) ? a.methods.length : item.methods?.length) || 1;
   const score = typeof a.score === "number" ? a.score : null;
   const limit = typeof a.threshold === "number" ? a.threshold : null;
-  const roleLabel = ROLES.find((r) => r.code === role)?.label ?? role;
+  const roleLabel = roleName(role);
   const decided = list?.counts?.decided ?? selectedDetail?.counts?.alerts_decided ?? 0;
   const total = list?.total ?? selectedDetail?.counts?.alerts_total ?? 0;
 
@@ -552,7 +572,7 @@ export default function Decide() {
           <div className="flex flex-wrap items-center gap-2">
             <ImportanceChip severity={a.severity} />
             <span className="text-xs text-ink-muted">
-              Alert {index >= 0 ? formatNumber(index + 1) : "—"} of {formatNumber(rows.length || total)}
+              {t("Alert {i} of {n}", { i: index >= 0 ? formatNumber(index + 1) : "—", n: formatNumber(rows.length || total) })}
             </span>
             <span className="ml-auto">
               <DecisionChip status={currentStatus} />
@@ -561,27 +581,26 @@ export default function Decide() {
           <h2 id="recap-title" className="m-0 text-[22px] font-extrabold">
             {label("country", a.country)} · {label("series", a.series)} · {a.period}
           </h2>
-          <p className="m-0 rounded-xl bg-page p-3.5 text-[15px] leading-[1.55]">{a.summary}</p>
+          <OriginalText block className="m-0 rounded-xl bg-page p-3.5 text-[15px] leading-[1.55]">{a.summary}</OriginalText>
           <ul className="m-0 pl-[18px] text-sm leading-relaxed text-[#344054]">
-            <li>Why it was flagged: {label("reason", a.reason_code)}</li>
+            <li>{t("Why it was flagged: {reason}", { reason: label("reason", a.reason_code) })}</li>
             {score !== null && limit !== null && (
               <li>
-                How far from normal: score {formatNumber(Math.round(score * 10) / 10)}, the limit is{" "}
-                {formatNumber(Math.round(limit * 10) / 10)}
+                {t("How far from normal: score {score}, the limit is {limit}", { score: formatNumber(Math.round(score * 10) / 10), limit: formatNumber(Math.round(limit * 10) / 10) })}
               </li>
             )}
             <li>
-              Found in {ways === 1 ? "1 way" : `${ways} different ways`}
+              {ways === 1 ? t("Found in 1 way") : t("Found in {n} different ways", { n: ways })}
             </li>
           </ul>
           <Link to={alertPath(a.alert_id)} className="text-sm font-semibold">
-            See the chart and all numbers
+            {t("See the chart and all numbers")}
           </Link>
           <span className="text-[13px] text-ink-muted">
-            {formatNumber(decided)} of {formatNumber(total)} alerts decided in this check
+            {t("{decided} of {total} alerts decided in this check", { decided: formatNumber(decided), total: formatNumber(total) })}
           </span>
           <span className="auditor">
-            Technical detail for auditors: {a.anomaly_code ?? ""} · {a.control_id ?? ""} · alert{" "}
+            {text("auditorPrefix")} {a.anomaly_code ?? ""} · {a.control_id ?? ""} · {t("alert")}{" "}
             <span className="mono break-all">{a.alert_id}</span>
           </span>
         </section>
@@ -589,13 +608,15 @@ export default function Decide() {
         {/* decision form */}
         <section className="panel flex min-w-0 flex-[3_1_480px] flex-col gap-[18px] p-6" aria-labelledby="form-title">
           <h2 id="form-title" className="m-0 text-[22px] font-extrabold">
-            What do you think it is?
+            {t("What do you think it is?")}
           </h2>
 
           {!canDecide && (
             <p className="m-0 rounded-xl border-l-4 border-l-soon bg-soon-bg px-4 py-3 text-[15px]" role="note">
-              You are looking as <b>{roleLabel}</b>. Only a <b>Reviewer</b> can save a decision, so the form is read-only. You can
-              still read the alert and its history.
+              {tr("You are looking as {role}. Only a {reviewer} can save a decision, so the form is read-only. You can still read the alert and its history.", {
+                role: <b>{roleLabel}</b>,
+                reviewer: <b>{roleName("reviewer")}</b>,
+              })}
             </p>
           )}
 
@@ -637,7 +658,7 @@ export default function Decide() {
               <div className="flex flex-col gap-2">
                 <div
                   role="radiogroup"
-                  aria-label="Your decision"
+                  aria-label={t("Your decision")}
                   aria-describedby={fieldErrors.status ? "f-status-error" : undefined}
                   className="grid grid-cols-1 gap-3 sm:grid-cols-2"
                 >
@@ -674,7 +695,7 @@ export default function Decide() {
                           </span>
                         </span>
                         <span className="text-[13px] leading-[1.4] text-info">{help("status", s)}</span>
-                        <span className="text-[11px] text-[#5C6370]">Official status: {official("status", s)}</span>
+                        <span className="text-[11px] text-[#5C6370]">{t("Official status: {status}", { status: official("status", s) })}</span>
                       </label>
                     );
                   })}
@@ -688,7 +709,7 @@ export default function Decide() {
 
               <div className="flex flex-col gap-3.5 border-t border-chip pt-4">
                 {!status && (
-                  <p className="m-0 text-sm text-ink-muted">Choose one of the four answers above: the questions to answer appear here.</p>
+                  <p className="m-0 text-sm text-ink-muted">{t("Choose one of the four answers above: the questions to answer appear here.")}</p>
                 )}
                 {[...commonFields, ...extraFields].map((f) => (
                   <Field
@@ -704,9 +725,19 @@ export default function Decide() {
                   />
                 ))}
                 <div className="flex flex-wrap items-start gap-3.5">
+                  {email ? (
+                    <div className="flex flex-[1_1_200px] flex-col gap-1">
+                      <RecordedAs email={email} />
+                      {fieldErrors.reviewer_id && (
+                        <span role="alert" className="text-[13px] font-semibold text-accent">
+                          {fieldErrors.reviewer_id}
+                        </span>
+                      )}
+                    </div>
+                  ) : (
                   <div className="flex flex-[1_1_200px] flex-col gap-1.5">
                     <label htmlFor="f-reviewer_id" className="text-sm font-semibold">
-                      {label("field", "reviewer_id")} <span className="text-[13px] font-normal text-ink-muted">Required</span>
+                      {label("field", "reviewer_id")} <span className="text-[13px] font-normal text-ink-muted">{t("Required")}</span>
                     </label>
                     <input
                       id="f-reviewer_id"
@@ -728,23 +759,24 @@ export default function Decide() {
                       </span>
                     )}
                   </div>
-                  <span className="flex-[1_1_200px] pt-8 text-[13px] text-ink-muted">Date and time are added for you when you save.</span>
+                  )}
+                  <span className={`flex-[1_1_200px] ${email ? "pt-3" : "pt-8"} text-[13px] text-ink-muted`}>{t("Date and time are added for you when you save.")}</span>
                 </div>
               </div>
             </fieldset>
             {fieldErrors.alert_id && <p className="m-0 text-[13px] font-semibold text-accent">{fieldErrors.alert_id}</p>}
             <div className="flex flex-wrap items-center gap-3">
               <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={!canDecide || saving}>
-                {saving ? "Saving…" : (
+                {saving ? t("Saving…") : (
                   <>
                     <LockMark />
-                    Save my decision
+                    {t("Save my decision")}
                   </>
                 )}
               </button>
               {nextUndecided && (
                 <Link to={decidePath(nextUndecided)} className="btn-secondary">
-                  Next alert →
+                  {t("Next alert →")}
                 </Link>
               )}
             </div>
@@ -774,17 +806,18 @@ function Field({
   onChange: (v: string) => void;
 }) {
   const id = `f-${field}`;
+  const { t, label, help } = useT();
   const describedBy = error ? `${id}-error` : undefined;
   const cls = `rounded-[10px] border px-3 py-3 text-base font-normal disabled:bg-page ${error ? "border-accent" : "border-field"}`;
   const isDate = rules?.date_fields?.includes(field) ?? field === "target_review_date";
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold" title={`Stored as: ${rules?.field_labels?.[field] ?? field}`}>
-        {label("field", field)} <span className="text-[13px] font-normal text-ink-muted">Required</span>
+      <label htmlFor={id} className="text-sm font-semibold" title={t("Stored as: {name}", { name: rules?.field_labels?.[field] ?? field })}>
+        {label("field", field)} <span className="text-[13px] font-normal text-ink-muted">{t("Required")}</span>
       </label>
       {field === "feedback_label" ? (
         <select id={id} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={`min-h-[44px] bg-card ${cls}`}>
-          <option value="">{help("field", field) || "Pick a reason"}</option>
+          <option value="">{help("field", field) || t("Pick a reason")}</option>
           {(rules?.feedback_labels ?? []).map((c) => (
             <option key={c} value={c}>
               {label("feedback", c)}

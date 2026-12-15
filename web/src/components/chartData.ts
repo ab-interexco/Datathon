@@ -3,7 +3,10 @@
  * loading Recharts; the charts themselves are loaded on demand).
  */
 import type { ChartPoint } from "../lib/api";
-import { label } from "../lib/words";
+import { label as enLabel } from "../lib/words";
+
+/** Label function (the language hook passes its own; English by default). */
+type Lab = (kind: "country" | "series", code: string) => string;
 
 /* ---------------------------------------------------------- parsing helpers */
 export interface Band {
@@ -68,7 +71,7 @@ export interface NamedLine {
 }
 
 /** peers: {DE: points} | [{country, points}] | [{country, period, value}] */
-export function parsePeers(raw: unknown): NamedLine[] {
+export function parsePeers(raw: unknown, label: Lab = enLabel): NamedLine[] {
   if (!raw) return [];
   if (Array.isArray(raw)) {
     const first = raw[0] as Record<string, unknown> | undefined;
@@ -98,7 +101,7 @@ export function parsePeers(raw: unknown): NamedLine[] {
 }
 
 /** other_series: {series, points, unit?} | points[] */
-export function parseOther(raw: unknown): NamedLine | null {
+export function parseOther(raw: unknown, label: Lab = enLabel): NamedLine | null {
   if (!raw) return null;
   if (Array.isArray(raw)) {
     const pts = parsePoints(raw);
@@ -137,7 +140,7 @@ export interface PeerChanges {
   median: number | null;
   unit: string;
 }
-export function parsePeerChanges(raw: unknown, ownCountry: string): PeerChanges | null {
+export function parsePeerChanges(raw: unknown, ownCountry: string, label: Lab = enLabel): PeerChanges | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
   const vals = o.values && typeof o.values === "object" ? (o.values as Record<string, unknown>) : {};

@@ -1,3 +1,4 @@
+import { RecordedAs, useIdentity } from "../lib/identity";
 import { LockMark, useEditGate, useSession } from "../lib/session";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -16,11 +17,11 @@ import {
   type EvaluationAnswer,
 } from "../lib/api";
 import { useRole, useRuns } from "../lib/state";
-import { entries, label, official, TEXT } from "../lib/words";
-import { formatNumber, formatWhen } from "../lib/format";
+import { useT, type I18n } from "../lib/i18n";
+import { OriginalText } from "../components/OriginalText";
 
 /** D-059: whole percent for people (matches evaluation.md, e.g. 28%); exact stored value for auditors. */
-const pctWhole = (v: number | null | undefined) => (typeof v === "number" ? `${Math.round(v * 100)}%` : "—");
+const pctWholeIn = (fmt: I18n["fmt"]) => (v: number | null | undefined) => (typeof v === "number" ? fmt.pct(Math.round(v * 100)) : "—");
 const exact = (v: number | null | undefined) => (typeof v === "number" ? String(v) : "—");
 
 function LockIcon() {
@@ -32,7 +33,7 @@ function LockIcon() {
   );
 }
 
-function where(seriesId: string | undefined): string {
+function where(seriesId: string | undefined, label: I18n["label"]): string {
   const [c, s] = String(seriesId ?? "").split(".");
   return `${label("country", c)} · ${label("series", s)}`;
 }
@@ -67,10 +68,12 @@ function StepCard({
 }) {
   const [name, setName] = useState(rememberedName);
   const { guard } = useEditGate();
+  const { t } = useT();
+  const { email } = useIdentity();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (guard()) return;
-    onSubmit(name.trim());
+    onSubmit((email ?? name).trim());
   };
   return (
     <section className="panel flex flex-col gap-4" aria-labelledby={`${id}-title`}>
@@ -83,19 +86,30 @@ function StepCard({
         <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]">{disabledReason}</p>
       ) : (
         <form onSubmit={submit} noValidate className="flex flex-wrap items-start gap-3">
-          <TextField
-            id={`${id}-by`}
-            label="Your name or ID"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            disabled={busy}
-            error={nameError}
-            className="flex-[1_1_220px]"
-            autoComplete="off"
-          />
+          {email ? (
+            <div className="flex flex-[1_1_220px] flex-col gap-1 pt-[25px]">
+              <RecordedAs email={email} />
+              {nameError && (
+                <span role="alert" className="text-[13px] font-semibold text-accent">
+                  {nameError}
+                </span>
+              )}
+            </div>
+          ) : (
+            <TextField
+              id={`${id}-by`}
+              label={t("Your name or ID")}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={busy}
+              error={nameError}
+              className="flex-[1_1_220px]"
+              autoComplete="off"
+            />
+          )}
           <div className="pt-[25px]">
             <button type="submit" disabled={busy} className="btn-primary disabled:opacity-60">
-              {busy ? "Working…" : (
+              {busy ? t("Working…") : (
                 <>
                   <LockMark />
                   {button}
@@ -107,7 +121,7 @@ function StepCard({
       )}
       {error && <ErrorBox message={error} />}
       {message && <p className="m-0 text-[15px] font-semibold text-done">{message}</p>}
-      <span className="auditor">Official: {off}</span>
+      <span className="auditor">{t("Official: {term}", { term: off })}</span>
     </section>
   );
 }
@@ -115,6 +129,9 @@ function StepCard({
 /* ------------------------------------------------------- results */
 function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
   const c = ev.counts;
+  const { t, tn, tr, label, official, entries, fmt } = useT();
+  const formatNumber = fmt.number;
+  const pctWhole = pctWholeIn(fmt);
   const order = entries("errorType").map((e) => e.code);
   const kinds = Object.entries(ev.by_error_type ?? {}).sort(
     ([a], [b]) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99),
@@ -133,47 +150,47 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
   return (
     <>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <section className="panel flex flex-col gap-2 p-6" aria-label="Hidden mistakes found">
+        <section className="panel flex flex-col gap-2 p-6" aria-label={t("Hidden mistakes found")}>
           <span className="text-sm text-ink-muted">{label("term", "recall")}</span>
           <span className={`font-title text-[56px] font-extrabold leading-tight ${c.errors_missed === 0 ? "text-done" : "text-ink"}`}>
-            {c.errors_found} <span className="text-[28px] text-ink-muted">of {c.errors_total} ({pctWhole(ev.recall)})</span>
+            {c.errors_found} <span className="text-[28px] text-ink-muted">{t("of {total} ({pct})", { total: c.errors_total, pct: pctWhole(ev.recall) })}</span>
           </span>
           <span className="text-sm leading-normal">
             {c.errors_missed === 0
-              ? "None missed."
-              : `${c.errors_missed} missed. The table below shows which kind.`}
+              ? t("None missed.")
+              : t("{n} missed. The table below shows which kind.", { n: c.errors_missed })}
           </span>
-          <span className="auditor">Official measure: recall {pctWhole(ev.recall)} · stored value {exact(ev.recall)}</span>
+          <span className="auditor">{t("Official measure: recall {pct} · stored value {value}", { pct: pctWhole(ev.recall), value: exact(ev.recall) })}</span>
         </section>
-        <section className="panel flex flex-col gap-2 p-6" aria-label="Alerts that pointed at a hidden mistake">
+        <section className="panel flex flex-col gap-2 p-6" aria-label={t("Alerts that pointed at a hidden mistake")}>
           <span className="text-sm text-ink-muted">{label("term", "precision")}</span>
           <span className="font-title text-[56px] font-extrabold leading-tight text-ink">
-            {c.alerts_matching} <span className="text-[28px] text-ink-muted">of {c.alerts_total} ({pctWhole(ev.precision)})</span>
+            {c.alerts_matching} <span className="text-[28px] text-ink-muted">{t("of {total} ({pct})", { total: c.alerts_total, pct: pctWhole(ev.precision) })}</span>
           </span>
           <span className="text-sm leading-normal">
-            The other {formatNumber(c.alerts_unmatched)} did not point at a hidden mistake.{" "}
-            {unmatched.length > 0 && <a href="#unmatched-title">See what they are below.</a>}
+            {t("The other {n} did not point at a hidden mistake.", { n: formatNumber(c.alerts_unmatched) })}{" "}
+            {unmatched.length > 0 && <a href="#unmatched-title">{t("See what they are below.")}</a>}
           </span>
           <span className="auditor">
-            Official measure: precision {pctWhole(ev.precision)} · stored value {exact(ev.precision)}
+            {t("Official measure: precision {pct} · stored value {value}", { pct: pctWhole(ev.precision), value: exact(ev.precision) })}
             {typeof ev.group_precision === "number" &&
-              ` · counted by number instead of by alert: ${c.groups_matching ?? "—"} of ${c.groups_total ?? "—"} (stored value ${exact(ev.group_precision)})`}
+              t(" · counted by number instead of by alert: {match} of {total} (stored value {value})", { match: c.groups_matching ?? "—", total: c.groups_total ?? "—", value: exact(ev.group_precision) })}
           </span>
         </section>
       </div>
 
       <section className="panel flex flex-col gap-3 overflow-x-auto p-6" aria-labelledby="kinds-title">
         <h2 id="kinds-title" className="m-0 text-[22px] font-extrabold">
-          Mistake by mistake
+          {t("Mistake by mistake")}
         </h2>
         <table className="stack-sm w-full min-w-[520px] border-collapse text-sm">
-          <caption className="sr-only">Hidden mistakes by kind: how many were hidden and how many AEGIS found.</caption>
+          <caption className="sr-only">{t("Hidden mistakes by kind: how many were hidden and how many AEGIS found.")}</caption>
           <thead>
             <tr className="text-left text-xs text-ink-muted">
-              <th scope="col" className="w-[46%] border-b border-line p-3 font-semibold">Kind of mistake</th>
-              <th scope="col" className="w-[14%] border-b border-line p-3 text-center font-semibold">Hidden</th>
-              <th scope="col" className="w-[14%] border-b border-line p-3 text-center font-semibold">Found</th>
-              <th scope="col" className="w-[26%] border-b border-line p-3 font-semibold">Result</th>
+              <th scope="col" className="w-[46%] border-b border-line p-3 font-semibold">{t("Kind of mistake")}</th>
+              <th scope="col" className="w-[14%] border-b border-line p-3 text-center font-semibold">{t("Hidden")}</th>
+              <th scope="col" className="w-[14%] border-b border-line p-3 text-center font-semibold">{t("Found")}</th>
+              <th scope="col" className="w-[26%] border-b border-line p-3 font-semibold">{t("Result")}</th>
             </tr>
           </thead>
           <tbody>
@@ -183,15 +200,15 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
                   {label("errorType", code)}
                   <span className="block text-xs font-normal text-ink-muted">{officialKind(code)}</span>
                 </th>
-                <td data-label="Hidden" className="border-b border-chip p-3 text-center">{k.errors}</td>
-                <td data-label="Found" className="border-b border-chip p-3 text-center">{k.found}</td>
+                <td data-label={t("Hidden")} className="border-b border-chip p-3 text-center">{k.errors}</td>
+                <td data-label={t("Found")} className="border-b border-chip p-3 text-center">{k.found}</td>
                 <td className="border-b border-chip p-3 max-sm:pt-1.5">
                   {k.missed === 0 ? (
-                    <span className="rounded-full bg-done-bg px-2.5 py-1 text-xs font-semibold text-done">✓ All found</span>
+                    <span className="rounded-full bg-done-bg px-2.5 py-1 text-xs font-semibold text-done">{t("✓ All found")}</span>
                   ) : k.found === 0 ? (
-                    <span className="rounded-full bg-first-bg px-2.5 py-1 text-xs font-semibold text-first">None found</span>
+                    <span className="rounded-full bg-first-bg px-2.5 py-1 text-xs font-semibold text-first">{t("None found")}</span>
                   ) : (
-                    <span className="rounded-full bg-soon-bg px-2.5 py-1 text-xs font-semibold text-soon">{k.missed} missed</span>
+                    <span className="rounded-full bg-soon-bg px-2.5 py-1 text-xs font-semibold text-soon">{t("{n} missed", { n: k.missed })}</span>
                   )}
                 </td>
               </tr>
@@ -199,9 +216,9 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" className="p-3 text-left font-bold">Total</th>
-              <td data-label="Hidden" className="p-3 text-center font-bold">{c.errors_total}</td>
-              <td data-label="Found" className="p-3 text-center font-bold">{c.errors_found}</td>
+              <th scope="row" className="p-3 text-left font-bold">{t("Total")}</th>
+              <td data-label={t("Hidden")} className="p-3 text-center font-bold">{c.errors_total}</td>
+              <td data-label={t("Found")} className="p-3 text-center font-bold">{c.errors_found}</td>
               <td className="p-3" />
             </tr>
           </tfoot>
@@ -210,17 +227,17 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
         {(ev.errors?.length ?? 0) > 0 && (
           <details className="rounded-xl border border-line px-4 py-2">
             <summary className="min-h-[44px] cursor-pointer py-2.5 text-[15px] font-semibold">
-              See each hidden mistake and the alerts that pointed at it
+              {t("See each hidden mistake and the alerts that pointed at it")}
             </summary>
             <ul className="m-0 flex list-none flex-col gap-3 p-0 pb-3">
               {ev.errors!.map((e) => (
                 <li key={e.id} className="flex flex-col gap-1 border-t border-chip pt-3 text-sm">
                   <span>
-                    <span className="font-semibold">{label("errorType", e.error_type)}</span> · {where(e.series_id)} ·{" "}
-                    {(e.periods ?? []).length > 1 ? `${e.periods![0]} to ${e.periods![e.periods!.length - 1]}` : e.periods?.[0]}
+                    <span className="font-semibold">{label("errorType", e.error_type)}</span> · {where(e.series_id, label)} ·{" "}
+                    {(e.periods ?? []).length > 1 ? t("{from} to {to}", { from: e.periods![0], to: e.periods![e.periods!.length - 1] }) : e.periods?.[0]}
                     {" · "}
-                    {e.found ? <span className="font-semibold text-done">found</span> : <span className="font-semibold text-accent">missed</span>}
-                    {e.methods && e.methods.length > 0 && <> by {e.methods.map((m) => label("method", m)).join(", ")}</>}
+                    {e.found ? <span className="font-semibold text-done">{t("found")}</span> : <span className="font-semibold text-accent">{t("missed")}</span>}
+                    {e.methods && e.methods.length > 0 && <>{t(" by {methods}", { methods: e.methods.map((m) => label("method", m)).join(", ") })}</>}
                   </span>
                   {(e.matching_alert_ids ?? []).length > 0 && (
                     <span className="flex flex-wrap gap-x-3 gap-y-1">
@@ -231,52 +248,52 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
                       ))}
                     </span>
                   )}
-                  <span className="auditor">Register entry {e.id}</span>
+                  <span className="auditor">{t("Register entry {id}", { id: e.id })}</span>
                 </li>
               ))}
             </ul>
           </details>
         )}
         <span className="text-[13px] text-ink-muted">
-          With only {c.errors_total} hidden mistakes, these results show the idea works. They do not prove how it would do on
-          every dataset.
+          {t("With only {n} hidden mistakes, these results show the idea works. They do not prove how it would do on every dataset.", { n: c.errors_total })}
         </span>
       </section>
 
       {unmatched.length > 0 && (
         <section className="panel flex flex-col gap-3 p-6" aria-labelledby="unmatched-title">
           <h2 id="unmatched-title" className="m-0 text-[22px] font-extrabold">
-            The {formatNumber(unmatched.length)} other alerts
+            {t("The {n} other alerts", { n: formatNumber(unmatched.length) })}
           </h2>
           <p className="m-0 max-w-[760px] text-[15px] leading-relaxed text-ink-body">
-            These alerts did not point at a hidden mistake. That does not make them wrong: each one is still something unusual
-            for a person to look at in <Link to="/alerts">Things to check</Link>. Here is when they happened:
+            {tr("These alerts did not point at a hidden mistake. That does not make them wrong: each one is still something unusual for a person to look at in {link}. Here is when they happened:", {
+              link: <Link to="/alerts">{t("Things to check")}</Link>,
+            })}
           </p>
-          <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Other alerts by year">
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label={t("Other alerts by year")}>
             {byYear.map(([y, n]) => (
               <li key={y} className="rounded-full bg-chip px-3 py-1.5 text-[13px] font-semibold">
-                {y}: {n} {n === 1 ? "alert" : "alerts"}
+                {tn(n, "{year}: {n} alert", "{year}: {n} alerts", { year: y })}
               </li>
             ))}
           </ul>
           {notes.map((n) => (
             <blockquote key={n} className="m-0 border-l-[3px] border-line pl-4 text-[15px] leading-relaxed text-ink-body">
-              {n}
-              <span className="block text-xs text-ink-muted">Note saved with the comparison</span>
+              <OriginalText>{n}</OriginalText>
+              <span className="block text-xs text-ink-muted">{t("Note saved with the comparison")}</span>
             </blockquote>
           ))}
           <details open={showAll} onToggle={(e) => setShowAll((e.target as HTMLDetailsElement).open)} className="rounded-xl border border-line px-4 py-2">
-            <summary className="min-h-[44px] cursor-pointer py-2.5 text-[15px] font-semibold">See the list</summary>
+            <summary className="min-h-[44px] cursor-pointer py-2.5 text-[15px] font-semibold">{t("See the list")}</summary>
             {showAll && (
               <div className="overflow-x-auto pb-2">
                 <table className="stack-sm w-full min-w-[520px] border-collapse text-sm">
-                  <caption className="sr-only">Alerts that did not point at a hidden mistake</caption>
+                  <caption className="sr-only">{t("Alerts that did not point at a hidden mistake")}</caption>
                   <thead>
                     <tr className="text-left text-xs text-ink-muted">
                       <th scope="col" className="border-b border-line p-2 font-semibold">#</th>
-                      <th scope="col" className="border-b border-line p-2 font-semibold">Importance</th>
-                      <th scope="col" className="border-b border-line p-2 font-semibold">Where</th>
-                      <th scope="col" className="border-b border-line p-2 font-semibold">Why it was flagged</th>
+                      <th scope="col" className="border-b border-line p-2 font-semibold">{t("Importance")}</th>
+                      <th scope="col" className="border-b border-line p-2 font-semibold">{t("Where")}</th>
+                      <th scope="col" className="border-b border-line p-2 font-semibold">{t("Why it was flagged")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -287,10 +304,10 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
                           <ImportanceChip severity={u.severity} />
                         </td>
                         <th scope="row" className="border-b border-chip p-2 text-left font-semibold">
-                          <Link to={`/alerts/${encodeURIComponent(u.alert_id)}`}>{where(u.series_id)}</Link>
+                          <Link to={`/alerts/${encodeURIComponent(u.alert_id)}`}>{where(u.series_id, label)}</Link>
                           <span className="block text-xs font-normal text-ink-muted">{u.period}</span>
                         </th>
-                        <td data-label="Why it was flagged" className="border-b border-chip p-2">{label("reason", u.reason_code)}</td>
+                        <td data-label={t("Why it was flagged")} className="border-b border-chip p-2">{label("reason", u.reason_code)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -301,13 +318,13 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
         </section>
       )}
 
-      <section className="flex flex-col gap-2" aria-label="Downloads and technical detail">
+      <section className="flex flex-col gap-2" aria-label={t("Downloads and technical detail")}>
         <div className="flex flex-wrap gap-3">
           <a className="btn-secondary min-h-[44px] px-4 py-2 text-sm" href={runFileUrl(runId, "evaluation.md")} download>
-            Download the comparison report (Markdown)
+            {t("Download the comparison report (Markdown)")}
           </a>
           <a className="btn-secondary min-h-[44px] px-4 py-2 text-sm" href={runFileUrl(runId, "evaluation.json")} download>
-            Download the results (JSON)
+            {t("Download the results (JSON)")}
           </a>
         </div>
       </section>
@@ -331,6 +348,9 @@ function OfficialResult({ runId }: { runId: string }) {
 }
 
 export default function Practice() {
+  const { t, label, official, text, apiMsg, screen, fmt } = useT();
+  const formatNumber = fmt.number;
+  const formatWhen = fmt.when;
   const { session } = useSession();
   const noAnswerCard = session.public_mode && !session.compare_available;
   const { runs, selected, selectRun, loading: runsLoading, error: runsError, reload, refreshSelected } = useRuns();
@@ -352,7 +372,7 @@ export default function Practice() {
       .then((d) => setData(d))
       .catch((e: unknown) => {
         if ((e as Error)?.name === "AbortError") return;
-        setError(e instanceof ApiError ? e.message : TEXT.genericError);
+        setError(e instanceof ApiError ? e.message : text("genericError"));
       });
     return () => ctrl.abort();
   }, [runId, tick]);
@@ -375,7 +395,7 @@ export default function Practice() {
       setActionError(null);
       setMessage(null);
       if (!name) {
-        setNameError("Please type your name or ID.");
+        setNameError(t("Please type your name or ID."));
         return;
       }
       setNameError(null);
@@ -383,7 +403,7 @@ export default function Practice() {
       setBusy(true);
       try {
         const res = kind === "freeze" ? await freezeRun(runId, name, role) : await evaluateRun(runId, name);
-        setMessage(res.message ?? null);
+        setMessage(res.message ? apiMsg(res.message) : null);
         setTick((t) => t + 1);
         reload();
         refreshSelected();
@@ -391,7 +411,7 @@ export default function Practice() {
         if (e instanceof ApiError) {
           if (e.fields.by) setNameError(e.fields.by);
           else setActionError(e.message);
-        } else setActionError(TEXT.genericError);
+        } else setActionError(text("genericError"));
       } finally {
         setBusy(false);
       }
@@ -405,13 +425,10 @@ export default function Practice() {
 
   const header = (
     <PageHeader
-      title="Practice results"
-      purpose={
-        <>
-          We hid {nMistakes ? `${nMistakes} mistakes` : "mistakes"} in a copy of the data and locked the answer card away. AEGIS
-          searched without seeing it. Then we open the card and compare.
-        </>
-      }
+      title={screen("practice")}
+      purpose={t("We hid {mistakes} in a copy of the data and locked the answer card away. AEGIS searched without seeing it. Then we open the card and compare.", {
+        mistakes: nMistakes ? t("{n} mistakes", { n: nMistakes }) : t("mistakes"),
+      })}
     />
   );
 
@@ -436,10 +453,10 @@ export default function Practice() {
       <>
         {header}
         <section className="panel flex flex-col items-start gap-3">
-          <h2 className="m-0 text-2xl font-extrabold">No check yet</h2>
-          <p className="m-0 text-[15px] text-ink-muted">Start a check on the practice data first.</p>
+          <h2 className="m-0 text-2xl font-extrabold">{t("No check yet")}</h2>
+          <p className="m-0 text-[15px] text-ink-muted">{t("Start a check on the practice data first.")}</p>
           <Link to="/" className="btn-primary">
-            Start a check →
+            {t("Start a check →")}
           </Link>
         </section>
       </>
@@ -448,7 +465,7 @@ export default function Practice() {
   const showOfficial =
     comparedRun && comparedRun.run_id !== runId ? (
       <button type="button" className="btn-secondary" onClick={() => selectRun(comparedRun.run_id)}>
-        Show the official practice check
+        {t("Show the official practice check")}
       </button>
     ) : null;
 
@@ -462,7 +479,7 @@ export default function Practice() {
       {error && <ErrorBox message={error} onRetry={() => setTick((t) => t + 1)} />}
       {!error && !current && (
         <div className="panel">
-          <Loading text="Loading the practice results…" />
+          <Loading text={t("Loading the practice results…")} />
         </div>
       )}
 
@@ -470,24 +487,22 @@ export default function Practice() {
         <section className="panel flex flex-col items-start gap-3" aria-labelledby="notpractice-title">
           <h2 id="notpractice-title" className="m-0 text-2xl font-extrabold">
             {current.dataset === "imported"
-              ? "This check used your own file"
-              : `This check used the ${label("dataset", current.dataset ?? "").toLowerCase()}`}
+              ? t("This check used your own file")
+              : t("This check used the {data}", { data: label("dataset", current.dataset ?? "").toLowerCase() })}
           </h2>
           {current.dataset === "imported" && (
             <p className="m-0 max-w-[720px] text-[15px] leading-relaxed text-ink-body">
-              Imported files have no answer card: nobody hid mistakes in them on purpose, so there is nothing to compare with.
-              Its alerts are still things to check, and its proof folder works as usual.
+              {t("Imported files have no answer card: nobody hid mistakes in them on purpose, so there is nothing to compare with.")}{" "}
+              {t("Its alerts are still things to check, and its proof folder works as usual.")}
             </p>
           )}
           <p className="m-0 max-w-[720px] text-[15px] leading-relaxed text-ink-body">
-            Practice results need the {label("dataset", st.practice_dataset ?? "test").toLowerCase()}: a copy of the original
-            data with mistakes hidden on purpose. Only there can AEGIS be compared with the answer card. Choose a practice check
-            above, or start one.
+            {t("Practice results need the {data}: a copy of the original data with mistakes hidden on purpose. Only there can AEGIS be compared with the answer card. Choose a practice check above, or start one.", { data: label("dataset", st.practice_dataset ?? "test").toLowerCase() })}
           </p>
           <div className="flex flex-wrap gap-3">
             {showOfficial}
             <Link to="/" className="btn-primary">
-              Start a practice check →
+              {t("Start a practice check →")}
             </Link>
           </div>
         </section>
@@ -499,8 +514,8 @@ export default function Practice() {
             <span className="self-start rounded-full bg-chip px-3.5 py-2 text-[13px] font-semibold">
               <LockIcon />
               {st.evaluated
-                ? "The alerts were locked before the answer card was opened"
-                : `The alerts were locked ${formatWhen(current.frozen.frozen_at)} by ${current.frozen.frozen_by ?? "—"}`}
+                ? t("The alerts were locked before the answer card was opened")
+                : t("The alerts were locked {when} by {name}", { when: formatWhen(current.frozen.frozen_at), name: current.frozen.frozen_by ?? "—" })}
             </span>
           )}
 
@@ -508,22 +523,17 @@ export default function Practice() {
             <>
               <StepCard
                 id="lock"
-                step="Part 1 of 2"
-                title="Lock the answers"
-                text={
-                  <>
-                    Locking saves this check's list of {formatNumber(selected.alerts_total ?? null)} alerts with a fingerprint.
-                    After that, nobody can change the alerts without it showing, so the comparison with the answer card is fair.
-                  </>
-                }
-                official={`${official("term", "freeze")} (FR-EVAL-01)`}
-                button="Lock the answers"
+                step={t("Part 1 of 2")}
+                title={t("Lock the answers")}
+                text={t("Locking saves this check's list of {n} alerts with a fingerprint. After that, nobody can change the alerts without it showing, so the comparison with the answer card is fair.", { n: formatNumber(selected.alerts_total ?? null) })}
+                official={t("{term} (FR-EVAL-01)", { term: official("term", "freeze") })}
+                button={t("Lock the answers")}
                 disabledReason={
                   st.can_freeze
                     ? null
                     : selected.status !== "COMPLETED"
-                      ? "This check did not finish, so its answers cannot be locked. Start a new practice check."
-                      : "This check has no alerts to lock."
+                      ? t("This check did not finish, so its answers cannot be locked. Start a new practice check.")
+                      : t("This check has no alerts to lock.")
                 }
                 onSubmit={(n) => act("freeze", n)}
                 busy={busy}
@@ -538,22 +548,22 @@ export default function Practice() {
           {st.frozen && !st.evaluated && noAnswerCard && (
             <>
               <section className="panel flex flex-col gap-3" aria-labelledby="compare-title">
-                <span className="text-[13px] font-semibold text-ink-muted">Part 2 of 2</span>
+                <span className="text-[13px] font-semibold text-ink-muted">{t("Part 2 of 2")}</span>
                 <h2 id="compare-title" className="m-0 text-[22px] font-extrabold">
-                  Open the answer card and compare
+                  {t("Open the answer card and compare")}
                 </h2>
                 <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]">
-                  The answer card is not on this server: the comparison is done on the team PC.
-                  {comparedRun ? " Below: the official result." : ""}
+                  {t("The answer card is not on this server: the comparison is done on the team PC.")}
+                  {comparedRun ? t(" Below: the official result.") : ""}
                 </p>
-                <span className="auditor">Official: {official("term", "evaluation")} (FR-EVAL-03) · not available on the online demo (D-064)</span>
+                <span className="auditor">{t("Official: {term}", { term: t("{term} (FR-EVAL-03) · not available on the online demo (D-064)", { term: official("term", "evaluation") }) })}</span>
               </section>
               {comparedRun && (
                 <>
                   <p className="m-0 flex flex-col gap-0.5 text-[15px] text-ink-muted">
-                    The official practice check, compared on the team PC:
+                    {t("The official practice check, compared on the team PC:")}
                     <span className="auditor">
-                      {TEXT.auditorPrefix} run <span className="font-mono">{comparedRun.run_id}</span>
+                      {text("auditorPrefix")} {t("run")} <span className="font-mono">{comparedRun.run_id}</span>
                     </span>
                   </p>
                   <OfficialResult runId={comparedRun.run_id} />
@@ -566,17 +576,17 @@ export default function Practice() {
             <>
               <StepCard
                 id="compare"
-                step="Part 2 of 2"
-                title="Open the answer card and compare"
-                text="AEGIS opens the sealed list of hidden mistakes for the first time and compares it with the locked alerts. The result is saved with the check."
-                official={`${official("term", "evaluation")} (FR-EVAL-03) · matching rule ${current.matching_rule?.id ?? ""} v${current.matching_rule?.version ?? ""}`}
-                button="Open the answer card and compare"
+                step={t("Part 2 of 2")}
+                title={t("Open the answer card and compare")}
+                text={t("AEGIS opens the sealed list of hidden mistakes for the first time and compares it with the locked alerts. The result is saved with the check.")}
+                official={t("{evaluation} (FR-EVAL-03) · matching rule {id} v{v}", { evaluation: official("term", "evaluation"), id: current.matching_rule?.id ?? "", v: current.matching_rule?.version ?? "" })}
+                button={t("Open the answer card and compare")}
                 disabledReason={
                   st.can_evaluate
                     ? null
                     : st.alerts_unchanged_since_freeze === false
-                      ? "The alerts changed after they were locked, so the comparison is not allowed. Start a new practice check."
-                      : "This check cannot be compared right now."
+                      ? t("The alerts changed after they were locked, so the comparison is not allowed. Start a new practice check.")
+                      : t("This check cannot be compared right now.")
                 }
                 onSubmit={(n) => act("evaluate", n)}
                 busy={busy}
@@ -593,14 +603,14 @@ export default function Practice() {
               {message && <p className="m-0 text-[15px] font-semibold text-done">{message}</p>}
               <Results ev={current.evaluation} runId={current.run_id} />
               <p className="auditor m-0 break-words">
-                {TEXT.auditorPrefix} answer card (sealed register) {current.evaluation.register?.file ?? ""} fingerprint{" "}
+                {text("auditorPrefix")} {t("answer card (sealed register) {file} fingerprint", { file: current.evaluation.register?.file ?? "" })}{" "}
                 <span className="font-mono">{current.evaluation.register?.sha256 ?? "—"}</span> (
-                {current.evaluation.register?.hash_check ?? "not checked"}) · matching rule{" "}
+                {current.evaluation.register?.hash_check ? apiMsg(current.evaluation.register.hash_check) : t("not checked")}) · {t("matching rule")}{" "}
                 {current.evaluation.matching_rule?.id ?? current.matching_rule?.id} v
-                {current.evaluation.matching_rule?.version ?? current.matching_rule?.version} · alerts locked{" "}
-                {current.frozen?.frozen_at ?? current.evaluation.frozen?.frozen_at ?? "—"} by {current.frozen?.frozen_by ?? "—"} · locked
-                list fingerprint <span className="font-mono">{current.frozen?.sha256 ?? current.evaluation.frozen?.sha256 ?? "—"}</span> ·
-                compared {current.evaluation.evaluated_at ?? "—"}
+                {current.evaluation.matching_rule?.version ?? current.matching_rule?.version}
+                {t(" · alerts locked {when} by {name} · locked list fingerprint", { when: current.frozen?.frozen_at ?? current.evaluation.frozen?.frozen_at ?? "—", name: current.frozen?.frozen_by ?? "—" })}{" "}
+                <span className="font-mono">{current.frozen?.sha256 ?? current.evaluation.frozen?.sha256 ?? "—"}</span> ·
+                {t(" · compared {when}", { when: current.evaluation.evaluated_at ?? "—" }).replace(/^ · /, " ")}
               </p>
             </>
           )}

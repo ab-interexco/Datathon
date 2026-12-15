@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, getRun, gov, runFileUrl, type Stage } from "../lib/api";
-import { formatNumber } from "../lib/format";
+import { useT } from "../lib/i18n";
+import { OriginalText } from "./OriginalText";
 
 /** The part of stage1_load.json (run folder, read through the API) this note needs. */
 interface LoadFile {
@@ -12,7 +13,7 @@ interface LoadFile {
 interface Info {
   rows: number | null;
   expected: number | null;
-  breakdown: string | null;
+  breakdown: { c: number; s: number; q: number } | null;
   warns: Array<{ id: string; name: string; detail: string }>;
 }
 
@@ -29,6 +30,8 @@ function count(v: unknown): number | null {
  */
 export function LoadNote({ runId, dataset, stages }: { runId: string; dataset?: string | null; stages?: Stage[] | null }) {
   const [info, setInfo] = useState<Info | null>(null);
+  const { t, tn, fmt } = useT();
+  const formatNumber = fmt.number;
 
   useEffect(() => {
     setInfo(null);
@@ -44,7 +47,7 @@ export function LoadNote({ runId, dataset, stages }: { runId: string; dataset?: 
         .map((c) => ({ id: String(c.control_id ?? ""), name: String(c.name ?? ""), detail: String(c.detail ?? "") }));
       const rows = typeof lf.row_count === "number" ? lf.row_count : null;
       const expected = typeof lf.expected_rows === "number" ? lf.expected_rows : null;
-      let breakdown: string | null = null;
+      let breakdown: Info["breakdown"] = null;
       try {
         const s = await gov.settings(ctrl.signal);
         const c = (s.content ?? {}) as Record<string, unknown>;
@@ -53,7 +56,7 @@ export function LoadNote({ runId, dataset, stages }: { runId: string; dataset?: 
         const q = (c.periods as Record<string, unknown> | undefined)?.expected_quarters_per_series;
         // the breakdown is shown only when the settings explain exactly the number AEGIS expected
         if (nC && nS && typeof q === "number" && expected != null && nC * nS * q === expected)
-          breakdown = `${nC} ${nC === 1 ? "country" : "countries"} × ${nS} series × ${q} quarters`;
+          breakdown = { c: nC, s: nS, q };
       } catch {
         breakdown = null;
       }
@@ -72,20 +75,26 @@ export function LoadNote({ runId, dataset, stages }: { runId: string; dataset?: 
     >
       <h3 id={`loadnote-${runId}`} className="m-0 text-[17px] font-extrabold text-ink">
         {rowWarn && info.rows != null && info.expected != null
-          ? `Your file has ${formatNumber(info.rows)} ${info.rows === 1 ? "row" : "rows"}; AEGIS expected ${formatNumber(info.expected)}${
-              info.breakdown ? ` (${info.breakdown})` : ""
-            }.`
-          : "AEGIS noticed something about your file when opening it."}
+          ? tn(info.rows, "Your file has {n} row; AEGIS expected {expected}{breakdown}.", "Your file has {n} rows; AEGIS expected {expected}{breakdown}.", {
+              expected: formatNumber(info.expected),
+              breakdown: info.breakdown
+                ? ` (${t("{a} × {s} series × {q} quarters", {
+                    a: tn(info.breakdown.c, "{n} country", "{n} countries"),
+                    s: info.breakdown.s,
+                    q: info.breakdown.q,
+                  })})`
+                : "",
+            })
+          : t("AEGIS noticed something about your file when opening it.")}
       </h3>
       <p className="m-0 text-[15px] text-ink">
         {rowWarn && fewer
-          ? "Missing quarters are listed as possible issues, so this check can show many alerts. Check that the file is complete."
-          : "The check went on as usual; the alerts are possible issues to look at."}
+          ? t("Missing quarters are listed as possible issues, so this check can show many alerts. Check that the file is complete.")
+          : t("The check went on as usual; the alerts are possible issues to look at.")}
       </p>
       {info.warns.map((w) => (
         <span key={w.id + w.detail} className="text-[13px] text-ink-muted">
-          AEGIS message ({w.id}
-          {w.name ? ` ${w.name}` : ""}): {w.detail}
+          {t("AEGIS message ({id}{name}):", { id: w.id, name: w.name ? ` ${w.name}` : "" })} <OriginalText>{w.detail}</OriginalText>
         </span>
       ))}
     </section>

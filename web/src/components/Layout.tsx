@@ -3,21 +3,23 @@ import { Outlet } from "react-router-dom";
 import { TopBar } from "./TopBar";
 import { SideMenu } from "./SideMenu";
 import { useSession } from "../lib/session";
+import { useT } from "../lib/i18n";
 
-const DEFAULT_BANNER = "Online demo – anyone can look; changes need the team passcode and are temporary.";
 
 /** Thin banner under the top bar, online demo only (D-064). */
 function OnlineBanner() {
   const { session } = useSession();
+  const { t, apiMsg } = useT();
   if (!session.public_mode) return null;
   return (
     <div className="border-b border-line bg-chip px-4 py-2 text-[13px] text-ink sm:px-7" role="note">
-      {session.banner || DEFAULT_BANNER}
+      {session.banner ? apiMsg(session.banner) : t("Online demo – anyone can look; changes need the team passcode and are temporary.")}
     </div>
   );
 }
 
 export function Layout() {
+  const { t } = useT();
   // The top bar stays at the top (md+); the side menu sits right under it. Its height is measured so
   // the menu can fill the rest of the window and scroll on its own.
   const barRef = useRef<HTMLDivElement>(null);
@@ -36,7 +38,7 @@ export function Layout() {
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-3 focus:text-white"
       >
-        Skip to the page content
+        {t("Skip to the page content")}
       </a>
       <div ref={barRef} className="md:sticky md:top-0 md:z-40">
         <TopBar />

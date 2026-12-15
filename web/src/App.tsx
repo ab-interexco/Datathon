@@ -1,9 +1,12 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { RoleProvider, RunsProvider } from "./lib/state";
 import { SessionProvider } from "./lib/session";
-import { SCREENS } from "./lib/words";
+import { IdentityProvider, useIdentity } from "./lib/identity";
+import SignIn from "./pages/SignIn";
+import { SCREENS, type ScreenKey } from "./lib/words";
+import { useT } from "./lib/i18n";
 import Home from "./pages/Home";
 import Alerts from "./pages/Alerts";
 import Decide from "./pages/Decide";
@@ -21,11 +24,15 @@ const Trends = lazy(() => import("./pages/Trends"));
 /** Browser tab title per page; move focus to the content after navigation (screen readers). */
 function RouteEffects() {
   const { pathname } = useLocation();
+  const { screen: screenName } = useT();
   useEffect(() => {
-    const screen = Object.values(SCREENS)
-      .filter((s) => (s.path === "/" ? pathname === "/" : pathname.startsWith(s.path)))
-      .sort((a, b) => b.path.length - a.path.length)[0];
-    document.title = screen ? `${screen.label} · AEGIS` : "AEGIS";
+    if (pathname.startsWith("/sign-in")) return; // the sign-in page sets its own title
+    const screen = (Object.keys(SCREENS) as ScreenKey[])
+      .filter((k) => (SCREENS[k].path === "/" ? pathname === "/" : pathname.startsWith(SCREENS[k].path)))
+      .sort((a, b) => SCREENS[b].path.length - SCREENS[a].path.length)[0];
+    document.title = screen ? `${screenName(screen)} · AEGIS` : "AEGIS";
+  }, [pathname, screenName]);
+  useEffect(() => {
     const main = document.getElementById("main");
     if (main && document.activeElement && document.activeElement !== document.body) main.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -33,14 +40,42 @@ function RouteEffects() {
   return null;
 }
 
+/** Every page needs a signed-in email; otherwise go to /sign-in and come back afterwards. */
+function RequireIdentity({ children }: { children: JSX.Element }) {
+  const { ready, signedIn } = useIdentity();
+  const { t } = useT();
+  const { pathname, search, hash } = useLocation();
+  if (!ready)
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-page">
+        <Loading text={t("Checking who is signed in…")} />
+      </div>
+    );
+  if (!signedIn) return <Navigate to={`/sign-in?next=${encodeURIComponent(pathname + search + hash)}`} replace />;
+  return children;
+}
+
+function TrendsLoading() {
+  const { t } = useT();
+  return <Loading text={t("Loading the trends…")} />;
+}
+
 export default function App() {
   return (
+    <IdentityProvider>
     <SessionProvider>
     <RoleProvider>
       <RunsProvider>
         <RouteEffects />
         <Routes>
-          <Route element={<Layout />}>
+          <Route path="sign-in" element={<SignIn />} />
+          <Route
+            element={
+              <RequireIdentity>
+                <Layout />
+              </RequireIdentity>
+            }
+          >
             <Route index element={<Home />} />
             <Route path="alerts" element={<Alerts />} />
             <Route path="alerts/*" element={<Alerts />} />
@@ -53,7 +88,7 @@ export default function App() {
             <Route
               path="trends"
               element={
-                <Suspense fallback={<div className="panel"><Loading text="Loading the trends…" /></div>}>
+                <Suspense fallback={<div className="panel"><TrendsLoading /></div>}>
                   <Trends />
                 </Suspense>
               }
@@ -65,5 +100,6 @@ export default function App() {
       </RunsProvider>
     </RoleProvider>
     </SessionProvider>
+    </IdentityProvider>
   );
 }

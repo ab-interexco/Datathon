@@ -1,3 +1,4 @@
+import { RecordedAs, useIdentity } from "../lib/identity";
 import { LockMark, useEditGate } from "../lib/session";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -17,25 +18,27 @@ import {
   type RtSettings,
 } from "../lib/api";
 import { useRuns } from "../lib/state";
-import { DECISIONS, entries, help, label, official, TEXT, runDataLabel } from "../lib/words";
-import { formatNumber, formatPct, formatWhen } from "../lib/format";
+import { DECISIONS } from "../lib/words";
+import { useT, type I18n } from "../lib/i18n";
+import { OriginalText } from "../components/OriginalText";
 
-const where = (seriesId: string) => {
+const where = (seriesId: string, label: I18n["label"]) => {
   const [c, s] = seriesId.split(".");
   return `${label("country", c)} · ${label("series", s)}`;
 };
-const secs = (v: number | null | undefined) => (typeof v === "number" ? `${Math.round(v * 10) / 10} s` : "—");
+const secsIn = (nf: I18n["fmt"]) => (v: number | null | undefined) => (typeof v === "number" ? `${nf.number(Math.round(v * 10) / 10, 1)} s` : "—");
 
 function LabelBadge({ value, big = false }: { value: string; big?: boolean }) {
   const rehearsal = value !== "real";
+  const { t } = useT();
   return (
     <span
       className={`inline-block rounded-full font-bold tracking-[0.04em] ${big ? "px-4 py-2 text-sm" : "px-2.5 py-1 text-xs"} ${
         rehearsal ? "bg-soon-bg text-soon" : "bg-done-bg text-done"
       }`}
-      title={`Official label: ${value}`}
+      title={t("Official label: {value}", { value })}
     >
-      {rehearsal ? "REHEARSAL" : "REAL TEST"}
+      {rehearsal ? t("REHEARSAL") : t("REAL TEST")}
     </span>
   );
 }
@@ -43,6 +46,10 @@ function LabelBadge({ value, big = false }: { value: string; big?: boolean }) {
 /* ================================================================ results */
 function ResultsView({ res, mdUrl, title }: { res: RtResults; mdUrl: string; title: string }) {
   const rehearsal = res.label !== "real";
+  const { t, label, fmt } = useT();
+  const formatNumber = fmt.number;
+  const formatPct = fmt.pct;
+  const secs = secsIn(fmt);
   return (
     <section className="panel flex flex-col gap-4 p-6" aria-labelledby="res-title">
       <div className="flex flex-wrap items-center gap-3">
@@ -52,21 +59,23 @@ function ResultsView({ res, mdUrl, title }: { res: RtResults; mdUrl: string; tit
         <LabelBadge value={res.label} big />
       </div>
       {res.label_note && (
-        <p className={`m-0 rounded-xl px-4 py-3 text-[15px] font-semibold ${rehearsal ? "bg-soon-bg text-soon" : "bg-done-bg text-done"}`}>{res.label_note}</p>
+        <p className={`m-0 rounded-xl px-4 py-3 text-[15px] font-semibold ${rehearsal ? "bg-soon-bg text-soon" : "bg-done-bg text-done"}`}>
+          <OriginalText>{res.label_note}</OriginalText>
+        </p>
       )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { k: "Typical time with format A", v: secs(res.median_seconds_A), s: "bare list · middle value (median)" },
-          { k: "Typical time with format B", v: secs(res.median_seconds_B), s: "explained cards · middle value (median)" },
+          { k: t("Typical time with format A"), v: secs(res.median_seconds_A), s: t("bare list · middle value (median)") },
+          { k: t("Typical time with format B"), v: secs(res.median_seconds_B), s: t("explained cards · middle value (median)") },
           {
-            k: "Same decision in both formats",
+            k: t("Same decision in both formats"),
             v: formatPct(res.agreement_pct ?? null),
-            s: `${formatNumber(res.pairs_compared ?? null)} alerts compared`,
+            s: t("{n} alerts compared", { n: formatNumber(res.pairs_compared ?? null) }),
           },
           {
-            k: "Still open",
+            k: t("Still open"),
             v: formatNumber(res.unresolved ?? null),
-            s: `${formatNumber(res.unresolved_deferred ?? null)} "${label("status", "Deferred")}", ${formatNumber(res.unresolved_no_decision ?? null)} not decided`,
+            s: t('{a} "{status}", {b} not decided', { a: formatNumber(res.unresolved_deferred ?? null), status: label("status", "Deferred"), b: formatNumber(res.unresolved_no_decision ?? null) }),
           },
         ].map((x) => (
           <div key={x.k} className="card flex flex-col gap-1 p-4">
@@ -76,15 +85,25 @@ function ResultsView({ res, mdUrl, title }: { res: RtResults; mdUrl: string; tit
           </div>
         ))}
       </div>
-      {res.time_saving_note && <p className="m-0 text-[15px]">{res.time_saving_note}</p>}
-      {res.order_effect?.note && <p className="m-0 text-sm text-ink-muted">{res.order_effect.note}</p>}
+      {res.time_saving_note && (
+        <p className="m-0 text-[15px]">
+          <OriginalText>{res.time_saving_note}</OriginalText>
+        </p>
+      )}
+      {res.order_effect?.note && (
+        <p className="m-0 text-sm text-ink-muted">
+          <OriginalText>{res.order_effect.note}</OriginalText>
+        </p>
+      )}
       {(res.disagreements?.length ?? 0) > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="m-0 text-[17px] font-extrabold">Different decisions between A and B</h3>
+          <h3 className="m-0 text-[17px] font-extrabold">{t("Different decisions between A and B")}</h3>
           <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm">
             {res.disagreements!.map((d, i) => (
               <li key={`${d.session_id}-${d.alert_id}-${i}`}>
-                <span className="font-mono text-xs">{d.alert_id}</span>: A = {label("status", d.status_A)}, B = {label("status", d.status_B)}
+                {t("{id}: A = {a}, B = {b}", { id: "\u0000", a: label("status", d.status_A), b: label("status", d.status_B) })
+                  .split("\u0000")
+                  .map((part, j) => (j === 0 ? <span key={j}>{part}</span> : <span key={j}><span className="font-mono text-xs">{d.alert_id}</span>{part}</span>))}
               </li>
             ))}
           </ul>
@@ -92,11 +111,14 @@ function ResultsView({ res, mdUrl, title }: { res: RtResults; mdUrl: string; tit
       )}
       <div className="flex flex-wrap items-center gap-3">
         <a href={mdUrl} download className="btn-secondary min-h-[44px] px-4 py-2 text-sm">
-          Download the results (Markdown)
+          {t("Download the results (Markdown)")}
         </a>
         <span className="auditor">
-          {formatNumber(res.sessions ?? null)} session(s) · {formatNumber(res.reviewers ?? null)} reviewer(s) · {formatNumber(res.decisions ?? null)} timed
-          decisions · Official: reviewer-time test (FR-EVAL-05)
+          {t("{s} session(s) · {r} reviewer(s) · {d} timed decisions · Official: reviewer-time test (FR-EVAL-05)", {
+            s: formatNumber(res.sessions ?? null),
+            r: formatNumber(res.reviewers ?? null),
+            d: formatNumber(res.decisions ?? null),
+          })}
         </span>
       </div>
     </section>
@@ -106,6 +128,8 @@ function ResultsView({ res, mdUrl, title }: { res: RtResults; mdUrl: string; tit
 /* ================================================================ running a session */
 function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
   const { guard } = useEditGate();
+  const { t, label, official, help, text, fmt: nf } = useT();
+  const formatNumber = nf.number;
   const [data, setData] = useState<RtSessionAnswer | null>(null);
   const [listA, setListA] = useState<RtBareAlert[] | null>(null);
   const [listB, setListB] = useState<AlertRow[] | null>(null);
@@ -127,9 +151,10 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
       })
       .catch((e: unknown) => {
         if ((e as Error)?.name === "AbortError") return;
-        setError(e instanceof ApiError ? e.message : TEXT.genericError);
+        setError(e instanceof ApiError ? e.message : text("genericError"));
       });
     return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
@@ -166,9 +191,10 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
       .then(setResults)
       .catch((e: unknown) => {
         if ((e as Error)?.name === "AbortError") return;
-        setError(e instanceof ApiError ? e.message : TEXT.genericError);
+        setError(e instanceof ApiError ? e.message : text("genericError"));
       });
     return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, data, fmt]);
 
   // the timer: starts when an alert is shown, stops when a decision is chosen
@@ -193,7 +219,7 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
       await rt.decide(s.session_id, { format: fmt, alert_id: currentId, status, seconds, started_at: start.current.iso, ended_at: new Date().toISOString() });
       refresh();
     } catch (e) {
-      setSaveError(e instanceof ApiError ? e.message : TEXT.genericError);
+      setSaveError(e instanceof ApiError ? e.message : text("genericError"));
     } finally {
       setSaving(false);
     }
@@ -203,7 +229,7 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
   if (!data || !s || !listA || !listB)
     return (
       <div className="panel">
-        <Loading text="Loading the session…" />
+        <Loading text={t("Loading the session…")} />
       </div>
     );
 
@@ -214,30 +240,30 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
 
   return (
     <>
-      <section className="card flex flex-wrap items-center gap-x-5 gap-y-2 p-5" aria-label="Session">
+      <section className="card flex flex-wrap items-center gap-x-5 gap-y-2 p-5" aria-label={t("Session")}>
         <LabelBadge value={s.label} big />
         <span className="text-[15px]">
-          Reviewer <span className="font-semibold">{s.reviewer_id}</span> · {s.n_alerts} alerts · {label("timingOrder", s.format_order)}
+          {t("Reviewer {name} · {n} alerts · {order}", { name: s.reviewer_id, n: s.n_alerts, order: label("timingOrder", s.format_order) })}
         </span>
         <span className="auditor font-mono">{s.session_id}</span>
         <button type="button" className="btn-secondary ml-auto min-h-[44px] px-4 py-2 text-sm" onClick={onBack}>
-          Back to the timing test
+          {t("Back to the timing test")}
         </button>
       </section>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Progress">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label={t("Progress")}>
         {order.map((f) => {
           const n = f === "A" ? nA : nB;
           return (
             <div key={f} className={`card flex flex-col gap-2 p-4 ${fmt === f ? "border-ink" : ""}`}>
               <span className="text-sm font-semibold">
-                {label("timingFormat", f)} {fmt === f && <span className="text-accent">· now</span>}
+                {label("timingFormat", f)} {fmt === f && <span className="text-accent">{t("· now")}</span>}
               </span>
-              <div className="h-2 overflow-hidden rounded-full bg-chip" role="progressbar" aria-valuemin={0} aria-valuemax={s.n_alerts} aria-valuenow={n} aria-label={`${label("timingFormat", f)}: ${n} of ${s.n_alerts} decided`}>
+              <div className="h-2 overflow-hidden rounded-full bg-chip" role="progressbar" aria-valuemin={0} aria-valuemax={s.n_alerts} aria-valuenow={n} aria-label={t("{format}: {n} of {total} decided", { format: label("timingFormat", f), n, total: s.n_alerts })}>
                 <div className="h-full bg-ink" style={{ width: `${(n / Math.max(1, s.n_alerts)) * 100}%` }} />
               </div>
               <span className="text-xs text-ink-muted">
-                {n} of {s.n_alerts} decided
+                {t("{n} of {total} decided", { n, total: s.n_alerts })}
               </span>
             </div>
           );
@@ -247,16 +273,15 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
       {fmt && readyFor !== fmt && (
         <section className="panel flex flex-col items-start gap-3 p-6" aria-labelledby="ready-title">
           <h2 id="ready-title" className="m-0 text-[22px] font-extrabold">
-            {(fmt === "A" ? nA : nB) > 0 ? "Continue with" : order[0] === fmt ? "First:" : "Next:"} {label("timingFormat", fmt)}
+            {t((fmt === "A" ? nA : nB) > 0 ? "Continue with {format}" : order[0] === fmt ? "First: {format}" : "Next: {format}", { format: label("timingFormat", fmt) })}
           </h2>
           <p className="m-0 text-[15px] text-ink-body">{help("timingFormat", fmt)}</p>
           <p className="m-0 text-[15px] text-ink-body">
-            The clock starts when an alert appears and stops when you choose. Decide as you would at work; there is no right
-            answer to find.
+            {t("The clock starts when an alert appears and stops when you choose. Decide as you would at work; there is no right answer to find.")}
           </p>
           <button type="button" className="btn-primary" onClick={() => !guard() && setReadyFor(fmt)}>
             <LockMark />
-            Start {label("timingFormat", fmt).split(" –")[0]}
+            {t("Start {format}", { format: label("timingFormat", fmt).split(" –")[0] ?? "" })}
           </button>
         </section>
       )}
@@ -266,16 +291,16 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
               <span className="text-sm text-ink-muted">
-                {label("timingFormat", fmt)} · alert {(fmt === "A" ? nA : nB) + 1} of {s.n_alerts}
+                {t("{format} · alert {i} of {n}", { format: label("timingFormat", fmt), i: (fmt === "A" ? nA : nB) + 1, n: s.n_alerts })}
               </span>
               <h2 id="alert-title" className="m-0 text-[26px] font-extrabold">
-                {fmt === "A" ? where((current as RtBareAlert).series_id) : `${label("country", (current as AlertRow).country)} · ${label("series", (current as AlertRow).series)}`}{" "}
+                {fmt === "A" ? where((current as RtBareAlert).series_id, label) : `${label("country", (current as AlertRow).country)} · ${label("series", (current as AlertRow).series)}`}{" "}
                 <span className="text-ink-muted">· {current.period}</span>
               </h2>
             </div>
             <div className="flex flex-col items-end" aria-live="off">
-              <span className="text-xs font-semibold text-ink-muted">Time on this alert</span>
-              <span className="font-title text-[48px] font-extrabold leading-none tabular-nums" role="timer" aria-label={`${Math.floor(elapsed)} seconds`}>
+              <span className="text-xs font-semibold text-ink-muted">{t("Time on this alert")}</span>
+              <span className="font-title text-[48px] font-extrabold leading-none tabular-nums" role="timer" aria-label={t("{n} seconds", { n: Math.floor(elapsed) })}>
                 {mm}:{String(ss).padStart(2, "0")}
               </span>
             </div>
@@ -283,8 +308,9 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
 
           {fmt === "A" ? (
             <p className="m-0 text-[15px]">
-              Score <span className="font-semibold">{typeof current.score === "number" ? current.score.toFixed(2) : "—"}</span>
-              <span className="block text-xs text-ink-muted">Format A shows only the place, the quarter and the score.</span>
+              {t("Score {score}", { score: "" })}
+              <span className="font-semibold">{typeof current.score === "number" ? nf.number(Number(current.score.toFixed(2)), 2) : "—"}</span>
+              <span className="block text-xs text-ink-muted">{t("Format A shows only the place, the quarter and the score.")}</span>
             </p>
           ) : (
             <div className="flex flex-col gap-3">
@@ -293,14 +319,16 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
                 <span className="text-[15px] font-semibold">{label("reason", (current as AlertRow).reason_code)}</span>
                 <span className="auditor">{official("method", (current as AlertRow).method)}</span>
               </span>
-              <p className="m-0 max-w-[820px] text-[16px] leading-relaxed">{(current as AlertRow).summary}</p>
+              <OriginalText block className="m-0 max-w-[820px] text-[16px] leading-relaxed">
+                {(current as AlertRow).summary}
+              </OriginalText>
               {Array.isArray((current as AlertRow).supporting_observations) && (
-                <div className="flex flex-wrap gap-2" aria-label="Values around this quarter">
+                <div className="flex flex-wrap gap-2" aria-label={t("Values around this quarter")}>
                   {((current as AlertRow).supporting_observations as Array<{ period: string; value: number | null; series_id?: string }>)
                     .slice(0, 10)
                     .map((o, i) => (
                       <span key={`${o.period}-${o.series_id}-${i}`} className={`rounded-lg px-2 py-1 text-xs ${o.period === current.period ? "bg-first-bg font-semibold" : "bg-chip"}`}>
-                        {o.period}: {o.value == null ? "empty" : formatNumber(o.value)}
+                        {o.period}: {o.value == null ? t("empty") : formatNumber(o.value)}
                       </span>
                     ))}
                 </div>
@@ -309,7 +337,7 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
           )}
 
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-2 text-[15px] font-semibold">What do you think it is?</legend>
+            <legend className="mb-2 text-[15px] font-semibold">{t("What do you think it is?")}</legend>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {DECISIONS.map((d) => (
                 <button key={d} type="button" disabled={!running} onClick={() => choose(d)} className="btn-secondary flex-col items-start text-left disabled:opacity-60">
@@ -320,16 +348,16 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
             </div>
           </fieldset>
           {saveError && <ErrorBox message={saveError} />}
-          <span className="auditor">The seconds are sent to AEGIS together with your choice.</span>
+          <span className="auditor">{t("The seconds are sent to AEGIS together with your choice.")}</span>
         </section>
       )}
 
       {!fmt && !results && (
         <div className="panel">
-          <Loading text="Working out the results…" />
+          <Loading text={t("Working out the results…")} />
         </div>
       )}
-      {!fmt && results && <ResultsView res={results} mdUrl={rt.resultsMdUrl(s.session_id)} title="Results of this session" />}
+      {!fmt && results && <ResultsView res={results} mdUrl={rt.resultsMdUrl(s.session_id)} title={t("Results of this session")} />}
     </>
   );
 }
@@ -337,7 +365,10 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
 /* ================================================================ set up + past sessions */
 function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: string) => void }) {
   const { guard } = useEditGate();
+  const { email } = useIdentity();
   const { runs, selected } = useRuns();
+  const { t, tr, label, help, text, runDataLabel, fmt } = useT();
+  const formatWhen = fmt.when;
   const usable = runs.filter((r) => r.status === "COMPLETED" && (r.alerts_total ?? 0) > 0);
   const [picked, setPicked] = useState("");
   // the list of checks may arrive after this form: fall back to the selected check, else the newest usable one
@@ -376,9 +407,10 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
         );
       })
       .catch((e: unknown) => {
-        if ((e as Error)?.name !== "AbortError") setPoolError(e instanceof ApiError ? e.message : TEXT.genericError);
+        if ((e as Error)?.name !== "AbortError") setPoolError(e instanceof ApiError ? e.message : text("genericError"));
       });
     return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manual, runId]);
   const toggle = (id: string) => setChosen((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -391,24 +423,25 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
     setFields({});
     setError(null);
     const f: Record<string, string> = {};
-    if (!runId) f.run_id = "Please choose the check to use.";
-    if (!who.trim()) f.reviewer_id = "A reviewer ID is required.";
+    if (!runId) f.run_id = t("Please choose the check to use.");
+    const reviewerId = (email ?? who).trim();
+    if (!reviewerId) f.reviewer_id = t("A reviewer ID is required.");
     if (Object.keys(f).length) {
       setFields(f);
       return;
     }
-    rememberName(who.trim());
+    if (!email) rememberName(reviewerId);
     setBusy(true);
     try {
       const sess = await rt.create(
         manual
-          ? { run_id: runId, reviewer_id: who.trim(), format_order: orderV, alert_ids: chosen, label: lab }
-          : { run_id: runId, reviewer_id: who.trim(), format_order: orderV, n_alerts: Number(n), label: lab },
+          ? { run_id: runId, reviewer_id: reviewerId, format_order: orderV, alert_ids: chosen, label: lab }
+          : { run_id: runId, reviewer_id: reviewerId, format_order: orderV, n_alerts: Number(n), label: lab },
       );
       onCreated(sess.session_id);
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length) setFields(err.fields);
-      else setError(err instanceof ApiError ? err.message : TEXT.genericError);
+      else setError(err instanceof ApiError ? err.message : text("genericError"));
     } finally {
       setBusy(false);
     }
@@ -418,57 +451,57 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
   return (
     <section className="panel flex flex-col gap-4 p-6" aria-labelledby="setup-title">
       <h2 id="setup-title" className="m-0 text-[22px] font-extrabold">
-        Set up a test
+        {t("Set up a test")}
       </h2>
       <p className="m-0 max-w-[760px] text-[15px] leading-relaxed text-ink-body">
-        One reviewer decides on the same alerts twice: once with a bare list (format A) and once with the AEGIS explanations
-        (format B). AEGIS picks the alerts (one per number) and times each decision.
+        {t("One reviewer decides on the same alerts twice: once with a bare list (format A) and once with the AEGIS explanations (format B). AEGIS picks the alerts (one per number) and times each decision.")}
       </p>
       {usable.length === 0 ? (
         <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]">
-          No finished check with alerts yet. <Link to="/">Start a check</Link> first.
+          {tr("No finished check with alerts yet. {link} first.", { link: <Link to="/">{t("Start a check")}</Link> })}
         </p>
       ) : (
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <SelectField id="rt-run" label="Check to use" value={runId} onChange={(e) => setRunId(e.target.value)} error={fields.run_id} disabled={busy} className="lg:col-span-2">
+            <SelectField id="rt-run" label={t("Check to use")} value={runId} onChange={(e) => setRunId(e.target.value)} error={fields.run_id} disabled={busy} className="lg:col-span-2">
               {usable.map((r) => (
                 <option key={r.run_id} value={r.run_id}>
-                  {runDataLabel(r)} · {formatWhen(r.started_at)} · {r.alerts_total} alerts{r.replay_of ? " · run again" : ""}
+                  {t("{data} · {when} · {n} alerts", { data: runDataLabel(r), when: formatWhen(r.started_at), n: r.alerts_total ?? 0 })}
+                  {r.replay_of ? t(" · run again") : ""}
                 </option>
               ))}
             </SelectField>
             {!manual && (
             <TextField
               id="rt-n"
-              label="Number of alerts"
+              label={t("Number of alerts")}
               type="number"
               min={settings.min_alerts}
               max={settings.max_alerts}
               value={n}
               onChange={(e) => setN(e.target.value)}
               error={fields.n_alerts}
-              hint={`Between ${settings.min_alerts} and ${settings.max_alerts}.`}
+              hint={t("Between {min} and {max}.", { min: settings.min_alerts, max: settings.max_alerts })}
               disabled={busy}
             />
             )}
           </div>
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-1 text-sm font-semibold">Which alerts?</legend>
+            <legend className="mb-1 text-sm font-semibold">{t("Which alerts?")}</legend>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className={`${radio} ${!manual ? "border-ink" : "border-field"}`}>
                 <input type="radio" name="rt-which" checked={!manual} onChange={() => setManual(false)} className="mt-1 h-4 w-4 accent-ink" disabled={busy} />
                 <span>
-                  AEGIS picks them
-                  <span className="block text-xs text-ink-muted">The same choice every time, one alert per number.</span>
+                  {t("AEGIS picks them")}
+                  <span className="block text-xs text-ink-muted">{t("The same choice every time, one alert per number.")}</span>
                 </span>
               </label>
               <label className={`${radio} ${manual ? "border-ink" : "border-field"}`}>
                 <input type="radio" name="rt-which" checked={manual} onChange={() => setManual(true)} className="mt-1 h-4 w-4 accent-ink" disabled={busy} />
                 <span>
-                  Choose them myself
+                  {t("Choose them myself")}
                   <span className="block text-xs text-ink-muted">
-                    Tick between {settings.min_alerts} and {settings.max_alerts} alerts.
+                    {t("Tick between {min} and {max} alerts.", { min: settings.min_alerts, max: settings.max_alerts })}
                   </span>
                 </span>
               </label>
@@ -476,12 +509,12 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
           </fieldset>
           {manual && (
             <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" aria-describedby="rt-pick-count">
-              <legend className="mb-1 text-sm font-semibold">Alerts to use</legend>
+              <legend className="mb-1 text-sm font-semibold">{t("Alerts to use")}</legend>
               <span id="rt-pick-count" className={`text-sm ${chosen.length >= settings.min_alerts && chosen.length <= settings.max_alerts ? "text-done" : "text-ink-muted"}`} aria-live="polite">
-                {chosen.length} chosen (between {settings.min_alerts} and {settings.max_alerts})
+                {t("{n} chosen (between {min} and {max})", { n: chosen.length, min: settings.min_alerts, max: settings.max_alerts })}
               </span>
               {poolError && <ErrorBox message={poolError} />}
-              {!pool && !poolError && <Loading text="Loading the alerts…" />}
+              {!pool && !poolError && <Loading text={t("Loading the alerts…")} />}
               {pool && (
                 <ul className="m-0 flex max-h-[360px] list-none flex-col gap-1 overflow-y-auto rounded-xl border border-line p-2">
                   {pool.map((r) => {
@@ -510,25 +543,36 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
               )}
             </fieldset>
           )}
-          <TextField id="rt-who" label="Reviewer name or ID" value={who} onChange={(e) => setWho(e.target.value)} error={fields.reviewer_id} disabled={busy} autoComplete="off" className="max-w-[420px]" />
+          {email ? (
+            <div className="flex flex-col gap-1">
+              <RecordedAs email={email} />
+              {fields.reviewer_id && (
+                <span role="alert" className="text-[13px] font-semibold text-accent">
+                  {fields.reviewer_id}
+                </span>
+              )}
+            </div>
+          ) : (
+            <TextField id="rt-who" label={t("Reviewer name or ID")} value={who} onChange={(e) => setWho(e.target.value)} error={fields.reviewer_id} disabled={busy} autoComplete="off" className="max-w-[420px]" />
+          )}
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-1 text-sm font-semibold">Order of the two formats</legend>
+            <legend className="mb-1 text-sm font-semibold">{t("Order of the two formats")}</legend>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {settings.orders.map((o) => (
                 <label key={o} className={`${radio} ${orderV === o ? "border-ink" : "border-field"}`}>
                   <input type="radio" name="rt-order" value={o} checked={orderV === o} onChange={() => setOrderV(o)} className="mt-1 h-4 w-4 accent-ink" disabled={busy} />
                   <span>
                     {label("timingOrder", o)}
-                    <span className="block text-xs text-ink-muted">Official: order {o}</span>
+                    <span className="block text-xs text-ink-muted">{t("Official: order {o}", { o })}</span>
                   </span>
                 </label>
               ))}
             </div>
-            <span className="text-xs text-ink-muted">Swap the order between reviewers: the second format is often faster because the alerts are already known.</span>
+            <span className="text-xs text-ink-muted">{t("Swap the order between reviewers: the second format is often faster because the alerts are already known.")}</span>
             {fields.format_order && <span role="alert" className="text-[13px] font-semibold text-accent">{fields.format_order}</span>}
           </fieldset>
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-1 text-sm font-semibold">Is this a real test or a rehearsal?</legend>
+            <legend className="mb-1 text-sm font-semibold">{t("Is this a real test or a rehearsal?")}</legend>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {settings.labels.map((l) => (
                 <label key={l} className={`${radio} ${lab === l ? "border-ink" : "border-field"}`}>
@@ -545,10 +589,10 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
           {error && <ErrorBox message={error} />}
           <div>
             <button type="submit" disabled={busy} className="btn-primary disabled:opacity-60">
-              {busy ? "Setting up…" : (
+              {busy ? t("Setting up…") : (
                 <>
                   <LockMark />
-                  Set up and begin →
+                  {t("Set up and begin →")}
                 </>
               )}
             </button>
@@ -561,6 +605,8 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
 
 export default function TimingTest() {
   const [params, setParams] = useSearchParams();
+  const { t, label, entries, text, screen, fmt } = useT();
+  const formatWhen = fmt.when;
   const sessionId = params.get("session");
   const [settings, setSettings] = useState<RtSettings | null>(null);
   const [sessions, setSessions] = useState<RtSessionRow[] | null>(null);
@@ -582,9 +628,10 @@ export default function TimingTest() {
       })
       .catch((e: unknown) => {
         if ((e as Error)?.name === "AbortError") return;
-        setError(e instanceof ApiError ? e.message : TEXT.genericError);
+        setError(e instanceof ApiError ? e.message : text("genericError"));
       });
     return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, tick]);
 
   useEffect(() => {
@@ -599,9 +646,10 @@ export default function TimingTest() {
       .then(setSummary)
       .catch((e: unknown) => {
         if ((e as Error)?.name === "AbortError") return;
-        setSummaryError(e instanceof ApiError ? e.message : TEXT.genericError);
+        setSummaryError(e instanceof ApiError ? e.message : text("genericError"));
       });
     return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, summaryLabel, sessions]);
 
   const open = (id: string | null) => {
@@ -614,8 +662,8 @@ export default function TimingTest() {
 
   const header = (
     <PageHeader
-      title="Reviewer timing test"
-      purpose="Measure how long a reviewer takes to decide with a bare list and with the AEGIS explanations, and whether the decisions agree."
+      title={screen("timing")}
+      purpose={t("Measure how long a reviewer takes to decide with a bare list and with the AEGIS explanations, and whether the decisions agree.")}
     />
   );
 
@@ -645,23 +693,23 @@ export default function TimingTest() {
 
           <section className="panel flex flex-col gap-3 p-6" aria-labelledby="past-title">
             <h2 id="past-title" className="m-0 text-[22px] font-extrabold">
-              Past sessions
+              {t("Past sessions")}
             </h2>
             {sessions.length === 0 ? (
-              <p className="m-0 text-[15px] text-ink-muted">No session yet. Set up a test above.</p>
+              <p className="m-0 text-[15px] text-ink-muted">{t("No session yet. Set up a test above.")}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="stack-sm w-full min-w-[720px] border-collapse text-sm">
-                  <caption className="sr-only">Past timing sessions, oldest first</caption>
+                  <caption className="sr-only">{t("Past timing sessions, oldest first")}</caption>
                   <thead>
                     <tr className="text-left text-xs text-ink-muted">
-                      <th scope="col" className="border-b border-line p-2 font-semibold">When</th>
-                      <th scope="col" className="border-b border-line p-2 font-semibold">Reviewer</th>
-                      <th scope="col" className="border-b border-line p-2 font-semibold">Kind</th>
-                      <th scope="col" className="border-b border-line p-2 font-semibold">Order</th>
-                      <th scope="col" className="border-b border-line p-2 font-semibold">Progress</th>
+                      <th scope="col" className="border-b border-line p-2 font-semibold">{t("When")}</th>
+                      <th scope="col" className="border-b border-line p-2 font-semibold">{t("Reviewer")}</th>
+                      <th scope="col" className="border-b border-line p-2 font-semibold">{t("Kind")}</th>
+                      <th scope="col" className="border-b border-line p-2 font-semibold">{t("Order")}</th>
+                      <th scope="col" className="border-b border-line p-2 font-semibold">{t("Progress")}</th>
                       <th scope="col" className="border-b border-line p-2 font-semibold">
-                        <span className="sr-only">Open</span>
+                        <span className="sr-only">{t("Open")}</span>
                       </th>
                     </tr>
                   </thead>
@@ -672,17 +720,17 @@ export default function TimingTest() {
                           {formatWhen(x.created_at)}
                           <span className="block font-mono text-[11px] font-normal text-ink-muted">{x.session_id}</span>
                         </th>
-                        <td data-label="Reviewer" className="border-b border-chip p-2">{x.reviewer_id}</td>
+                        <td data-label={t("Reviewer")} className="border-b border-chip p-2">{x.reviewer_id}</td>
                         <td className="border-b border-chip p-2">
                           <LabelBadge value={x.label} />
                         </td>
-                        <td data-label="Order" className="border-b border-chip p-2">{label("timingOrder", x.format_order)}</td>
-                        <td data-label="Progress" className="border-b border-chip p-2">
+                        <td data-label={t("Order")} className="border-b border-chip p-2">{label("timingOrder", x.format_order)}</td>
+                        <td data-label={t("Progress")} className="border-b border-chip p-2">
                           A {x.decided_A ?? 0}/{x.n_alerts} · B {x.decided_B ?? 0}/{x.n_alerts}
                         </td>
                         <td className="border-b border-chip p-2 text-right max-sm:pt-2">
                           <button type="button" className="btn-secondary min-h-[44px] whitespace-nowrap px-3 py-2 text-sm" onClick={() => open(x.session_id)}>
-                            {x.complete ? "See results" : "Continue"}
+                            {x.complete ? t("See results") : t("Continue")}
                           </button>
                         </td>
                       </tr>
@@ -696,10 +744,10 @@ export default function TimingTest() {
           {sessions.length > 0 && (
             <>
               <div className="flex flex-wrap items-end gap-4">
-                <SelectField id="rt-summary" label="All sessions together" value={summaryLabel} onChange={(e) => setSummaryLabel(e.target.value)} className="w-[260px]">
+                <SelectField id="rt-summary" label={t("All sessions together")} value={summaryLabel} onChange={(e) => setSummaryLabel(e.target.value)} className="w-[260px]">
                   {entries("timingLabel").map((l) => (
                     <option key={l.code} value={l.code}>
-                      {l.label} sessions
+                      {t("{label} sessions", { label: l.label })}
                     </option>
                   ))}
                 </SelectField>
@@ -707,12 +755,12 @@ export default function TimingTest() {
               {summaryError && <ErrorBox message={summaryError} />}
               {!summary && !summaryError && !sessions.some((x) => x.label === summaryLabel) && (
                 <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]">
-                  No {label("timingLabel", summaryLabel).toLowerCase()} session yet.
-                  {summaryLabel === "real" && " The real test with people still has to be done."}
+                  {t("No {label} session yet.", { label: label("timingLabel", summaryLabel).toLowerCase() })}
+                  {summaryLabel === "real" && t(" The real test with people still has to be done.")}
                 </p>
               )}
               {summary && summary.label === summaryLabel && (
-                <ResultsView res={summary} mdUrl={rt.summaryMdUrl(summaryLabel)} title={`All ${label("timingLabel", summaryLabel).toLowerCase()} sessions`} />
+                <ResultsView res={summary} mdUrl={rt.summaryMdUrl(summaryLabel)} title={t("All {label} sessions", { label: label("timingLabel", summaryLabel).toLowerCase() })} />
               )}
             </>
           )}

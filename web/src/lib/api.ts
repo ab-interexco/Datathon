@@ -3,14 +3,29 @@
  * Every failure becomes an ApiError with a friendly message; the technical detail is kept
  * in `detail` and logged to the console, never shown as a stack trace.
  */
-import { TEXT } from "./words";
+import { apiText, fixedText, tNow } from "./i18n";
 
 /** Window event sent when the online demo refuses a write (401): the unlock dialog opens (D-064). */
 export const LOCKED_EVENT = "aegis:locked";
 
-function signalLocked(path: string, status: number, message: string): void {
-  if (status !== 401 || path.startsWith("/api/unlock")) return;
-  window.dispatchEvent(new CustomEvent(LOCKED_EVENT, { detail: message }));
+/** Window event sent when the API asks the person to sign in first (401, email identity). */
+export const SIGNIN_EVENT = "aegis:signin";
+
+/** True for the API's "Please sign in with your email first." answer (or a code saying so). */
+export function isSignInRefusal(status: number, body: unknown, message: string): boolean {
+  if (status !== 401) return false;
+  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  if (b.code === "sign_in_required" || b.sign_in_required === true) return true;
+  return /sign in with your email/i.test(message);
+}
+
+function signalLocked(path: string, status: number, message: string, body?: unknown, shown: string = message): void {
+  if (status !== 401 || path.startsWith("/api/unlock") || path.startsWith("/api/identity")) return;
+  if (isSignInRefusal(status, body, message)) {
+    window.dispatchEvent(new CustomEvent(SIGNIN_EVENT, { detail: shown }));
+    return;
+  }
+  window.dispatchEvent(new CustomEvent(LOCKED_EVENT, { detail: shown }));
 }
 
 export class ApiError extends Error {
@@ -32,6 +47,7 @@ export class ApiError extends Error {
       : Array.isArray(b.fields)
         ? (b.fields as Array<Record<string, unknown>>).map((f) => String(f.message ?? ""))
         : [];
+    this.messages = this.messages.map(apiText); // French when the message is known (English unchanged)
   }
 }
 
@@ -52,27 +68,27 @@ function friendlyFromBody(body: unknown, status: number): { message: string; fie
       // FastAPI validation errors: [{loc: [...], msg: "..."}]
       for (const item of d as Array<Record<string, unknown>>) {
         const loc = Array.isArray(item.loc) ? String(item.loc[item.loc.length - 1]) : "form";
-        fields[loc] = String(item.msg ?? "Please check this field.");
+        fields[loc] = String(item.msg ?? tNow("Please check this field."));
       }
-      message = "Some fields need your attention.";
+      message = tNow("Some fields need your attention.");
     }
     // AEGIS API shape: {"detail": "...", "fields": [{"field": "reason", "message": "..."}]}
     if (Array.isArray(b.fields)) {
       for (const f of b.fields as Array<Record<string, unknown>>) {
         const key = String(f.field ?? "form");
-        const msg = String(f.message ?? "Please check this field.");
+        const msg = apiText(String(f.message ?? tNow("Please check this field.")));
         fields[key] = fields[key] ? `${fields[key]} ${msg}` : msg;
       }
     }
     if (!message && typeof b.message === "string") message = b.message;
   }
   if (!message) {
-    if (status === 404) message = "We could not find what you asked for. It may have been moved or never existed.";
-    else if (status >= 500) message = TEXT.genericError;
-    else message = "The request could not be completed. Please check your input and try again.";
+    if (status === 404) message = tNow("We could not find what you asked for. It may have been moved or never existed.");
+    else if (status >= 500) message = fixedText("genericError");
+    else message = tNow("The request could not be completed. Please check your input and try again.");
   }
   // Never show something that looks like a traceback.
-  if (/Traceback|File ".*", line \d+/.test(message)) message = TEXT.genericError;
+  if (/Traceback|File ".*", line \d+/.test(message)) message = fixedText("genericError");
   return { message, fields };
 }
 
@@ -88,7 +104,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   } catch (err) {
     if ((err as Error)?.name === "AbortError") throw err;
     console.error("[AEGIS] network error", method, path, err);
-    throw new ApiError(TEXT.serverDown, 0, err);
+    throw new ApiError(fixedText("serverDown"), 0, err);
   }
   const text = await res.text();
   let parsed: unknown = undefined;
@@ -102,13 +118,14 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   if (!res.ok) {
     const { message, fields } = friendlyFromBody(parsed, res.status);
     console.error("[AEGIS] API error", method, path, res.status, parsed);
-    signalLocked(path, res.status, message);
-    throw new ApiError(message, res.status, parsed, fields);
+    const shown = apiText(message); // French when known; the English text is still used to recognise the answer
+    signalLocked(path, res.status, message, parsed, shown);
+    throw new ApiError(shown, res.status, parsed, fields);
   }
   if (typeof parsed === "string" && res.headers.get("content-type")?.includes("text/html")) {
     // The SPA fallback answered: the API route does not exist (yet).
     console.error("[AEGIS] expected JSON, got HTML", method, path);
-    throw new ApiError(TEXT.serverDown, res.status, parsed);
+    throw new ApiError(fixedText("serverDown"), res.status, parsed);
   }
   return parsed as T;
 }
@@ -973,7 +990,7 @@ export async function uploadImport(file: File, uploadedBy: string): Promise<Impo
   try {
     res = await fetch("/api/imports", { method: "POST", body: form, headers: { Accept: "application/json" } });
   } catch (err) {
-    throw new ApiError(TEXT.serverDown, 0, err);
+    throw new ApiError(fixedText("serverDown"), 0, err);
   }
   const text = await res.text();
   let body: unknown = undefined;
@@ -984,8 +1001,9 @@ export async function uploadImport(file: File, uploadedBy: string): Promise<Impo
   }
   if (!res.ok) {
     const { message, fields } = friendlyFromBody(body, res.status);
-    signalLocked("/api/imports", res.status, message);
-    throw new ApiError(message, res.status, body, fields);
+    const shown = apiText(message);
+    signalLocked("/api/imports", res.status, message, body, shown);
+    throw new ApiError(shown, res.status, body, fields);
   }
   return body as ImportInfo;
 }

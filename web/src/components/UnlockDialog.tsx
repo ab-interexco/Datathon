@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ApiError, unlockEditing } from "../lib/api";
-import { TEXT } from "../lib/words";
+import { useT } from "../lib/i18n";
 
 interface Props {
   /** Message from the API that led here (e.g. a refused write), shown as is. */
@@ -11,6 +11,7 @@ interface Props {
 
 /** "Unlock editing" dialog of the online demo (D-064): team passcode -> POST /api/unlock. */
 export function UnlockDialog({ message, onClose, onUnlocked }: Props) {
+  const { t, text, apiMsg } = useT();
   const [code, setCode] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,7 +59,7 @@ export function UnlockDialog({ message, onClose, onUnlocked }: Props) {
     if (busy) return;
     setError(null);
     if (!code.trim()) {
-      setError("Please type the team passcode.");
+      setError(t("Please type the team passcode."));
       inputRef.current?.focus();
       return;
     }
@@ -67,7 +68,7 @@ export function UnlockDialog({ message, onClose, onUnlocked }: Props) {
       await unlockEditing(code);
       await onUnlocked();
     } catch (err) {
-      setError(err instanceof ApiError ? err.fields.passcode || err.message : TEXT.genericError);
+      setError(err instanceof ApiError ? err.fields.passcode || err.message : text("genericError"));
       inputRef.current?.focus();
     } finally {
       setBusy(false);
@@ -86,20 +87,20 @@ export function UnlockDialog({ message, onClose, onUnlocked }: Props) {
         className="flex w-full max-w-[460px] flex-col gap-4 rounded-panel border border-line bg-card p-7 shadow-xl"
       >
         <h2 id="unlock-title" className="m-0 text-[22px] font-extrabold">
-          Unlock editing
+          {t("Unlock editing")}
         </h2>
         <p id="unlock-text" className="m-0 text-[15px] leading-relaxed text-ink-body">
-          On the online demo anyone can look. To start a check, import a file or save a decision, type the team passcode.
-          Changes made online are temporary.
+          {t("On the online demo anyone can look. To start a check, import a file or save a decision, type the team passcode.")}{" "}
+          {t("Changes made online are temporary.")}
         </p>
         {message && (
           <p className="m-0 rounded-xl bg-chip px-4 py-3 text-sm" role="status">
-            {message}
+            {apiMsg(message)}
           </p>
         )}
         <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
           <label htmlFor="unlock-code" className="text-sm font-semibold">
-            Team passcode
+            {t("Team passcode")}
           </label>
           <div className="flex gap-2">
             <input
@@ -119,7 +120,7 @@ export function UnlockDialog({ message, onClose, onUnlocked }: Props) {
               aria-pressed={show}
               onClick={() => setShow((v) => !v)}
             >
-              {show ? "Hide" : "Show"}
+              {show ? t("Hide") : t("Show")}
             </button>
           </div>
           {error && (
@@ -129,10 +130,10 @@ export function UnlockDialog({ message, onClose, onUnlocked }: Props) {
           )}
           <div className="flex flex-wrap gap-3 pt-1">
             <button type="submit" className="btn-primary" disabled={busy}>
-              {busy ? "Checking…" : "Unlock editing"}
+              {busy ? t("Checking…") : t("Unlock editing")}
             </button>
             <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </form>

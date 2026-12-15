@@ -9,8 +9,8 @@ import { RunSwitcher } from "../components/RunSwitcher";
 import { AlertDetail, alertPath } from "../components/AlertDetail";
 import { ApiError, alertsCsvUrl, listAlerts, type AlertFilters, type AlertsAnswer } from "../lib/api";
 import { useRuns } from "../lib/state";
-import { DECISIONS, entries, label, PROFILE_COUNTRIES, TEXT, runDataLabel } from "../lib/words";
-import { formatNumber } from "../lib/format";
+import { DECISIONS, PROFILE_COUNTRIES } from "../lib/words";
+import { useT } from "../lib/i18n";
 
 const FILTER_KEYS = ["q", "country", "period_from", "period_to", "severity", "method", "status", "reason", "series"] as const;
 const PAGE = 25;
@@ -41,6 +41,8 @@ export default function Alerts() {
   const navigate = useNavigate();
   const location = useLocation();
   const alertId = useAlertIdParam();
+  const { t, tn, tr, label, entries, runDataLabel, fmt } = useT();
+  const formatNumber = fmt.number;
 
   const filters: AlertFilters = useMemo(() => {
     const f: AlertFilters = {};
@@ -84,12 +86,13 @@ export default function Alerts() {
       })
       .catch((e) => {
         if ((e as Error)?.name === "AbortError") return;
-        setError(e instanceof ApiError ? e.message : "The list of alerts could not be loaded.");
+        setError(e instanceof ApiError ? e.message : t("The list of alerts could not be loaded."));
       })
       .finally(() => {
         if (!ctrl.signal.aborted) setLoading(false);
       });
     return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId, filters, tick]);
 
   // a different check: forget the quarters seen before
@@ -139,7 +142,7 @@ export default function Alerts() {
       <>
         <Header />
         <div className="panel">
-          <Loading text="Loading your checks…" />
+          <Loading text={t("Loading your checks…")} />
         </div>
       </>
     );
@@ -155,10 +158,10 @@ export default function Alerts() {
       <>
         <Header />
         <section className="panel flex flex-col items-start gap-3">
-          <h2 className="m-0 text-2xl font-extrabold">No check yet</h2>
-          <p className="m-0 text-[15px] text-ink-muted">Start one first: AEGIS will then list here the numbers that look unusual.</p>
+          <h2 className="m-0 text-2xl font-extrabold">{t("No check yet")}</h2>
+          <p className="m-0 text-[15px] text-ink-muted">{t("Start one first: AEGIS will then list here the numbers that look unusual.")}</p>
           <Link to="/" className="btn-primary">
-            Start a check →
+            {t("Start a check →")}
           </Link>
         </section>
       </>
@@ -171,7 +174,13 @@ export default function Alerts() {
   const bySev = counts?.by_severity ?? selectedDetail?.counts?.alerts_by_severity ?? {};
   const pct = total ? Math.round((decided / total) * 100) : 0;
   const datasetWords =
-    selected.dataset === "reference" ? "the original data" : selected.dataset === "test" ? "the practice data" : selected.dataset === "imported" ? `${runDataLabel(selected).replace(/^Your file/, "your file")}` : "this check";
+    selected.dataset === "reference"
+      ? t("the original data")
+      : selected.dataset === "test"
+        ? t("the practice data")
+        : selected.dataset === "imported"
+          ? runDataLabel(selected).replace(/^Your file/, "your file").replace(/^Votre fichier/, "votre fichier")
+          : t("this check");
   const methodOptions = strArray(data?.facets?.methods).length
     ? strArray(data?.facets?.methods)
     : Object.keys(selectedDetail?.counts?.alerts_by_method ?? {}).length
@@ -185,17 +194,18 @@ export default function Alerts() {
       <Header
         purpose={
           typeof total === "number"
-            ? `AEGIS found ${formatNumber(total)} ${total === 1 ? "alert" : "alerts"}${typeof groups === "number" ? ` on ${formatNumber(groups)} numbers` : ""} in ${datasetWords}. The most important are at the top. Pick one to see why it was flagged.`
+            ? typeof groups === "number"
+              ? tn(total, "AEGIS found {n} alert on {groups} numbers in {data}. The most important are at the top. Pick one to see why it was flagged.", "AEGIS found {n} alerts on {groups} numbers in {data}. The most important are at the top. Pick one to see why it was flagged.", { groups: formatNumber(groups), data: datasetWords })
+              : tn(total, "AEGIS found {n} alert in {data}. The most important are at the top. Pick one to see why it was flagged.", "AEGIS found {n} alerts in {data}. The most important are at the top. Pick one to see why it was flagged.", { data: datasetWords })
             : undefined
         }
         aside={
           typeof total === "number" && total > 0 ? (
             <div className="flex min-w-[240px] flex-col gap-1.5">
               <span className="text-[13px] text-info">
-                <b className="text-ink">
-                  {formatNumber(decided)} of {formatNumber(total)}
-                </b>{" "}
-                decided
+                {tr("{count} decided", {
+                  count: <b className="text-ink">{t("{a} of {b}", { a: formatNumber(decided), b: formatNumber(total) })}</b>,
+                })}
               </span>
               <span
                 className="block h-2 rounded bg-line"
@@ -203,7 +213,7 @@ export default function Alerts() {
                 aria-valuemin={0}
                 aria-valuemax={total}
                 aria-valuenow={decided}
-                aria-label="Alerts decided"
+                aria-label={t("Alerts decided")}
               >
                 <span className="block h-2 rounded bg-done" style={{ width: `${Math.max(pct, decided > 0 ? 2 : 0)}%` }} />
               </span>
@@ -231,26 +241,26 @@ export default function Alerts() {
       <form
         className="card grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] items-end gap-3 rounded-panel p-4"
         role="search"
-        aria-label="Filter the alerts"
+        aria-label={t("Filter the alerts")}
         onSubmit={(e) => {
           e.preventDefault();
           setFilter("q", q);
         }}
       >
         <label className={`${fieldCls} sm:col-span-2`}>
-          Search
+          {t("Search")}
           <input
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Country, series or quarter"
+            placeholder={t("Country, series or quarter")}
             className="min-h-[44px] rounded-[10px] border border-field px-3 py-2.5 text-sm font-normal text-ink"
           />
         </label>
         <label className={fieldCls}>
-          Country
+          {t("Country")}
           <select className={selectCls} value={filters.country ?? ""} onChange={(e) => setFilter("country", e.target.value)}>
-            <option value="">All countries</option>
+            <option value="">{t("All countries")}</option>
             {countryOptions.map((c) => (
               <option key={c} value={c}>
                 {label("country", c)}
@@ -259,9 +269,9 @@ export default function Alerts() {
           </select>
         </label>
         <label className={fieldCls}>
-          From quarter
+          {t("From quarter")}
           <select className={selectCls} value={filters.period_from ?? ""} onChange={(e) => setFilter("period_from", e.target.value)}>
-            <option value="">First</option>
+            <option value="">{t("First")}</option>
             {periods.map((p) => (
               <option key={p} value={p}>
                 {p}
@@ -270,9 +280,9 @@ export default function Alerts() {
           </select>
         </label>
         <label className={fieldCls}>
-          To quarter
+          {t("To quarter")}
           <select className={selectCls} value={filters.period_to ?? ""} onChange={(e) => setFilter("period_to", e.target.value)}>
-            <option value="">Last</option>
+            <option value="">{t("Last")}</option>
             {periods.map((p) => (
               <option key={p} value={p}>
                 {p}
@@ -281,9 +291,9 @@ export default function Alerts() {
           </select>
         </label>
         <label className={fieldCls}>
-          How important
+          {t("How important")}
           <select className={selectCls} value={filters.severity ?? ""} onChange={(e) => setFilter("severity", e.target.value)}>
-            <option value="">All</option>
+            <option value="">{t("All")}</option>
             {entries("importance").map((s) => (
               <option key={s.code} value={s.code}>
                 {s.label}
@@ -292,9 +302,9 @@ export default function Alerts() {
           </select>
         </label>
         <label className={fieldCls}>
-          Found by
+          {t("Found by")}
           <select className={selectCls} value={filters.method ?? ""} onChange={(e) => setFilter("method", e.target.value)}>
-            <option value="">Any way</option>
+            <option value="">{t("Any way")}</option>
             {methodOptions.map((m) => (
               <option key={m} value={m}>
                 {label("method", m)}
@@ -303,9 +313,9 @@ export default function Alerts() {
           </select>
         </label>
         <label className={fieldCls}>
-          Your decision
+          {t("Your decision")}
           <select className={selectCls} value={filters.status ?? ""} onChange={(e) => setFilter("status", e.target.value)}>
-            <option value="">All</option>
+            <option value="">{t("All")}</option>
             {["New", ...DECISIONS].map((s) => (
               <option key={s} value={s}>
                 {label("status", s)}
@@ -315,7 +325,7 @@ export default function Alerts() {
         </label>
         {anyFilter && (
           <button type="button" onClick={clearFilters} className="btn-secondary min-h-[44px] w-full px-4 py-2 text-sm">
-            Clear filters
+            {t("Clear filters")}
           </button>
         )}
       </form>
@@ -324,8 +334,8 @@ export default function Alerts() {
 
       {!error && data && data.total === 0 && (
         <section className="panel flex flex-col gap-2">
-          <h2 className="m-0 text-2xl font-extrabold">Nothing unusual found</h2>
-          <p className="m-0 text-[15px] text-ink-muted">AEGIS did not flag any number in this check, so there is nothing to decide.</p>
+          <h2 className="m-0 text-2xl font-extrabold">{t("Nothing unusual found")}</h2>
+          <p className="m-0 text-[15px] text-ink-muted">{t("AEGIS did not flag any number in this check, so there is nothing to decide.")}</p>
         </section>
       )}
 
@@ -334,31 +344,31 @@ export default function Alerts() {
           <div className="card min-w-0 flex-[3_1_480px] overflow-x-auto rounded-panel p-2" aria-busy={loading}>
             {!data ? (
               <div className="p-4">
-                <Loading text="Loading the alerts…" />
+                <Loading text={t("Loading the alerts…")} />
               </div>
             ) : rows.length === 0 ? (
               <div className="flex flex-col items-start gap-3 p-5">
-                <p className="m-0 text-[15px]">No alert matches these filters.</p>
+                <p className="m-0 text-[15px]">{t("No alert matches these filters.")}</p>
                 <button type="button" onClick={clearFilters} className="btn-secondary">
-                  Clear filters
+                  {t("Clear filters")}
                 </button>
               </div>
             ) : (
               <>
                 <table className="w-full border-collapse text-sm max-sm:block sm:min-w-[460px]">
                   <caption className="sr-only">
-                    Alerts of the selected check, most important first. Press Enter on a row to see it on the right.
+                    {t("Alerts of the selected check, most important first. Press Enter on a row to see it on the right.")}
                   </caption>
                   <thead className="max-sm:sr-only">
                     <tr className="text-left text-xs text-ink-muted">
                       <th scope="col" className="w-[5%] border-b border-line px-2 py-3 font-semibold">#</th>
-                      <th scope="col" className="w-[16%] border-b border-line px-2 py-3 font-semibold">Importance</th>
-                      <th scope="col" className="w-[27%] border-b border-line px-2 py-3 font-semibold">Where</th>
-                      <th scope="col" className="w-[26%] border-b border-line px-2 py-3 font-semibold">Why it was flagged</th>
-                      <th scope="col" className="w-[8%] border-b border-line px-2 py-3 text-center font-semibold" title="How many ways AEGIS found this number unusual">
-                        Ways
+                      <th scope="col" className="w-[16%] border-b border-line px-2 py-3 font-semibold">{t("Importance")}</th>
+                      <th scope="col" className="w-[27%] border-b border-line px-2 py-3 font-semibold">{t("Where")}</th>
+                      <th scope="col" className="w-[26%] border-b border-line px-2 py-3 font-semibold">{t("Why it was flagged")}</th>
+                      <th scope="col" className="w-[8%] border-b border-line px-2 py-3 text-center font-semibold" title={t("How many ways AEGIS found this number unusual")}>
+                        {t("Ways")}
                       </th>
-                      <th scope="col" className="w-[18%] border-b border-line px-2 py-3 font-semibold">Your decision</th>
+                      <th scope="col" className="w-[18%] border-b border-line px-2 py-3 font-semibold">{t("Your decision")}</th>
                     </tr>
                   </thead>
                   <tbody className="max-sm:block">
@@ -386,7 +396,7 @@ export default function Alerts() {
                           </th>
                           <td className={`${cell} max-sm:col-start-1 max-sm:row-start-2`}>
                             {label("reason", r.reason_code)}
-                            {ways > 1 && <span className="block text-xs text-ink-muted sm:hidden">Found in {ways} ways</span>}
+                            {ways > 1 && <span className="block text-xs text-ink-muted sm:hidden">{tn(ways, "Found in {n} way", "Found in {n} ways")}</span>}
                           </td>
                           <td className={`${cell} text-center font-semibold max-sm:hidden`}>{ways}</td>
                           <td className={`${cell} max-sm:col-start-2 max-sm:row-start-2 max-sm:justify-self-end`}>
@@ -399,8 +409,8 @@ export default function Alerts() {
                 </table>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-2.5 py-3.5 text-[13px] text-ink-muted">
                   <span>
-                    Showing {formatNumber(Math.min(shown, rows.length))} of {formatNumber(rows.length)}
-                    {data.filtered !== data.total ? ` (filtered from ${formatNumber(data.total)})` : ""}
+                    {t("Showing {shown} of {total}", { shown: formatNumber(Math.min(shown, rows.length)), total: formatNumber(rows.length) })}
+                    {data.filtered !== data.total ? t(" (filtered from {total})", { total: formatNumber(data.total) }) : ""}
                   </span>
                   {shown < rows.length && (
                     <button
@@ -408,11 +418,11 @@ export default function Alerts() {
                       onClick={() => setShown((s) => s + PAGE)}
                       className="min-h-[44px] cursor-pointer rounded-lg border-0 bg-transparent px-1 text-[13px] text-ink underline underline-offset-[3px] hover:text-accent"
                     >
-                      Show more
+                      {t("Show more")}
                     </button>
                   )}
                   <a href={alertsCsvUrl(selected.run_id, filters)} download className="btn-secondary ml-auto min-h-[44px] px-4 py-2 text-sm">
-                    Download this list (CSV)
+                    {t("Download this list (CSV)")}
                   </a>
                 </div>
               </>
@@ -422,15 +432,15 @@ export default function Alerts() {
           <div className="min-w-0 flex-[2_1_320px]">
             {selectedId && (data as (AlertsAnswer & { run_id?: string }) | null)?.run_id !== undefined &&
             (data as AlertsAnswer & { run_id?: string }).run_id !== selected.run_id ? (
-              <aside className="panel" aria-label="Selected alert" aria-busy="true">
-                <Loading text="Loading this alert…" />
+              <aside className="panel" aria-label={t("Selected alert")} aria-busy="true">
+                <Loading text={t("Loading this alert…")} />
               </aside>
             ) : selectedId ? (
               <AlertDetail runId={selected.run_id} alertId={selectedId} search={search} />
             ) : (
               data && (
-                <aside className="panel text-[15px] text-ink-muted" aria-label="Selected alert">
-                  Pick an alert in the list to see why it was flagged.
+                <aside className="panel text-[15px] text-ink-muted" aria-label={t("Selected alert")}>
+                  {t("Pick an alert in the list to see why it was flagged.")}
                 </aside>
               )
             )}
@@ -442,12 +452,13 @@ export default function Alerts() {
 }
 
 function Header({ purpose, aside }: { purpose?: string; aside?: ReactNode }) {
+  const { t, screen, text } = useT();
   return (
     <PageHeader
       step={2}
-      title="Things to check"
-      purpose={purpose ?? "The unusual numbers AEGIS found, with the most important at the top. Pick one to see why it was flagged."}
-      note={TEXT.alertNote}
+      title={screen("alerts")}
+      purpose={purpose ?? t("The unusual numbers AEGIS found, with the most important at the top. Pick one to see why it was flagged.")}
+      note={text("alertNote")}
       aside={aside}
     />
   );

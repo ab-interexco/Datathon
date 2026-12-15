@@ -1,6 +1,5 @@
 import type { Stage } from "../lib/api";
-import { label } from "../lib/words";
-import { formatNumber } from "../lib/format";
+import { useT } from "../lib/i18n";
 
 export const STAGE_KEYS = ["load", "quality", "detect", "explain", "review", "evidence"] as const;
 
@@ -50,15 +49,16 @@ interface Props {
 
 /** The 6 steps of a check, as returned by the API (no business computation here). */
 export function StepProgress({ stages, open, icons = false, pending = false }: Props) {
+  const { t, label, fmt } = useT();
   const rows = STAGE_KEYS.map((key) => stages?.find((s) => s.key === key) ?? { key, status: "not_run" as const });
   const current = rows.findIndex((r) => r.status === "running");
   return (
     <>
-      <ol className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-6" aria-label="The 6 steps of the check">
+      <ol className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-6" aria-label={t("The 6 steps of the check")}>
         {rows.map((st, i) => {
           const style = STYLE[st.status] ?? STYLE.not_run!;
           let word = label("stageStatus", st.status);
-          if (st.status === "waiting" && typeof open === "number") word = `${formatNumber(open)} waiting`;
+          if (st.status === "waiting" && typeof open === "number") word = t("{n} waiting", { n: fmt.number(open) });
           return (
             <li key={st.key} className="flex flex-col gap-2 text-[13px]" aria-current={i === current ? "step" : undefined}>
               <span className={`h-1.5 rounded-sm ${pending ? "bg-line" : style.bar}`} aria-hidden="true" />
@@ -73,7 +73,7 @@ export function StepProgress({ stages, open, icons = false, pending = false }: P
       </ol>
       {icons && current >= 0 && (
         <p className="sr-only" aria-live="polite">
-          Step {current + 1} of 6: {label("stage", rows[current]!.key)} in progress.
+          {t("Step {i} of 6: {stage} in progress.", { i: current + 1, stage: label("stage", rows[current]!.key) })}
         </p>
       )}
     </>

@@ -1,7 +1,9 @@
+import { useT } from "../lib/i18n";
 /** AEGIS shield (from docs/design/D_Home.dc.html): black outside, red inside, white check. */
 export function AegisShield({ size = 38 }: { size?: number }) {
+  const { t } = useT();
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" role="img" aria-label="AEGIS logo">
+    <svg width={size} height={size} viewBox="0 0 40 40" role="img" aria-label={t("AEGIS logo")}>
       <path d="M20 3 L35 9 V20 C35 29 28.5 35 20 37 C11.5 35 5 29 5 20 V9 Z" fill="#111111" />
       <path d="M20 8 L30 12 V20 C30 26.5 25.8 30.6 20 32 Z" fill="#C8102E" />
       <path

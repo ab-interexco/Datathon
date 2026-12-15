@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getReviews, type AlertRow, type Reminder } from "../lib/api";
-import { label, official } from "../lib/words";
+import { useT } from "../lib/i18n";
 
 /**
  * "Decide later" reminders (RV-02): alerts put aside with a date that has passed. The list, the
@@ -9,6 +9,7 @@ import { label, official } from "../lib/words";
  */
 export function Reminders({ runId, rows, refreshKey = 0 }: { runId: string; rows?: AlertRow[] | null; refreshKey?: number }) {
   const [items, setItems] = useState<Reminder[]>([]);
+  const { t, tn, label, official, fmt } = useT();
   useEffect(() => {
     const ctrl = new AbortController();
     getReviews(runId, ctrl.signal)
@@ -26,7 +27,7 @@ export function Reminders({ runId, rows, refreshKey = 0 }: { runId: string; rows
       aria-labelledby="reminders-title"
     >
       <h2 id="reminders-title" className="m-0 text-[17px] font-extrabold text-ink">
-        {n} {n === 1 ? "alert" : "alerts"} put aside with "{label("status", "Deferred")}" {n === 1 ? "is" : "are"} past {n === 1 ? "its" : "their"} date
+        {tn(n, '{n} alert put aside with "{status}" is past its date', '{n} alerts put aside with "{status}" are past their date', { status: label("status", "Deferred") })}
       </h2>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {items.map((m) => {
@@ -38,19 +39,19 @@ export function Reminders({ runId, rows, refreshKey = 0 }: { runId: string; rows
                 {name}
               </Link>
               <span>
-                · was due {m.target_review_date ?? "—"}
-                {typeof m.days_overdue === "number" ? ` (${m.days_overdue} ${m.days_overdue === 1 ? "day" : "days"} late)` : ""}
-                {m.follow_up_owner ? ` · follow-up: ${m.follow_up_owner}` : ""}
+                {t("· was due {date}", { date: m.target_review_date ? fmt.date(m.target_review_date) : "—" })}
+                {typeof m.days_overdue === "number" ? tn(m.days_overdue, " ({n} day late)", " ({n} days late)") : ""}
+                {m.follow_up_owner ? t(" · follow-up: {owner}", { owner: m.follow_up_owner }) : ""}
               </span>
               {m.escalate && (
-                <span className="rounded-full bg-card px-2.5 py-0.5 text-xs font-semibold text-first">Tell the control owner</span>
+                <span className="rounded-full bg-card px-2.5 py-0.5 text-xs font-semibold text-first">{t("Tell the control owner")}</span>
               )}
             </li>
           );
         })}
       </ul>
       <span className="text-xs text-ink-body">
-        Open each one and make a decision. Official: {official("status", "Deferred")} follow-up, control RV-02.
+        {t("Open each one and make a decision. Official: {status} follow-up, control RV-02.", { status: official("status", "Deferred") })}
       </span>
     </section>
   );

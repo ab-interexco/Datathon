@@ -12,11 +12,14 @@ import "@fontsource/inter/latin-700.css";
 import "./index.css";
 
 import App from "./App";
+import { LanguageProvider } from "./lib/i18n";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <LanguageProvider>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </LanguageProvider>
   </React.StrictMode>,
 );

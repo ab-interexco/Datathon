@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, getAlert, type AlertDetailAnswer, type AlertRow } from "../lib/api";
-import { label, official, SERIES_UNIT } from "../lib/words";
+import { SERIES_UNIT } from "../lib/words";
+import { useT } from "../lib/i18n";
+import { OriginalText } from "./OriginalText";
 import { DecisionChip, ImportanceChip } from "./Chips";
 import { ErrorBox, Loading } from "./States";
 import { parseLevels, parseOther, parsePeerChanges, parsePeers, parsePoints, parseRange } from "./chartData";
@@ -10,14 +12,14 @@ const SeriesChart = lazy(() => import("./AlertChart").then((m) => ({ default: m.
 const PeerChangeChart = lazy(() => import("./AlertChart").then((m) => ({ default: m.PeerChangeChart })));
 
 function ChartLoading({ height = 220 }: { height?: number }) {
+  const { t } = useT();
   return (
     <div style={{ height }} className="flex items-center justify-center rounded-xl bg-page text-[13px] text-ink-muted" role="status">
-      Drawing the chart…
+      {t("Drawing the chart…")}
     </div>
   );
 }
 
-const nf = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 
 export function alertPath(alertId: string, search = ""): string {
   return `/alerts/${encodeURIComponent(alertId)}${search}`;
@@ -30,12 +32,14 @@ export function decidePath(alertId: string): string {
 function DistanceBar({ alert }: { alert: AlertRow }) {
   const score = typeof alert.score === "number" ? alert.score : null;
   const limit = typeof alert.threshold === "number" ? alert.threshold : null;
+  const { t, label, official, fmt } = useT();
+  const nf = { format: (n: number) => fmt.number(n, 1) };
   if (score === null || limit === null || limit <= 0) {
     return (
       <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-semibold">How far from normal</span>
+        <span className="text-[13px] font-semibold">{t("How far from normal")}</span>
         <span className="text-[13px] text-ink-muted">
-          Found by a fixed rule ({label("method", alert.method)}), so there is no score: the rule is either met or not.
+          {t("Found by a fixed rule ({method}), so there is no score: the rule is either met or not.", { method: label("method", alert.method) })}
         </span>
       </div>
     );
@@ -45,23 +49,23 @@ function DistanceBar({ alert }: { alert: AlertRow }) {
   const times = size / limit;
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-semibold">How far from normal</span>
+      <span className="text-[13px] font-semibold">{t("How far from normal")}</span>
       <span
         className="relative block h-2.5 rounded-[5px] bg-chip"
         role="meter"
         aria-valuemin={0}
         aria-valuemax={Number(max.toFixed(2))}
         aria-valuenow={Number(size.toFixed(2))}
-        aria-label={`Score ${nf.format(score)}, limit ${nf.format(limit)}`}
+        aria-label={t("Score {score}, limit {limit}", { score: nf.format(score), limit: nf.format(limit) })}
       >
         <span className="absolute left-0 top-0 h-2.5 rounded-[5px] bg-accent" style={{ width: `${(size / max) * 100}%` }} />
         <span className="absolute -top-1 h-[18px] w-0.5 bg-ink" style={{ left: `${(limit / max) * 100}%` }} />
       </span>
       <span className="text-xs text-ink-muted">
-        Score {nf.format(score)} · the limit is {nf.format(limit)} (black line) ·{" "}
-        {times >= 1.05 ? `about ${nf.format(times)} times the limit` : "just at the limit"}
+        {t("Score {score} · the limit is {limit} (black line) ·", { score: nf.format(score), limit: nf.format(limit) })}{" "}
+        {times >= 1.05 ? t("about {n} times the limit", { n: nf.format(times) }) : t("just at the limit")}
       </span>
-      <span className="auditor">Official measure: {official("method", alert.method)}</span>
+      <span className="auditor">{t("Official measure: {measure}", { measure: official("method", alert.method) })}</span>
     </div>
   );
 }
@@ -76,6 +80,7 @@ export function AlertDetail({ runId, alertId, search }: Props) {
   const [data, setData] = useState<AlertDetailAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const { t, tn, label, official, text } = useT();
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -86,26 +91,27 @@ export function AlertDetail({ runId, alertId, search }: Props) {
         if ((e as Error)?.name === "AbortError") return;
         setError(
           e instanceof ApiError && e.status === 404
-            ? "This alert is not part of the check you are looking at. Pick one in the list."
+            ? t("This alert is not part of the check you are looking at. Pick one in the list.")
             : e instanceof ApiError
               ? e.message
-              : "This alert could not be loaded.",
+              : t("This alert could not be loaded."),
         );
       });
     return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId, alertId, tick]);
 
   const current = data && data.alert?.alert_id === alertId ? data : null;
   if (error)
     return (
-      <aside className="panel flex flex-col gap-4" aria-label="Selected alert">
+      <aside className="panel flex flex-col gap-4" aria-label={t("Selected alert")}>
         <ErrorBox message={error} onRetry={() => setTick((t) => t + 1)} />
       </aside>
     );
   if (!current)
     return (
-      <aside className="panel" aria-label="Selected alert" aria-busy="true">
-        <Loading text="Loading this alert…" />
+      <aside className="panel" aria-label={t("Selected alert")} aria-busy="true">
+        <Loading text={t("Loading this alert…")} />
       </aside>
     );
 
@@ -115,8 +121,9 @@ export function AlertDetail({ runId, alertId, search }: Props) {
   const range = parseRange(chart.usual_range ?? null, a.period);
   // Peer levels are only drawn when they share a unit with no currency (ratio, gap); credit is in
   // each country's own currency, so its comparison is shown as this quarter's change instead.
-  const peers = a.reason_code === "PEER_DIVERGENCE" && a.series !== "CREDIT" ? parsePeers(chart.peers) : [];
-  const other = a.reason_code === "CROSS_SERIES_INCONSISTENCY" ? parseOther(chart.other_series) : null;
+  const peers = a.reason_code === "PEER_DIVERGENCE" && a.series !== "CREDIT" ? parsePeers(chart.peers, label) : [];
+  const other = a.reason_code === "CROSS_SERIES_INCONSISTENCY" ? parseOther(chart.other_series, label) : null;
+  const otherName = other ? (other.series ? label("series", other.series) : t("Other series")) : "";
   const unit = (typeof chart.unit === "string" && chart.unit) || SERIES_UNIT[a.series] || "";
   const where = `${label("country", a.country)} · ${label("series", a.series)}`;
 
@@ -139,23 +146,23 @@ export function AlertDetail({ runId, alertId, search }: Props) {
   const rangeSource = typeof chart.usual_range_source === "string" ? chart.usual_range_source : range ? (range.at ? "stored_point" : "rebuilt_series") : null;
   const rangeNote = [
     !range
-      ? "No usual range for this kind of check."
+      ? t("No usual range for this kind of check.")
       : rangeSource === "stored_point" || range.at
-        ? "Grey mark: the usual range for this quarter only."
-        : "Grey band: the usual range, quarter by quarter.",
-    levels ? "Dashed lines: the average level before and after the jump." : "",
-    repeated?.length ? "Shaded quarters: the same value repeated." : "",
+        ? t("Grey mark: the usual range for this quarter only.")
+        : t("Grey band: the usual range, quarter by quarter."),
+    levels ? t("Dashed lines: the average level before and after the jump.") : "",
+    repeated?.length ? t("Shaded quarters: the same value repeated.") : "",
   ]
     .filter(Boolean)
     .join(" ");
-  const peerChanges = a.reason_code === "PEER_DIVERGENCE" ? parsePeerChanges(chart.peer_changes, a.country) : null;
+  const peerChanges = a.reason_code === "PEER_DIVERGENCE" ? parsePeerChanges(chart.peer_changes, a.country, label) : null;
 
   return (
-    <aside className="panel flex min-w-0 flex-col gap-4 p-6" aria-label="Selected alert" aria-live="polite">
+    <aside className="panel flex min-w-0 flex-col gap-4 p-6" aria-label={t("Selected alert")} aria-live="polite">
       <div className="flex flex-wrap items-center gap-2">
         <ImportanceChip severity={a.severity} />
         <span className="text-xs text-ink-muted">
-          #{a.rank ?? "—"} · found {ways} {ways === 1 ? "way" : "ways"}
+          {tn(ways, "#{rank} · found {n} way", "#{rank} · found {n} ways", { rank: a.rank ?? "—" })}
         </span>
         <span className="ml-auto">
           <DecisionChip status={status} />
@@ -164,22 +171,22 @@ export function AlertDetail({ runId, alertId, search }: Props) {
       <h2 className="m-0 text-[22px] font-extrabold">
         {where} · {a.period}
       </h2>
-      <p className="m-0 rounded-xl bg-page p-3.5 text-[15px] leading-[1.55]">{a.summary}</p>
+      <OriginalText block className="m-0 rounded-xl bg-page p-3.5 text-[15px] leading-[1.55]">{a.summary}</OriginalText>
 
       <DistanceBar alert={a} />
 
       {current.chart === null || current.chart === undefined ? (
         <div className="flex flex-col items-start gap-2 rounded-xl border border-line p-3.5">
-          <span className="text-[13px] font-semibold">This alert is about the proof folder</span>
-          <span className="text-[13px] text-ink-muted">It is not about one number, so there is no chart. See what is missing in the proof folder.</span>
+          <span className="text-[13px] font-semibold">{t("This alert is about the proof folder")}</span>
+          <span className="text-[13px] text-ink-muted">{t("It is not about one number, so there is no chart. See what is missing in the proof folder.")}</span>
           <Link to="/proof" className="btn-secondary min-h-[44px] px-4 py-2 text-sm">
-            Open the proof folder
+            {t("Open the proof folder")}
           </Link>
         </div>
       ) : (
         <div className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold">
-            {peers.length ? "The number over time, next to other countries" : "The number over time"}
+            {peers.length ? t("The number over time, next to other countries") : t("The number over time")}
           </span>
           {points.length ? (
             <Suspense fallback={<ChartLoading />}>
@@ -193,11 +200,11 @@ export function AlertDetail({ runId, alertId, search }: Props) {
               peers={peers}
               mainName={where}
               yLabel={label("unit", unit)}
-              ariaLabel={`${where} over time; the alert quarter ${a.period} is shown in red${range ? " with the usual range in grey" : ""}.`}
+              ariaLabel={range ? t("{where} over time; the alert quarter {period} is shown in red with the usual range in grey.", { where, period: a.period }) : t("{where} over time; the alert quarter {period} is shown in red.", { where, period: a.period })}
             />
             </Suspense>
           ) : (
-            <span className="text-[13px] text-ink-muted">No values to draw for this alert.</span>
+            <span className="text-[13px] text-ink-muted">{t("No values to draw for this alert.")}</span>
           )}
           {points.length > 0 && <span className="text-xs text-ink-muted">{rangeNote}</span>}
         </div>
@@ -205,7 +212,7 @@ export function AlertDetail({ runId, alertId, search }: Props) {
 
       {peerChanges && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-semibold">Change this quarter, next to other countries</span>
+          <span className="text-[13px] font-semibold">{t("Change this quarter, next to other countries")}</span>
           <Suspense fallback={<ChartLoading />}>
             <PeerChangeChart data={peerChanges} />
           </Suspense>
@@ -214,14 +221,14 @@ export function AlertDetail({ runId, alertId, search }: Props) {
 
       {other && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-semibold">{other.name} over the same quarters</span>
+          <span className="text-[13px] font-semibold">{t("{name} over the same quarters", { name: otherName })}</span>
           <Suspense fallback={<ChartLoading height={180} />}>
           <SeriesChart
             points={other.points}
             alertPeriod={a.period}
-            mainName={`${label("country", a.country)} · ${other.name}`}
+            mainName={`${label("country", a.country)} · ${otherName}`}
             yLabel={label("unit", other.unit || (other.series ? SERIES_UNIT[other.series] : "") || "")}
-            ariaLabel={`${other.name} for ${label("country", a.country)} over time, to compare with ${label("series", a.series)}.`}
+            ariaLabel={t("{name} for {country} over time, to compare with {series}.", { name: otherName, country: label("country", a.country), series: label("series", a.series) })}
             height={180}
           />
           </Suspense>
@@ -230,12 +237,12 @@ export function AlertDetail({ runId, alertId, search }: Props) {
 
       <div className="flex flex-col gap-2">
         <span className="text-[13px] font-semibold">
-          Found in {ways} {ways === 1 ? "way" : "ways"}
+          {tn(ways, "Found in {n} way", "Found in {n} ways")}
         </span>
         <div className="flex flex-wrap gap-1.5">
           {chips.map((c) =>
             c.self ? (
-              <span key={c.key} className="rounded-full bg-ink px-2.5 py-[5px] text-xs text-white" title={`This alert · ${official("method", c.key)}`}>
+              <span key={c.key} className="rounded-full bg-ink px-2.5 py-[5px] text-xs text-white" title={t("This alert · {method}", { method: official("method", c.key) })}>
                 {c.text}
               </span>
             ) : c.id ? (
@@ -243,12 +250,12 @@ export function AlertDetail({ runId, alertId, search }: Props) {
                 key={c.key}
                 to={alertPath(c.id, search)}
                 className="inline-flex min-h-[28px] items-center rounded-full bg-chip px-2.5 py-[5px] text-xs text-ink no-underline hover:text-accent"
-                title={`Open this alert · ${official("method", c.key)}`}
+                title={t("Open this alert · {method}", { method: official("method", c.key) })}
               >
                 {c.text}
               </Link>
             ) : (
-              <span key={c.key} className="rounded-full bg-chip px-2.5 py-[5px] text-xs text-ink" title={`${official("method", c.key)} · flagged a nearby quarter`}>
+              <span key={c.key} className="rounded-full bg-chip px-2.5 py-[5px] text-xs text-ink" title={t("{method} · flagged a nearby quarter", { method: official("method", c.key) })}>
                 {c.text}
               </span>
             ),
@@ -257,17 +264,17 @@ export function AlertDetail({ runId, alertId, search }: Props) {
       </div>
 
       <Link to={decidePath(a.alert_id)} className="btn-primary w-full">
-        Decide on this →
+        {t("Decide on this →")}
       </Link>
 
       <span className="auditor">
-        Technical detail for auditors: {a.anomaly_code ? `${a.anomaly_code} · ` : ""}
+        {text("auditorPrefix")} {a.anomaly_code ? `${a.anomaly_code} · ` : ""}
         {a.control_id ? `${a.control_id} · ` : ""}
-        {official("reason", a.reason_code)} · method {a.method} · alert <span className="mono break-all">{a.alert_id}</span>
+        {official("reason", a.reason_code)}{t(" · method {m} · alert", { m: a.method })} <span className="mono break-all">{a.alert_id}</span>
         {a.group_id ? (
           <>
             {" "}
-            · group <span className="mono break-all">{a.group_id}</span>
+            {t("· group")} <span className="mono break-all">{a.group_id}</span>
           </>
         ) : null}
       </span>

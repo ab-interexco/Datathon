@@ -36,7 +36,7 @@ export const SCREENS = {
 export type ScreenKey = keyof typeof SCREENS;
 
 /* ----------------------------------------------------------- dictionaries */
-const DICTS = {
+export const DICTS = {
   /** Review statuses (FR-REV-01). */
   status: {
     New: { label: "Not decided yet", official: "New", help: "Nobody has decided on this alert yet." },
@@ -56,14 +56,14 @@ const DICTS = {
       help: "Nothing unusual here after all.",
     },
     Deferred: { label: "Decide later", official: "Deferred", help: "I need more information first." },
-  } as Dict,
+  } satisfies Dict,
 
   /** Importance (severity). */
   importance: {
     High: { label: "Check first", official: "High" },
     Medium: { label: "Check soon", official: "Medium" },
     Low: { label: "For info", official: "Low" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Reason codes (technical design section 5). */
   reason: {
@@ -78,7 +78,7 @@ const DICTS = {
     DUPLICATE: { label: "Same row twice", official: "DUPLICATE" },
     OUT_OF_LIMITS: { label: "Impossible value", official: "OUT_OF_LIMITS" },
     EVIDENCE_GAP: { label: "Something missing in the proof", official: "EVIDENCE_GAP" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Series codes (profile BIS-CREDIT). */
   series: {
@@ -86,7 +86,7 @@ const DICTS = {
     RATIO: { label: "Credit ÷ GDP", official: "RATIO" },
     GAP: { label: "Credit gap", official: "GAP" },
     EVIDENCE: { label: "Proof folder", official: "EVIDENCE" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Countries by full name (profile list). */
   country: {
@@ -97,14 +97,14 @@ const DICTS = {
     GB: { label: "United Kingdom", official: "GB" },
     US: { label: "United States", official: "US" },
     RUN: { label: "Whole check", official: "RUN" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Units of the series (profile). */
   unit: {
     XDC_BN: { label: "billions, domestic currency", official: "XDC_BN" },
     PCT_GDP: { label: "% of GDP", official: "PCT_GDP" },
     PP_GDP: { label: "percentage points of GDP", official: "PP_GDP" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Review form fields (RV-01). label = simple question; official = field name stored; help = placeholder. */
   field: {
@@ -130,7 +130,7 @@ const DICTS = {
     reviewer_id: { label: "Your name or ID", official: "reviewer_id", help: "e.g. ahlem.b" },
     status: { label: "What do you think it is?", official: "status", help: "" },
     closed_by: { label: "Your name or ID", official: "closed_by", help: "" },
-  } as Dict,
+  } satisfies Dict,
 
   /** The 10 components of the proof folder (brief Appendix B), "What's inside". */
   evidenceItem: {
@@ -144,7 +144,7 @@ const DICTS = {
     output: { label: "Report and summary numbers", official: "Output" },
     reproducibility: { label: "How to run it again", official: "Reproducibility" },
     file_index: { label: "List of every file, with fingerprints", official: "File index" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Evidence controls (catalogue EV-01..EV-04). */
   control: {
@@ -152,7 +152,7 @@ const DICTS = {
     "EV-02": { label: "Nothing essential is missing", official: "EV-02 Blocking items" },
     "EV-03": { label: "Nothing was changed", official: "EV-03 Verify integrity" },
     "EV-04": { label: "Running it again gives the same result", official: "EV-04 Replay" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Feedback labels for a False alarm (profile review.feedback_labels). */
   feedback: {
@@ -161,7 +161,7 @@ const DICTS = {
     data_revision: { label: "Data was revised", official: "data_revision" },
     method_limitation: { label: "Method limit", official: "method_limitation" },
     other: { label: "Other", official: "other" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Datasets. */
   dataset: {
@@ -180,7 +180,7 @@ const DICTS = {
       official: "Imported dataset",
       help: "A file you uploaded, in the same format as the original data.",
     },
-  } as Dict,
+  } satisfies Dict,
 
   /** Detection methods ("Found by"). */
   method: {
@@ -191,7 +191,7 @@ const DICTS = {
     M4: { label: "Unlike other countries", official: "M4 Peer divergence" },
     M5: { label: "Pattern model", official: "M5 Isolation forest" },
     EV: { label: "Proof checks", official: "EV Evidence checks" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Run statuses. */
   runStatus: {
@@ -203,7 +203,7 @@ const DICTS = {
     FAILED_EXPLAIN: { label: "Stopped while writing explanations", official: "FAILED_EXPLAIN" },
     FAILED_EVIDENCE: { label: "Stopped while saving the proof", official: "FAILED_EVIDENCE" },
     UNKNOWN: { label: "Unknown – the check folder could not be read", official: "UNKNOWN" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Status of one of the 6 steps (GET /api/runs/{run_id} -> stages[].status). */
   stageStatus: {
@@ -213,13 +213,13 @@ const DICTS = {
     waiting: { label: "Waiting for you", official: "waiting" },
     not_needed: { label: "Nothing to decide", official: "not_needed" },
     not_run: { label: "Not started", official: "not_run" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Evidence pack status. */
   evidenceStatus: {
     COMPLETE: { label: "Complete", official: "COMPLETE", help: "Nothing missing." },
     INCOMPLETE: { label: "Incomplete", official: "INCOMPLETE", help: "Something required is missing." },
-  } as Dict,
+  } satisfies Dict,
 
   /** The 6 steps of a check, shown live on Start a check. */
   stage: {
@@ -229,7 +229,7 @@ const DICTS = {
     explain: { label: "Explain", official: "explain" },
     review: { label: "You decide", official: "review" },
     evidence: { label: "Save the proof", official: "evidence" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Kinds of hidden mistakes in the practice data (evaluation by_error_type keys). */
   errorType: {
@@ -240,7 +240,7 @@ const DICTS = {
     missing_value: { label: "A value is empty", official: "Missing value" },
     cross_series_inconsistency: { label: "Credit and ratio don't match", official: "Cross-series inconsistency" },
     duplicate_row: { label: "Same row twice", official: "Duplicate row" },
-  } as Dict,
+  } satisfies Dict,
 
   /** Key limits of the settings (profile parameter paths), in plain words. help = what the number means. */
   setting: {
@@ -330,17 +330,17 @@ const DICTS = {
       label: "Run it again: largest score difference still counted as the same",
       official: "Replay score tolerance",
     },
-  } as Dict,
+  } satisfies Dict,
 
   /** Reviewer timing test: the two formats, the two orders and the two labels. */
   timingFormat: {
     A: { label: "Format A – bare list", official: "Format A", help: "Only the place, the quarter and the score. No explanation." },
     B: { label: "Format B – explained cards", official: "Format B", help: "The AEGIS explanation, the reasons and the numbers around it." },
-  } as Dict,
+  } satisfies Dict,
   timingOrder: {
     AB: { label: "A first, then B", official: "AB" },
     BA: { label: "B first, then A", official: "BA" },
-  } as Dict,
+  } satisfies Dict,
   timingLabel: {
     real: { label: "Real test", official: "real", help: "Real people decide; the times count as a measurement." },
     rehearsal: {
@@ -348,7 +348,7 @@ const DICTS = {
       official: "rehearsal",
       help: "A try-out of the tool. The times are not a measurement and no time saving can be claimed.",
     },
-  } as Dict,
+  } satisfies Dict,
 
   /** Other technical terms (small grey text, tooltips). */
   term: {
@@ -365,7 +365,7 @@ const DICTS = {
     governance: { label: "Settings & changes", official: "Governance" },
     monitoring: { label: "Trends over time", official: "Monitoring" },
     runs: { label: "All past checks", official: "Runs" },
-  } as Dict,
+  } satisfies Dict,
 } satisfies Record<string, Dict>;
 
 export type WordKind = keyof typeof DICTS;
@@ -376,24 +376,24 @@ export const SERIES_UNIT: Record<string, string> = { CREDIT: "XDC_BN", RATIO: "P
 /** Simple label for a code; falls back to the code itself (never blank). */
 export function label(kind: WordKind, code: string | null | undefined): string {
   if (code == null || code === "") return "—";
-  return DICTS[kind][code]?.label ?? code;
+  return (DICTS[kind] as Dict)[code]?.label ?? code;
 }
 
 /** Official term for a code (small grey text); falls back to the code itself. */
 export function official(kind: WordKind, code: string | null | undefined): string {
   if (code == null || code === "") return "";
-  return DICTS[kind][code]?.official ?? code;
+  return (DICTS[kind] as Dict)[code]?.official ?? code;
 }
 
 /** Optional help sentence. */
 export function help(kind: WordKind, code: string | null | undefined): string {
   if (code == null) return "";
-  return DICTS[kind][code]?.help ?? "";
+  return (DICTS[kind] as Dict)[code]?.help ?? "";
 }
 
 /** All entries of one kind, in the order defined above (for dropdowns and legends). */
 export function entries(kind: WordKind): Array<{ code: string } & Word> {
-  return Object.entries(DICTS[kind]).map(([code, w]) => ({ code, ...w }));
+  return Object.entries(DICTS[kind] as Dict).map(([code, w]) => ({ code, ...w }));
 }
 
 /** Name of the data a check used: "Original data", "Practice data" or "Your file: <name>" (D-060).

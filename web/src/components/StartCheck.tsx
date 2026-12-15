@@ -1,3 +1,4 @@
+import { RecordedAs, useIdentity } from "../lib/identity";
 import { LockMark, useEditGate } from "../lib/session";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -15,8 +16,8 @@ import {
   type JobState,
   type ProfilesInfo,
 } from "../lib/api";
-import { formatNumber, yearOf } from "../lib/format";
-import { label, official, TEXT } from "../lib/words";
+import { yearOf } from "../lib/format";
+import { useT, type I18n, type UiKey } from "../lib/i18n";
 import { StepProgress, STAGE_KEYS } from "./StepProgress";
 
 const JOB_KEY = "aegis.activeJob";
@@ -53,17 +54,17 @@ function save(key: string, value: unknown) {
 }
 
 /** Card text built only from facts sent by GET /api/datasets (D-042: no count of hidden mistakes). */
-function datasetFacts(d: DatasetInfo | undefined): string {
+function datasetFacts(d: DatasetInfo | undefined, { t, tn, fmt }: I18n): string {
   if (!d) return "";
   const parts: string[] = [];
   const n = Array.isArray(d.countries) ? d.countries.length : typeof d.countries === "number" ? d.countries : null;
-  if (n) parts.push(`${n} countries`);
-  if (d.first_period && d.last_period) parts.push(`${yearOf(d.first_period)} to ${yearOf(d.last_period)}`);
-  if (typeof d.rows === "number") parts.push(`${formatNumber(d.rows)} numbers`);
+  if (n) parts.push(tn(n, "{n} country", "{n} countries"));
+  if (d.first_period && d.last_period) parts.push(t("{from} to {to}", { from: yearOf(d.first_period), to: yearOf(d.last_period) }));
+  if (typeof d.rows === "number") parts.push(t("{n} numbers", { n: fmt.number(d.rows) }));
   return parts.join(", ");
 }
 
-const CARD_TEXT: Record<DatasetKey, string> = {
+const CARD_TEXT: Record<DatasetKey, UiKey> = {
   reference: "The real BIS numbers, untouched.",
   test: "A copy of the original data with mistakes hidden on purpose, to test if AEGIS finds them.",
   imported: "A CSV file of your own, in the same format as the original data.",
@@ -80,6 +81,9 @@ interface Props {
 
 export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
   const { guard } = useEditGate();
+  const { email } = useIdentity();
+  const i18n = useT();
+  const { t, label, official, text, apiMsg } = i18n;
   const [datasets, setDatasets] = useState<DatasetInfo[] | null>(null);
   const [datasetsError, setDatasetsError] = useState(false);
   const [profiles, setProfiles] = useState<ProfilesInfo | null>(null);
@@ -185,22 +189,22 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
         if (st === "done") {
           const resStatus = j.result?.status;
           const ok = !resStatus || resStatus === "COMPLETED";
-          finish(ok, j, ok ? null : (j.message ?? j.result?.message ?? null));
+          finish(ok, j, ok ? null : apiMsg(j.message ?? j.result?.message ?? null) || null);
           return;
         }
         if (st === "failed") {
-          finish(false, j, j.message ?? j.detail ?? j.result?.message ?? null);
+          finish(false, j, apiMsg(j.message ?? j.detail ?? j.result?.message ?? null) || null);
           return;
         }
       } catch (e) {
         if ((e as Error)?.name === "AbortError" || stopped) return;
         if (e instanceof ApiError && e.status === 404) {
-          finish(false, null, "AEGIS lost track of this check, probably because the app was restarted. Look for it in All past checks, or start it again.");
+          finish(false, null, t("AEGIS lost track of this check, probably because the app was restarted. Look for it in All past checks, or start it again."));
           return;
         }
         failures += 1;
         if (failures >= MAX_POLL_FAILURES) {
-          finish(false, null, e instanceof ApiError ? e.message : TEXT.serverDown);
+          finish(false, null, e instanceof ApiError ? e.message : text("serverDown"));
           return;
         }
       }
@@ -231,15 +235,15 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
       e.preventDefault();
       if (active || submitting) return;
       if (guard()) return;
-      const runBy = name.trim();
+      const runBy = (email ?? name).trim();
       setFormError(null);
       if (!runBy) {
-        setFieldErrors({ run_by: "Please type your name or ID, so the proof folder says who ran the check." });
+        setFieldErrors({ run_by: t("Please type your name or ID, so the proof folder says who ran the check.") });
         nameRef.current?.focus();
         return;
       }
       if (choice === "imported" && !importInfo) {
-        setFieldErrors({ dataset: "Please upload a file, or choose one you imported before." });
+        setFieldErrors({ dataset: t("Please upload a file, or choose one you imported before.") });
         return;
       }
       setFieldErrors({});
@@ -269,17 +273,17 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
         setActive(aj);
       } catch (err) {
         if (err instanceof ApiError) {
-          if (err.status === 409) setFormError(err.message || "Another check is already running. Wait until it finishes, then try again.");
+          if (err.status === 409) setFormError(err.message || t("Another check is already running. Wait until it finishes, then try again."));
           else if (Object.keys(err.fields).length) {
             setFieldErrors(err.fields);
             if (!err.fields.run_by) setFormError(err.message);
           } else setFormError(err.message);
-        } else setFormError(TEXT.genericError);
+        } else setFormError(text("genericError"));
       } finally {
         setSubmitting(false);
       }
     },
-    [active, submitting, name, choice, profile, profiles, onRunId, importInfo, guard],
+    [active, submitting, name, choice, profile, profiles, onRunId, importInfo, guard, email],
   );
 
   const running = !!active;
@@ -297,14 +301,14 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
     <>
       <section ref={sectionRef} className="panel flex flex-col gap-5" aria-labelledby="start-title">
         <h2 id="start-title" className="m-0 text-2xl font-extrabold">
-          Start a new check
+          {t("Start a new check")}
         </h2>
         <form onSubmit={submit} noValidate className="flex flex-col gap-5">
           <fieldset className="m-0 grid min-w-0 grid-cols-1 gap-3.5 border-0 p-0 md:grid-cols-2 xl:grid-cols-3" disabled={running}>
-            <legend className="mb-2.5 text-sm font-semibold">Which data do you want to check?</legend>
+            <legend className="mb-2.5 text-sm font-semibold">{t("Which data do you want to check?")}</legend>
             {(["reference", "test", "imported"] as DatasetKey[]).map((k) => {
               const on = choice === k;
-              const facts = datasetFacts(byKey(k));
+              const facts = datasetFacts(byKey(k), i18n);
               return (
                 <label
                   key={k}
@@ -324,7 +328,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
                   <span className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2 text-base font-bold">
                       {k === "imported" && <UploadIcon size={18} />}
-                      {k === "imported" ? "Your own file" : label("dataset", k)}
+                      {k === "imported" ? t("Your own file") : label("dataset", k)}
                     </span>
                     <span
                       className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${on ? "border-ink bg-ink" : "border-field"}`}
@@ -334,13 +338,13 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
                     </span>
                   </span>
                   <span id={`ds-${k}-text`} className="text-sm leading-[1.45] text-ink-muted">
-                    {k === "reference" ? `${CARD_TEXT.reference}${facts ? ` ${facts}.` : ""}` : CARD_TEXT[k]}
+                    {k === "reference" ? `${t(CARD_TEXT.reference)}${facts ? ` ${facts}.` : ""}` : t(CARD_TEXT[k])}
                     {k === "test" && facts && <span className="mt-1 block">{facts}.</span>}
                   </span>
                   {byKey(k)?.file_name && (
                     <span className="auditor">
                       {official("dataset", k)} · <span className="mono">{String(byKey(k)?.file_name)}</span>
-                      {byKey(k)?.download_date ? ` · downloaded ${String(byKey(k)?.download_date)}` : ""}
+                      {byKey(k)?.download_date ? t(" · downloaded {date}", { date: i18n.fmt.date(String(byKey(k)?.download_date)) }) : ""}
                     </span>
                   )}
                 </label>
@@ -349,9 +353,9 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
           </fieldset>
           {choice === "imported" && (
             <ImportPanel
-              name={name}
+              name={email ?? name}
               onNeedName={() => {
-                setFieldErrors({ run_by: "Please type your name or ID first: it is saved with the file." });
+                setFieldErrors({ run_by: t("Please type your name or ID first: it is saved with the file.") });
                 nameRef.current?.focus();
               }}
               selected={importInfo}
@@ -369,13 +373,18 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
             </p>
           )}
           {datasetsError && (
-            <p className="auditor m-0">The details of the two datasets could not be loaded; you can still start a check.</p>
+            <p className="auditor m-0">{t("The details of the two datasets could not be loaded; you can still start a check.")}</p>
           )}
 
           <div className="flex flex-wrap items-start gap-3.5">
+            {email ? (
+              <div className="flex flex-[1_1_260px] flex-col pt-[26px]">
+                <RecordedAs email={email} />
+              </div>
+            ) : (
             <div className="flex flex-[1_1_260px] flex-col gap-1.5">
               <label htmlFor="run-by" className="text-sm font-semibold">
-                Your name or ID
+                {t("Your name or ID")}
               </label>
               <input
                 id="run-by"
@@ -385,7 +394,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
                   setName(e.target.value);
                   if (nameError) setFieldErrors((f) => ({ ...f, run_by: "" }));
                 }}
-                placeholder="e.g. ahlem.b"
+                placeholder={t("e.g. ahlem.b")}
                 autoComplete="username"
                 disabled={running}
                 aria-invalid={nameError ? true : undefined}
@@ -400,15 +409,16 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
                 </span>
               ) : (
                 <span id="run-by-help" className="text-[13px] text-ink-muted">
-                  Saved in the proof folder as the person who ran the check.
+                  {t("Saved in the proof folder as the person who ran the check.")}
                 </span>
               )}
             </div>
+            )}
 
             {profiles && profiles.versions.length > 1 && (
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="profile" className="text-sm font-semibold">
-                  Settings version
+                  {t("Settings version")}
                 </label>
                 <select
                   id="profile"
@@ -420,7 +430,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
                   {profiles.versions.map((v) => (
                     <option key={v} value={v}>
                       {v}
-                      {v === profiles.active ? " (in use)" : ""}
+                      {v === profiles.active ? t(" (in use)") : ""}
                     </option>
                   ))}
                 </select>
@@ -435,17 +445,17 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
                       <circle cx="12" cy="12" r="9" stroke="#5C5C5C" strokeWidth="3" />
                       <path d="M21 12a9 9 0 0 0-9-9" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
                     </svg>
-                    Checking…
+                    {t("Checking…")}
                   </>
                 ) : (
                   <>
                     <LockMark />
-                    Start the check →
+                    {t("Start the check →")}
                   </>
                 )}
               </button>
               <span className="text-[13px] text-ink-muted">
-                {running ? `Running for ${elapsed} s` : "Takes less than a minute."}
+                {running ? t("Running for {s} s", { s: elapsed }) : t("Takes less than a minute.")}
               </span>
             </div>
           </div>
@@ -461,7 +471,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
             </p>
           )}
           {profiles?.active && !(profiles.versions.length > 1) && (
-            <p className="auditor m-0">Settings version {profiles.active} (the one in use) will be applied.</p>
+            <p className="auditor m-0">{t("Settings version {v} (the one in use) will be applied.", { v: profiles.active })}</p>
           )}
         </form>
       </section>
@@ -471,22 +481,21 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-col gap-1">
               <h2 id="progress-title" className="m-0 text-2xl font-extrabold">
-                Your check is running
+                {t("Your check is running")}
               </h2>
               <span className="text-sm text-ink-muted">
-                {active.dataset === "imported" && active.file ? `Your file: ${active.file}` : label("dataset", active.dataset)} · by {active.run_by} · {elapsed} s
+                {active.dataset === "imported" && active.file ? t("Your file: {name}", { name: active.file }) : label("dataset", active.dataset)}{t(" · by {name}", { name: active.run_by })} · {elapsed} s
               </span>
             </div>
-            <span className="chip bg-chip text-ink">In progress</span>
+            <span className="chip bg-chip text-ink">{t("In progress")}</span>
           </div>
           <StepProgress stages={job?.stages} icons />
           <p className="m-0 text-[13px] text-ink-muted">
-            You can stay on this page: the steps update by themselves. Step 5, “You decide”, is your part once the check is
-            finished.
+            {t("You can stay on this page: the steps update by themselves. Step 5, “You decide”, is your part once the check is finished.")}
           </p>
           {job?.run_id && (
             <p className="auditor m-0">
-              Technical detail for auditors: run <span className="mono">{job.run_id}</span>
+              {text("auditorPrefix")} {t("run")} <span className="mono">{job.run_id}</span>
             </p>
           )}
         </section>
@@ -495,30 +504,34 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
       {!running && outcome && !outcome.ok && (
         <section className="panel flex flex-col gap-4 border-l-4 border-l-accent" role="alert" aria-labelledby="stopped-title">
           <h2 id="stopped-title" className="m-0 text-2xl font-extrabold">
-            The check stopped before the end
+            {t("The check stopped before the end")}
           </h2>
           <p className="m-0 text-[15px] leading-relaxed text-ink">
             {failedStage
-              ? `It stopped at step ${failedIndex + 1}, “${label("stage", failedStage.key)}”. `
+              ? `${t("It stopped at step {i}, “{stage}”.", { i: failedIndex + 1, stage: label("stage", failedStage.key) })} `
               : outcome.job?.result?.status
                 ? `${label("runStatus", outcome.job.result.status)}. `
                 : ""}
-            {failedStage?.message || outcome.message || "Nothing was lost: what was done so far is saved in the proof folder."}
+            {apiMsg(failedStage?.message) || outcome.message || t("Nothing was lost: what was done so far is saved in the proof folder.")}
           </p>
           {outcome.job?.stages && <StepProgress stages={outcome.job.stages} icons />}
           <p className="m-0 text-sm text-ink-muted">
-            You can try again with the button above. If it stops again, show this message to the data specialist.
+            {t("You can try again with the button above. If it stops again, show this message to the data specialist.")}
           </p>
           {(outcome.job?.run_id || outcome.job?.result?.status) && (
             <p className="auditor m-0">
-              Technical detail for auditors:
+              {text("auditorPrefix")}
               {outcome.job?.run_id && (
                 <>
                   {" "}
-                  run <span className="mono">{outcome.job.run_id}</span>
+                  {t("run")} <span className="mono">{outcome.job.run_id}</span>
                 </>
               )}
-              {outcome.job?.result?.status ? `${outcome.job?.run_id ? " ·" : ""} status ${outcome.job.result.status}` : ""}
+              {outcome.job?.result?.status
+                ? outcome.job?.run_id
+                  ? t(" · status {status}", { status: outcome.job.result.status })
+                  : ` ${t(" · status {status}", { status: outcome.job.result.status }).slice(3)}`
+                : ""}
             </p>
           )}
         </section>

@@ -2,12 +2,14 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { SCREENS, type ScreenKey } from "../lib/words";
 import { useRuns } from "../lib/state";
+import { useT } from "../lib/i18n";
 
 const MOVES: ScreenKey[] = ["home", "alerts", "decide", "proof"];
 const MORE: ScreenKey[] = ["practice", "checks", "timing", "trends", "settings"];
 
 export function SideMenu() {
   const navRef = useRef<HTMLElement>(null);
+  const { t, tn, screen } = useT();
   const { selectedDetail } = useRuns();
   // Alerts of the selected check still waiting for a decision (from the API).
   const open = selectedDetail?.counts?.alerts_open;
@@ -47,7 +49,7 @@ export function SideMenu() {
   return (
     <nav
       ref={navRef}
-      aria-label="Main menu"
+      aria-label={t("Main menu")}
       onKeyDown={onKeyDown}
       className={
         // narrow screens: one compact row that scrolls sideways; md+: fixed column under the top bar
@@ -56,7 +58,7 @@ export function SideMenu() {
         "md:flex-col md:items-stretch md:gap-1.5 md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r md:px-4 md:py-6"
       }
     >
-      <span className="hidden px-3 pb-2 text-[11px] font-semibold tracking-[0.08em] text-ink-faint md:block">YOUR 3 MOVES</span>
+      <span className="hidden px-3 pb-2 text-[11px] font-semibold tracking-[0.08em] text-ink-faint md:block">{t("YOUR 3 MOVES")}</span>
       {MOVES.map((key) => {
         const s = SCREENS[key];
         return (
@@ -81,21 +83,21 @@ export function SideMenu() {
                 >
                   {"step" in s ? s.step : ""}
                 </span>
-                <span>{s.label}</span>
+                <span>{screen(key)}</span>
                 {key === "alerts" && badge !== null && (
                   <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white">
                     <span aria-hidden="true">{badge}</span>
-                    <span className="sr-only">({badge} {badge === 1 ? "alert" : "alerts"} not decided yet)</span>
+                    <span className="sr-only">{tn(badge, "({n} alert not decided yet)", "({n} alerts not decided yet)")}</span>
                   </span>
                 )}
-                {isActive && <span className="sr-only">(current page)</span>}
+                {isActive && <span className="sr-only">{t("(current page)")}</span>}
               </>
             )}
           </NavLink>
         );
       })}
       <span className="mx-1 h-6 w-px shrink-0 bg-line md:mx-2 md:my-3.5 md:h-px md:w-auto" aria-hidden="true" />
-      <span className="hidden px-3 pb-2 text-[11px] font-semibold tracking-[0.08em] text-ink-faint md:block">MORE</span>
+      <span className="hidden px-3 pb-2 text-[11px] font-semibold tracking-[0.08em] text-ink-faint md:block">{t("MORE")}</span>
       {MORE.map((key) => {
         const s = SCREENS[key];
         return (
@@ -109,7 +111,7 @@ export function SideMenu() {
               }`
             }
           >
-            {s.label}
+            {screen(key)}
           </NavLink>
         );
       })}

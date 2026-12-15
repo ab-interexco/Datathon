@@ -1,15 +1,15 @@
 import { useRuns } from "../lib/state";
-import { label, runDataLabel } from "../lib/words";
-import { formatWhen } from "../lib/format";
+import { useT } from "../lib/i18n";
 
 /** "Which check?" selector: changes the selected check for the whole app. */
 export function RunSwitcher() {
   const { runs, selected, selectRun } = useRuns();
+  const { t, label, runDataLabel, fmt } = useT();
   if (!runs.length) return null;
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor="run-switcher" className="text-xs font-semibold text-info">
-        Check you are looking at
+        {t("Check you are looking at")}
       </label>
       <select
         id="run-switcher"
@@ -19,9 +19,9 @@ export function RunSwitcher() {
       >
         {runs.map((r) => (
           <option key={r.run_id} value={r.run_id}>
-            {runDataLabel(r)} · {formatWhen(r.started_at)}
-            {r.run_by ? ` · by ${r.run_by}` : ""}
-            {r.replay_of ? " · run again" : ""}
+            {runDataLabel(r)} · {fmt.when(r.started_at)}
+            {r.run_by ? t(" · by {name}", { name: r.run_by }) : ""}
+            {r.replay_of ? t(" · run again") : ""}
             {r.status && r.status !== "COMPLETED" ? ` · ${label("runStatus", r.status)}` : ""}
           </option>
         ))}
