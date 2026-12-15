@@ -1,20 +1,40 @@
-# Render blueprint - permanent option for the AEGIS online demo (decisions D-063 / D-064).
-# Render builds the Dockerfile of branch v1. Set AEGIS_EDITOR_PASSCODE in the Render dashboard
-# (it is never stored in git). Storage on the free plan is temporary: new checks, decisions and
-# imports disappear when the service restarts; the 3 official runs are in the image.
+# Render blueprint - AEGIS V2 (decisions D-074 ... D-081).
+# Render builds the Dockerfile of branch v2. The model service stays on the team's own server and is
+# called as an API. Secrets are never stored in git: set AEGIS_MODEL_API_KEY in the Render dashboard.
+#
+# Free plan: the service sleeps after 15 minutes without visits (the first visit then takes about
+# 1 minute) and its storage is temporary: people added in Access management, new checks, decisions
+# and imports disappear when the service restarts. The superadmin (admin@societe-generale.fr) and the
+# official runs come back by themselves because they are in the settings and in the image.
+# To keep people and decisions, use a paid plan with a disk (see the commented lines below).
 services:
   - type: web
-    name: aegis-demo
+    name: aegis-v2
     runtime: docker
     plan: free
-    branch: v1
+    branch: v2
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     autoDeploy: false
     envVars:
       - key: AEGIS_PUBLIC_MODE
         value: "1"
-      - key: AEGIS_EDITOR_PASSCODE
-        sync: false
       - key: AEGIS_SESSION_SECRET
         generateValue: true
+      - key: AEGIS_TRUST_PROXY          # Render's proxy adds X-Forwarded-For / X-Forwarded-Proto
+        value: "1"
+      - key: AEGIS_MODEL_SERVICE_URL    # the team's model service, called as an API
+        value: https://ia.blueseatra.com
+      - key: AEGIS_MODEL_SERVICE_PREFIX
+        value: /aegis
+      - key: AEGIS_MODEL_API_KEY        # type it in the Render dashboard; never in git
+        sync: false
+      # - key: AEGIS_ALLOWED_HOSTS      # only if you add your own domain in Render
+      #   value: aegis.example.com
+      # Paid plan only - keep people between restarts:
+      # - key: AEGIS_USERS_DIR
+      #   value: /var/data/users
+    # disk:                             # paid plan only
+    #   name: aegis-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
