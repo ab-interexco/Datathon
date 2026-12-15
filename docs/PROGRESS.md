@@ -112,3 +112,5 @@ Plan: docs/05_UI_REDESIGN.md. Chosen design: docs/design/D_*.dc.html. Business l
 | QA re-check (D-20/21/22, AI assistant, test isolation from governance) | qa-tester | GATE PASSED (732 passed, 9 smokes; D-23, D-24 Minor open) |
 | Docs (README, notes, limitations, traceability, demo, checklist, roadmap v2) | tech-writer | Done (DATA_DICTIONARY in progress) |
 | Push GitHub, refresh online copy + link | Lead | Waiting |
+
+| 2026-12-15 18:25 | V2 online | Render free (Frankfurt) + Neon free (Frankfurt), D-083 | https://aegis-v2-vys8.onrender.com live; Neon storage verified (159 files saved); model service reachable (85 ms) | Lead | done |
