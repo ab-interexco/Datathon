@@ -1,0 +1,99 @@
+# AEGIS – cost model for scaling up (docs/SCALABILITY_FINANCE_RISKS.md). Read by scripts/scalability_cost_model.py.
+#
+# Every number is tagged:
+#   measured   = taken from the v1 official runs or from a file in this repository (source given)
+#   price      = public list price on the date below (source given)
+#   assumption = a team estimate, NOT measured; to confirm with SG GSC before any decision
+# Change a value here, never in the script. Amounts in EUR unless the name says usd.
+
+cost_model:
+  version: "1.0"
+  effective_date: "2026-12-15"
+  currency: EUR
+  fx_eur_per_usd: 0.90                    # assumption – exchange rate used for the AI price list
+
+  # ---------------------------------------------------------------- facts from the v1 runs
+  measured:
+    seconds_per_run: 2                    # measured – run.json of RUN-20261215-145947-reference-0bb2 (14:59:47 -> 14:59:49), 1,188 rows
+    evidence_mb_per_run: 1.2              # measured – run folders of the 2 official runs: 1.09 MB and 1.36 MB
+    alerts_per_run_reference: 65          # measured – reference run 0bb2
+    alerts_per_run_test: 85               # measured – practice run 4bf3
+    precision_test: 0.29                  # measured – evaluation.json of 4bf3: 25 of 85 alerts match a planted error
+    rows_per_run: 1188                    # measured – 6 countries x 3 series x 66 quarters
+
+  # ---------------------------------------------------------------- unit prices
+  prices:
+    ai_models_usd_per_million_tokens:     # price – Anthropic API list prices (input / output), Dec 2026
+      claude-opus-5-5:   {input: 4.00, output: 20.00}   # model used by v1 (config/ai_assist_settings_v1.0.yaml)
+      claude-sonnet-5-5: {input: 2.00, output: 10.00}
+      claude-haiku-5-5:  {input: 0.10, output: 0.50}
+    ai_batch_discount_pct: 50             # price – Message Batches API (not real time; possible for overnight pre-suggestions)
+    storage_eur_per_gb_month: 0.05        # assumption – company storage with backup
+    reviewer_eur_per_hour: 45             # assumption – loaded hourly cost of a business reviewer (GSC)
+    fte_eur_per_year: 90000               # assumption – loaded yearly cost of one developer / operator
+    day_rate_eur: 650                     # assumption – loaded cost of one person-day for project work
+
+  # ---------------------------------------------------------------- per-alert and per-run effort
+  effort:
+    ai_input_tokens_per_call: 3000        # assumption – system + 4 statuses + 1 alert (<= 24 observations) + <= 5 earlier decisions; measure with the `usage` field of ai_suggestions.jsonl
+    ai_output_tokens_per_call: 1000       # assumption – thinking at effort "low" + JSON answer
+    review_minutes_per_alert: 4           # assumption – NOT measured; the reviewer-time test (docs/REVIEWER_TIME_TEST.md) must replace it
+    manual_evidence_minutes_per_run: 45   # assumption – time today to collect screenshots, files and sign-offs for one run by hand (brief §1.2)
+    work_hours_per_fte_month: 140         # assumption – productive hours of one full-time person per month
+
+  # ---------------------------------------------------------------- one-off costs (person-days)
+  one_off_person_days:
+    industrialise_shared_service: 60      # assumption – company sign-on, database instead of files, job store that survives restarts, multi-user locking, packaging (LIMITATIONS §7.1, §7.3)
+    security_and_compliance_review: 15    # assumption – security review, data-protection review, model-risk review of M5 and the AI suggestion
+    onboard_one_new_use_case: 10          # assumption – the ~20 % use-case-specific work: dataset mapping, profile, catalogue rows, tests (Project Management brief §2.3)
+
+  # ---------------------------------------------------------------- scenarios
+  # production_lines = number of data production lines (one dataset each) checked by AEGIS
+  # alerts_per_run   = expected after tuning; the pilot keeps today's measured level
+  # ai_share         = share of alerts on which a reviewer asks for the AI suggestion
+  scenarios:
+    pilot:
+      label: "Pilot – 1 production line (BIS credit, today's scope)"
+      production_lines: 1
+      runs_per_line_per_month: 4
+      alerts_per_run: 65
+      new_use_cases: 0
+      shared_service: false
+      hosting_eur_per_month: 0            # assumption – runs on an existing PC
+      run_and_maintain_fte: 0.1
+      ai_share: 0.5
+      ai_model: claude-opus-5-5
+      retention_years: 5                  # from the profile (evidence.retention_years, assumption A1)
+    department:
+      label: "Department – 20 production lines"
+      production_lines: 20
+      runs_per_line_per_month: 20
+      alerts_per_run: 30
+      new_use_cases: 19
+      shared_service: true
+      hosting_eur_per_month: 400          # assumption – 1 application server + managed database + backup
+      run_and_maintain_fte: 0.5
+      ai_share: 0.5
+      ai_model: claude-sonnet-5-5
+      retention_years: 5
+    group:
+      label: "Group – 200 production lines"
+      production_lines: 200
+      runs_per_line_per_month: 20
+      alerts_per_run: 15
+      new_use_cases: 199
+      shared_service: true
+      hosting_eur_per_month: 2500         # assumption – several servers, high availability, monitoring
+      run_and_maintain_fte: 2.0
+      ai_share: 0.3
+      ai_model: claude-haiku-5-5
+      retention_years: 5
+
+  # ---------------------------------------------------------------- sensitivity
+  # Each line re-runs every scenario with one value changed, to show which numbers drive the result.
+  sensitivity:
+    - {name: "Review takes 2 min per alert instead of 4", path: effort.review_minutes_per_alert, value: 2}
+    - {name: "Review takes 8 min per alert", path: effort.review_minutes_per_alert, value: 8}
+    - {name: "Alerts per run doubled (no tuning)", scenario_factor: alerts_per_run, value: 2.0}
+    - {name: "AI on every alert with Opus 5.5", scenario_set: {ai_share: 1.0, ai_model: claude-opus-5-5}}
+    - {name: "Manual evidence takes 15 min per run, not 45", path: effort.manual_evidence_minutes_per_run, value: 15}
