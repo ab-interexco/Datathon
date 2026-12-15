@@ -49,6 +49,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REF_ID = "RUN-20261214-152919-reference-539c"
 TEST_ID = "RUN-20261214-152922-test-592b"
 REAL_FOLDERS = ["runs", "config", "governance", "reviewer_time"]
+# the three official runs: the only runs copied into scratch folders and compared byte for byte
+OFFICIAL_RUN_IDS = [REF_ID, TEST_ID, "RUN-20261214-152928-reference-7c3d"]
 PAGES = {
     "/practice": ("Practice results", "locked the answer card away"),
     "/checks": ("All past checks", "Every check that was run, newest first"),
@@ -78,10 +80,24 @@ def _dump(p: Path, data) -> Path:
 QA_RUNNERS = ("qa", "governance-non-regression")
 
 
+def _qa_named(path: Path) -> bool:
+    """True if a new file names a qa person (reviewer, requester, runner) - i.e. a test wrote it."""
+    import re
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return True
+    return re.search(r'"(reviewer_id|requested_by|changed_by|approved_by|run_by|closed_by)"\s*:\s*"(qa|governance-non-regression)',
+                     text, re.I) is not None
+
+
 def real_changes(folder: str, before: dict[str, str], after: dict[str, str]) -> list[str]:
-    """Changed / deleted files = problem. New files: a problem unless they belong to a run folder
-    started by someone else (the user may be using the real app on port 8501 at the same time)."""
-    out = [f"the real {folder}/{k} was changed or deleted" for k in before if after.get(k) != before[k]]
+    """Changed / deleted files = problem; in runs/ only the official runs are compared byte for byte
+    (users run checks on the live app meanwhile). New files: a problem unless they belong to a run
+    folder started by someone else (run_by not starting with qa / governance-non-regression)."""
+    keep = (lambda k: k.split("/")[0] in OFFICIAL_RUN_IDS) if folder == "runs" else (lambda k: True)
+    out = [f"the real {folder}/{k} was changed or deleted" for k in before
+           if keep(k) and after.get(k) != before[k]]
     for k in sorted(set(after) - set(before)):
         if folder == "runs" and "/" in k:
             ident = PROJECT_ROOT / "runs" / k.split("/")[0] / "run.json"
@@ -89,8 +105,12 @@ def real_changes(folder: str, before: dict[str, str], after: dict[str, str]) -> 
                 by = str(json.loads(ident.read_text(encoding="utf-8")).get("run_by") or "")
             except (OSError, ValueError):
                 by = ""
-            if by and not by.lower().startswith(QA_RUNNERS):
+            if (by and not by.lower().startswith(QA_RUNNERS)) or k.split("/")[0] in OFFICIAL_RUN_IDS:
                 continue  # a run of another user, not written by this test
+        elif folder == "config" and not k.startswith(("profile_", "control_catalogue_")):
+            continue  # a teammate's new settings file; a settings change by a test writes profile_/catalogue
+        elif folder in ("reviewer_time", "governance") and not _qa_named(PROJECT_ROOT / folder / k):
+            continue  # a session / change made by a user of the live app
         out.append(f"the real {folder}/{k} was added")
     return sorted(set(out))[:10]
 
@@ -114,9 +134,8 @@ def archive_head(dest: Path, ref: str = "HEAD") -> Path:
 def scratch(tmp: Path, code_root: Path) -> dict:
     runs = tmp / "runs"
     runs.mkdir()
-    for p in sorted((PROJECT_ROOT / "runs").iterdir()):
-        if p.is_dir() and p.name.startswith("RUN-"):
-            shutil.copytree(p, runs / p.name)
+    for rid in OFFICIAL_RUN_IDS:  # never the whole runs/ folder: users add runs on the live app
+        shutil.copytree(PROJECT_ROOT / "runs" / rid, runs / rid)
     rt = tmp / "reviewer_time"
     shutil.copytree(PROJECT_ROOT / "reviewer_time", rt)
     gov = tmp / "governance"

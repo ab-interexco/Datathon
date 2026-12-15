@@ -54,12 +54,14 @@ def _snapshot(folder: Path) -> dict[str, tuple[int, int]]:
 
 @pytest.fixture(scope="session")
 def runs_copy(tmp_path_factory) -> Path:
-    """A tmp copy of every saved run of runs/ (the API reads it through AEGIS_RUNS_DIR)."""
+    """A tmp copy of the three official runs only (the API reads it through AEGIS_RUNS_DIR). Never the
+    whole runs/ folder: users start checks on the live app while the tests run."""
     dst = tmp_path_factory.mktemp("api_runs") / "runs"
     dst.mkdir()
-    for d in RUNS.iterdir():
-        if d.is_dir() and d.name.startswith("RUN-"):
-            shutil.copytree(d, dst / d.name)
+    for rid in ("RUN-20261214-152919-reference-539c", "RUN-20261214-152922-test-592b",
+                "RUN-20261214-152928-reference-7c3d"):
+        if (RUNS / rid).is_dir():
+            shutil.copytree(RUNS / rid, dst / rid)
     return dst
 
 
@@ -159,7 +161,7 @@ def test_FR_UI_01_api_run_detail_matches_run_files(client, runs_copy, run_id, da
     # 6 steps, fixed order, documented keys
     assert [s["key"] for s in body["stages"]] == STAGES
     for s in body["stages"]:
-        assert set(s) == STAGE_ROW_KEYS
+        assert STAGE_ROW_KEYS <= set(s) <= STAGE_ROW_KEYS | {"warning_messages"}  # D-18 adds warning_messages
     st = {s["key"]: s for s in body["stages"]}
     for k in ("load", "quality", "detect", "explain", "evidence"):
         assert st[k]["status"] == "done", (k, st[k])

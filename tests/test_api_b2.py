@@ -35,7 +35,23 @@ POLL_TIMEOUT_S = 180
 
 # --------------------------------------------------------------------------- fixtures
 def _real_runs_names() -> set[str]:
-    return {p.name for p in REAL_RUNS.iterdir()} if REAL_RUNS.is_dir() else set()
+    """Run folders of the real runs/ that this test could have written: the official runs and any
+    run started by QA (run_by 'qa…'). Runs of users working on the live app meanwhile are ignored."""
+    import json
+
+    out = set()
+    for p in (REAL_RUNS.iterdir() if REAL_RUNS.is_dir() else []):
+        if p.name in ("RUN-20261214-152919-reference-539c", "RUN-20261214-152922-test-592b",
+                      "RUN-20261214-152928-reference-7c3d"):
+            out.add(p.name)
+            continue
+        try:
+            by = str(json.loads((p / "run.json").read_text(encoding="utf-8")).get("run_by") or "")
+        except (OSError, ValueError):
+            by = ""
+        if not by or by.lower().startswith(("qa", "governance-non-regression")):
+            out.add(p.name)
+    return out
 
 
 @pytest.fixture
@@ -75,7 +91,8 @@ def _poll(client, job_id: str, seen: list | None = None) -> dict:
         assert set(body) == JOB_KEYS, sorted(set(body) ^ JOB_KEYS)
         assert [s["key"] for s in body["stages"]] == STAGES
         for s in body["stages"]:
-            assert set(s) == STAGE_ROW_KEYS
+            # D-18 adds warning_messages (the step's warning texts) to the documented keys
+            assert STAGE_ROW_KEYS <= set(s) <= STAGE_ROW_KEYS | {"warning_messages"}, sorted(set(s) ^ STAGE_ROW_KEYS)
         if seen is not None:
             seen.append(body)
         if body["status"] != "RUNNING":

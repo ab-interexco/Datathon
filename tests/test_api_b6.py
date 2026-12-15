@@ -45,6 +45,8 @@ REF_ID = "RUN-20261214-152919-reference-539c"
 TEST_ID = "RUN-20261214-152922-test-592b"
 REPLAY_ID = "RUN-20261214-152928-reference-7c3d"
 OFFICIAL = [REF_ID, TEST_ID]
+# fixed set copied into the shared scratch (new runs the user starts on the live app must not change the tests)
+SCRATCH_RUNS = [REF_ID, TEST_ID, REPLAY_ID]  # the three official runs only
 REAL_FOLDERS = ["runs", "config", "governance", "reviewer_time"]
 POLL_TIMEOUT_S = 240
 CHANGE_ROLE_MSG = "Only the control owner can request or activate a settings change."
@@ -87,7 +89,7 @@ def make_scratch(root: Path, run_ids: list[str] | None = None) -> dict:
     runs = root / "runs"
     runs.mkdir()
     for p in sorted(RUNS.iterdir()):
-        if p.is_dir() and p.name.startswith("RUN-") and (run_ids is None or p.name in run_ids):
+        if p.is_dir() and p.name in (run_ids or SCRATCH_RUNS):
             shutil.copytree(p, runs / p.name)
     rt_store = root / "reviewer_time"
     shutil.copytree(PROJECT_ROOT / "reviewer_time", rt_store)
@@ -436,6 +438,57 @@ def test_FR_UI_05_run_list_filters(client) -> None:
         assert r.status_code == 422 and r.json()["fields"][0]["field"] == field, (qs, r.text)
 
 
+def test_FR_UI_05_D13_evidence_status_and_min_completion_filters(own) -> None:
+    """D-13 (classic Runs page parity): evidence_status / evidence and min_completion filters, 422."""
+    sc, c = own
+    # make one INCOMPLETE run: a copy of the reference run whose evidence says INCOMPLETE 90 %
+    inc = "RUN-20261214-152919-reference-0001"
+    shutil.copytree(sc["runs"] / REF_ID, sc["runs"] / inc)
+    ident = _json(sc["runs"] / inc / "run.json")
+    ident["run_id"] = inc
+    (sc["runs"] / inc / "run.json").write_text(json.dumps(ident), encoding="utf-8")
+    comp_p = sc["runs"] / inc / "evidence_v1" / "completeness.json"
+    comp = _json(comp_p)
+    comp["status"], comp["pct"] = "INCOMPLETE", 90.0
+    comp_p.write_text(json.dumps(comp), encoding="utf-8")
+    allr = c.get("/api/runs").json()
+    by = {r["run_id"]: r for r in allr}
+    assert by[inc]["evidence_status"] == "INCOMPLETE" and by[inc]["completion_pct"] == 90.0, by[inc]
+
+    def got(qs: str) -> list[str]:
+        r = c.get(f"/api/runs?{qs}")
+        assert r.status_code == 200, (qs, r.text)
+        return [x["run_id"] for x in r.json()]
+
+    ids = [r["run_id"] for r in allr]
+    assert got("evidence_status=INCOMPLETE") == [inc]
+    assert got("evidence_status=incomplete") == [inc]
+    assert got("evidence=INCOMPLETE") == [inc]
+    assert got("evidence_status=COMPLETE") == [i for i in ids if i != inc]
+    assert got("evidence_status=COMPLETE,INCOMPLETE") == ids
+    assert got("min_completion=95") == [i for i in ids if i != inc]
+    assert got("min_completion=90") == ids
+    assert got("min_completion=0") == ids
+    assert got("min_completion=") == ids
+    assert got("min_completion=100") == [i for i in ids if by[i]["completion_pct"] >= 100]
+    assert got("evidence_status=INCOMPLETE&min_completion=95") == []
+    assert got("dataset=test&evidence_status=COMPLETE&min_completion=99.5") == [TEST_ID]
+    # a run without evidence (no completion value) is left out by min_completion, kept without it
+    bare = "RUN-20261214-152919-reference-0002"
+    (sc["runs"] / bare).mkdir()
+    (sc["runs"] / bare / "run.json").write_text(json.dumps({**ident, "run_id": bare}), encoding="utf-8")
+    assert bare in got("") and bare not in got("min_completion=0")
+    for qs, field, msg in (("evidence_status=DONE", "evidence_status", "Use COMPLETE or INCOMPLETE."),
+                           ("evidence=COMPLETED", "evidence_status", "Use COMPLETE or INCOMPLETE."),
+                           ("min_completion=abc", "min_completion", "Please give a number from 0 to 100."),
+                           ("min_completion=101", "min_completion", "Please give a number from 0 to 100."),
+                           ("min_completion=-1", "min_completion", "Please give a number from 0 to 100."),
+                           ("min_completion=nan", "min_completion", "Please give a number from 0 to 100.")):
+        r = c.get(f"/api/runs?{qs}")
+        assert r.status_code == 422, (qs, r.text)
+        assert r.json()["fields"] == [{"field": field, "message": msg}], (qs, r.json())
+
+
 # =========================================================================== Reviewer timing test
 def test_FR_UI_08_reviewer_time_settings_and_sessions(client) -> None:
     s = client.get("/api/reviewer-time/settings").json()
@@ -724,9 +777,7 @@ def test_D053_activate_profile_422_and_200(own) -> None:
     assert p["active"]["set_by"] == "qa-b6b" and p["active"]["version"] == "1.0"
 
 
-@pytest.mark.xfail(strict=True, reason="QA defect D-11: GET /api/settings calls active_profile() without the "
-                                       "governance settings named in the app settings")
-def test_D055_settings_page_reads_same_governance_file_as_profiles(own) -> None:
+def test_D055_D11_settings_page_reads_same_governance_file_as_profiles(own) -> None:
     """GET /api/settings must show the same active record as GET /api/profiles (D-055: the API uses the
     governance file named in the app settings)."""
     sc, c = own
