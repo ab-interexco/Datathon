@@ -1,8 +1,8 @@
 # AEGIS – Reviewer-time test: protocol and results
 
-SRS FR-UI-08, FR-EVAL-05 · brief §7.3 · owner: tech-writer · 14 December 2026
+SRS FR-UI-08, FR-EVAL-05 · brief §7.3 · owner: tech-writer · 14 December 2026, updated 15 December 2026 (participant = signed-in email, D-065/D-069; new official practice check)
 
-> **Status on 14 December 2026: no real human session has happened yet. No human timings exist.**
+> **Status on 15 December 2026: no real human session has happened yet. No human timings exist.**
 > Only an **automated tool rehearsal** was run (section 5). It shows that the tool works. It does **not** measure reviewer time and supports **no time-saving claim**.
 > The team must still run the real session (section 3) and fill in the tables of section 6 before submission.
 
@@ -19,7 +19,7 @@ Statuses (brief §5.3): Confirmed anomaly, Expected movement, False positive, De
 
 | Item | Rule | Where it is set or recorded |
 |---|---|---|
-| Run | The official test run `RUN-20261214-152922-test-592b` | Session file `run_id` |
+| Run | The official practice (test) check `RUN-20261215-145950-test-4bf3` (profile v1.1, 85 alerts in 55 groups). The rehearsal of section 5 used the previous official test run `RUN-20261214-152922-test-592b`; use the same check for every real reviewer | Session file `run_id` |
 | Number of alerts | 10 to 20 (default 12); one alert per alert group, so the same observation is not shown twice | [config/reviewer_time_test_v1.0.yaml](../config/reviewer_time_test_v1.0.yaml) |
 | Choice of alerts | "Automatic": a reproducible random choice using the profile seed (42), so every reviewer gets the **same** alerts. "Choose them" is also possible | Session `selection` |
 | Same alerts in both formats | Yes: each reviewer decides every chosen alert once in A and once in B | `alert_ids` |
@@ -27,6 +27,7 @@ Statuses (brief §5.3): Confirmed anomaly, Expected movement, False positive, De
 | Display order | Format A sorted by series and quarter; format B in AEGIS rank order | [aegis/evaluation/reviewer_time.py](../aegis/evaluation/reviewer_time.py) `session_alerts` |
 | Timer | Starts when the alert appears, stops at "Record and next". Seconds are saved per decision | Decision `seconds`, `started_at`, `ended_at` |
 | Skip | "Skip (cannot decide)" records nothing; the alert counts as unresolved | – |
+| Participant | The **signed-in person**: the session's `reviewer_id` is the email typed at sign-in; there is no name field. Only that person can record the session's decisions (another signed-in person gets "This timing session belongs to another person…") | Session `reviewer_id` |
 | Label | Every session is labelled **REAL** (a real reviewer; "Real test" in the app) or **REHEARSAL** (a try-out; "Rehearsal" in the app). Results are always shown per label | Session and decision `label` |
 | Storage | `reviewer_time/sessions/<session_id>.json` (written once) and `reviewer_time/decisions/<session_id>.jsonl` (append-only; a repeated decision gets a new version, the latest counts) | [docs/DECISIONS.md](DECISIONS.md) D-030 |
 
@@ -35,20 +36,20 @@ Reviewers: at least 2 people, ideally 4 or more, not involved in building the de
 ## 3. How to run the real session (app, page "Reviewer timing test")
 
 1. Start the app: double-click `run_app.bat`; the browser opens <http://localhost:8501>.
-2. In the top bar ("You are:"), choose the role **Reviewer**.
+2. The reviewer **signs in with their own work email** (if someone else is signed in, click the email in the top bar → **Sign out** first). In the top bar ("You are:"), choose the role **Reviewer**.
 3. In the menu, under "More", open **Reviewer timing test** (classic app: page 6 Reviewer time test).
 4. In "Set up a test":
-   - **Check to use**: the official practice check **`RUN-20261214-152922-test-592b`** ("Practice data · … · by lead-official").
+   - **Check to use**: the official practice check **`RUN-20261215-145950-test-4bf3`** ("Practice data · 15 Dec … · 85 alerts").
    - **Number of alerts**: 12 (keep the same number for every reviewer). AEGIS picks the alerts, one per number, the same way for everyone.
-   - **Reviewer name or ID**: the reviewer's own ID (e.g. `reviewer.1`).
+   - **Reviewer**: nothing to type. The page shows "Recorded as <email>" – check it is the reviewer's own email.
    - **Order of the two formats**: reviewer 1 → **A first, then B**, reviewer 2 → **B first, then A**, and so on (alternate).
    - **Is this a real test or a rehearsal?**: **Real test** (not Rehearsal).
 5. Click **Set up and begin →**, then **Start Format A** (or B, per the order). The clock starts when an alert appears and stops when the reviewer chooses one of the 4 answers under "What do you think it is?" (Real problem, Normal movement, False alarm, Decide later). The next alert follows. Do not discuss alerts with other reviewers during the test.
-6. After both formats, the page shows the results of the session. Click **Download the results (Markdown)** and keep the file.
+6. After both formats, the page shows the results of the session. Click **Download the results (Markdown)** and keep the file. Then **Sign out** before the next reviewer sits down.
 7. When all reviewers are done, in "All sessions together" choose **Real test** and download the combined results.
 8. Or from the command line: `.venv\Scripts\python -m aegis reviewer-time` (all sessions) or `--session <session_id>`. Copy the numbers into section 6.
 
-Tip: do a short try-out in a **Rehearsal** session first so reviewers know the buttons; only Real test sessions count.
+Tip: do a short try-out in a **Rehearsal** session first so reviewers know the buttons; only Real test sessions count. The AI suggestion is not part of the timing screens: the test measures the two alert formats only.
 
 ## 4. How the results are computed
 
@@ -89,7 +90,7 @@ What the rehearsal shows: the tool works end to end (session creation with both 
 
 Session details:
 
-| Session ID | Reviewer ID | Order | Label | Alerts | Date |
+| Session ID | Reviewer (signed-in email) | Order | Label | Alerts | Date |
 |---|---|---|---|---|---|
 | | | AB | real | 12 | |
 | | | BA | real | 12 | |
@@ -125,4 +126,5 @@ Conclusion (one or two sentences, only what the numbers support): _to be written
 - **Format B shows more text.** Reading the explanation takes time; format B may be slower but lead to better-founded decisions. The test measures time and agreement only.
 - **Same alert set.** The automatic choice uses the profile seed, so every reviewer sees the same alerts; results apply to that set only.
 - **Timer.** The timer measures from display to click, including any interruption. Very long times (> 3,600 s) are refused.
+- **Identity.** The participant is the email typed at sign-in; nothing checks that it belongs to the person at the keyboard (identification, not authentication; [LIMITATIONS.md](LIMITATIONS.md) §7.3). The person running the session should check it.
 - **Time savings are claimed only if measured** in REAL sessions and supported by the numbers above (brief §7.3, §8).

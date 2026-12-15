@@ -101,3 +101,14 @@ Plan: docs/05_UI_REDESIGN.md. Chosen design: docs/design/D_*.dc.html. Business l
 | Screens EN+FR: "Ask AI for a suggestion", "AI suggestion – you decide" card, RV-03 panel | ui-ux-designer (French instance) | In progress |
 | One real API call check (after the user sets the key) | Lead | Waiting for key |
 | QA gate | qa-tester | Waiting |
+
+## Closing v1 (2026-12-15 afternoon, user: "finish v1 first, then V2")
+
+| Step | Owner | Status |
+|---|---|---|
+| AI log append-only in evidence (checklist v1.1, D-071) | evidence-engineer | Done (98ae6bf) |
+| Profile v1.1 activated through governance (replaces user TEST v1.2) | Lead | Done |
+| New official runs v1.1: reference RUN-20261215-145947-reference-0bb2 (65 alerts, COMPLETE, verify 22/22); replay RUN-20261215-150002-reference-6b69 (65/65 identical, diff 0); practice RUN-20261215-145950-test-4bf3 (85 alerts, frozen, 11/11, precision 25/85 = 29.4 %) | Lead | Done (6f4ebec) |
+| QA re-check (D-20/21/22, AI assistant, test isolation from governance) | qa-tester | In progress |
+| Docs (README, notes, limitations, traceability, demo, checklist, roadmap v2) | tech-writer | Done (DATA_DICTIONARY in progress) |
+| Push GitHub, refresh online copy + link | Lead | Waiting |

@@ -1,12 +1,20 @@
 # AEGIS MVP – Anomaly Explanation, Governance, Integrity & Surveillance
 
 AEGIS is a small application that checks a saved, public BIS credit dataset (BIS = Bank for International Settlements).
-It loads the data, checks its quality, and finds unusual values with several methods (rules and simple statistics).
-It explains every alert in at most 80 plain words and lets a person record a review decision.
+It loads the data, checks its quality, and finds unusual values with several methods (rules, simple statistics and, since profile v1.1, a small machine-learning method called an isolation forest).
+It explains every alert in at most 80 plain words and lets a person record a review decision. An optional AI assistant can suggest a decision; the person always decides.
 For every check it writes a **proof folder** (official name: evidence pack): all inputs, settings, results and decisions, each with a SHA-256 fingerprint, so the check can be verified and run again later.
 **An alert is a possible issue that needs review, never a confirmed error.** AEGIS flags and records; a person decides.
 
-Built by the MBA Big Data & AI team (SG GSC × MBA ESG datathon, December 2026). Requirements: [docs/02_SRS.md](docs/02_SRS.md). Design: [docs/03_TECHNICAL_DESIGN.md](docs/03_TECHNICAL_DESIGN.md). New interface: [docs/05_UI_REDESIGN.md](docs/05_UI_REDESIGN.md).
+Built by the MBA Big Data & AI team (SG GSC × MBA ESG datathon, December 2026). Requirements: [docs/02_SRS.md](docs/02_SRS.md). Design: [docs/03_TECHNICAL_DESIGN.md](docs/03_TECHNICAL_DESIGN.md). New interface: [docs/05_UI_REDESIGN.md](docs/05_UI_REDESIGN.md). What comes next: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md).
+
+**What is new in v1 (15 December 2026):**
+- **M5 isolation forest** – a fifth detection method that flags a quarter whose movements, taken together, are unusual for that country. Its alerts are "For info" (Low). On in profile v1.1, the active settings ([docs/METHODS.md](docs/METHODS.md) §5b, D-067).
+- **Sign in with your email** – the app asks once who you are and records that email in every decision ([§1.2](#12-sign-in-with-your-email), D-065, D-069).
+- **French** – an EN | FR switch in the top bar ([§1.4](#14-french), D-066).
+- **AI reviewer assistant** – "Ask AI for a suggestion" on You decide; needs your own API key file ([§1.3](#13-ai-suggestion-for-reviewers-optional), D-070, D-071).
+- **Online demo** – a public, passcode-protected copy of the app ([§1.5](#15-online-demo), D-063, D-064).
+- **New official runs** with profile v1.1 ([§11](#11-official-runs)).
 
 ---
 
@@ -19,7 +27,8 @@ Built by the MBA Big Data & AI team (SG GSC × MBA ESG datathon, December 2026).
 1. Double-click **`run_app.bat`** in the project folder.
 2. A black window opens and says `Starting AEGIS ...`. Keep it open while you use AEGIS.
 3. Your browser opens <http://localhost:8501> by itself (wait a few seconds). If it does not, type that address in the browser.
-4. To stop AEGIS, press **Ctrl+C** in the black window, or close it.
+4. **Sign in:** type your work email and click **Continue** ([§1.2](#12-sign-in-with-your-email)). No password. AEGIS then shows the first page.
+5. To stop AEGIS, press **Ctrl+C** in the black window, or close it.
 
 You do **not** need Node.js (a tool for building web pages). The interface is already built and saved in `web/dist` ([docs/DECISIONS.md](docs/DECISIONS.md) D-040).
 
@@ -31,7 +40,7 @@ Other ways to start the same app:
 
 **If the port is busy** ("address already in use"): AEGIS is probably already running in another window. Open <http://localhost:8501> (or 8502 for the classic app), or close the other window first and start again.
 
-**Only this PC can open the app.** It listens on `127.0.0.1` (this computer) only and refuses requests addressed to any other name ([docs/API.md](docs/API.md) §1, D-037, D-043). There is no login ([docs/LIMITATIONS.md](docs/LIMITATIONS.md) §7 and §7.1). No data leaves the PC: the app calls no external service and no AI model, and its fonts are stored locally.
+**Only this PC can open the app.** It listens on `127.0.0.1` (this computer) only and refuses requests addressed to any other name ([docs/API.md](docs/API.md) §1, D-037, D-043). The email sign-in names you in the records; it does not check who you are (no password; [docs/LIMITATIONS.md](docs/LIMITATIONS.md) §7.1 and §7.3). **What leaves the PC:** nothing, except when a reviewer clicks **Ask AI for a suggestion**. Then the public BIS numbers of that one alert and its earlier decisions (no names, no emails) are sent to the Anthropic API ([§1.3](#13-ai-suggestion-for-reviewers-optional)). Detection, explanations, scores and the proof folder never use an AI model. The fonts are stored locally.
 
 ---
 
@@ -39,17 +48,17 @@ Other ways to start the same app:
 
 The app follows **3 moves**: AEGIS finds → you decide → AEGIS proves. The menu on the left shows them as 4 steps, then a "More" list. Each page shows a simple name first; the official name stays in small grey text and in all saved files. The full word list is in [docs/GLOSSARY.md](docs/GLOSSARY.md) §2. Things to check and You decide carry a short grey reminder: "Each alert is a possible issue, not a proven mistake – you decide." (D-057).
 
-**Top bar.** The AEGIS and Société Générale logos, and "You are:" with a role selector. Your role decides what you can do: only a **Reviewer** can save decisions; only a **Control owner** can change settings. Other roles see those forms read-only.
+**Top bar.** The AEGIS and Société Générale logos, the **EN | FR** language switch, the email you signed in with (click it for **Sign out**), and "You are:" with a role selector. Your role decides what you can do: only a **Reviewer** can save decisions; only a **Control owner** can change settings. Other roles see those forms read-only. The role is a separate choice from the sign-in: your email says who you are, the role says which job you are doing now.
 
 | Menu item (official term) | Address | What you do there | Screenshot |
 |---|---|---|---|
-| 1 **Start a check** (Run) | `/` | Choose **Original data** (Reference dataset: the real BIS numbers, untouched) or **Practice data** (Test dataset: a copy with mistakes hidden on purpose), or **Your own file** (Imported dataset, §1.1). Type your name, click **Start the check →** and watch the 6 steps live: Open the file · Check quality · Find unusual values · Explain · You decide · Save the proof. The card "Your last check" shows the counts, then **Start deciding →** or **Open the proof folder**. | [01_start_a_check](docs/screenshots/react/01_start_a_check.png) |
-| 2 **Things to check** (Alerts) | `/alerts` | The ranked list, most important first: **Check first / Check soon / For info** (High / Medium / Low). Filter by text, country, quarter, importance, "Found by" and your decision. Pick a row: the panel on the right shows AEGIS's explanation, "How far from normal" (score against the limit), a chart of the number over time with the usual range, and "Found in N ways". **Download the whole list (CSV)**. | [02_things_to_check](docs/screenshots/react/02_things_to_check.png), [03_alert_detail](docs/screenshots/react/03_alert_detail.png) |
-| 3 **You decide** (Review) | `/decide/<alert ID>` | Choose one of 4 answers: **Real problem** (Confirmed anomaly), **Normal movement** (Expected movement), **False alarm** (False positive), **Decide later** (Deferred). The questions each answer needs appear; an incomplete decision is refused with a message next to each missing field. **Save my decision**, see the decision history, **Next alert →**. **Close the review and update the proof folder** at any time; it says how many alerts are still undecided, then builds proof folder version 2 (version 1 is kept; D-058). | [04_you_decide](docs/screenshots/react/04_you_decide.png), [05_refused_decision](docs/screenshots/react/05_refused_decision.png) |
-| 4 **Proof folder** (Evidence pack) | `/proof` | How complete the folder is (Complete / Incomplete), what is missing, "What's inside" (10 parts). **Check nothing was changed** (Verify integrity) and **Run it again and compare** (Replay). **Open the report**, **Download the proof folder**, choose the version (v1, v2…), and "For auditors": controls, files and fingerprints. | [06_proof_folder](docs/screenshots/react/06_proof_folder.png), [07_run_again](docs/screenshots/react/07_run_again.png) |
+| 1 **Start a check** (Run) | `/` | Choose **Original data** (Reference dataset: the real BIS numbers, untouched) or **Practice data** (Test dataset: a copy with mistakes hidden on purpose), or **Your own file** (Imported dataset, §1.1). Click **Start the check →** (your sign-in email is recorded as "run by") and watch the 6 steps live: Open the file · Check quality · Find unusual values · Explain · You decide · Save the proof. The card "Your last check" shows the counts, then **Start deciding →** or **Open the proof folder**. | [01_start_a_check](docs/screenshots/react/01_start_a_check.png) |
+| 2 **Things to check** (Alerts) | `/alerts` | The ranked list, most important first: **Check first / Check soon / For info** (High / Medium / Low). Filter by text, country, quarter, importance, "Found by" (including **Machine learning: unusual mix**, method M5) and your decision. Pick a row: the panel on the right shows AEGIS's explanation, "How far from normal" (score against the limit), a chart of the number over time with the usual range, and "Found in N ways". For an M5 alert it also shows the table **What moved this quarter** (the four movements, each with its usual range, and the one that stands out most). **Download the whole list (CSV)**. | [02_things_to_check](docs/screenshots/react/02_things_to_check.png), [03_alert_detail](docs/screenshots/react/03_alert_detail.png) |
+| 3 **You decide** (Review) | `/decide/<alert ID>` | Choose one of 4 answers: **Real problem** (Confirmed anomaly), **Normal movement** (Expected movement), **False alarm** (False positive), **Decide later** (Deferred). The questions each answer needs appear; an incomplete decision is refused with a message next to each missing field. Optional: **Ask AI for a suggestion** (§1.3). **Save my decision** (your sign-in email is recorded as the reviewer), see the decision history, **Next alert →**. **Close the review and update the proof folder** at any time; it says how many alerts are still undecided, then builds proof folder version 2 (version 1 is kept; D-058). | [04_you_decide](docs/screenshots/react/04_you_decide.png), [05_refused_decision](docs/screenshots/react/05_refused_decision.png) |
+| 4 **Proof folder** (Evidence pack) | `/proof` | How complete the folder is (Complete / Incomplete), what is missing, "What's inside" (10 parts). **Check nothing was changed** (Verify integrity) and **Run it again and compare** (Replay). **Open the report**, **Download the proof folder**, choose the version (v1, v2…), and "For auditors": controls, files and fingerprints. The card **AI suggestions in this check** shows control RV-03 (§1.3). | [06_proof_folder](docs/screenshots/react/06_proof_folder.png), [07_run_again](docs/screenshots/react/07_run_again.png) |
 | More · **Practice results** (Evaluation) | `/practice` | Only for practice-data checks. **Lock the answers** (Freeze), then **Open the answer card and compare**. Shows "Hidden mistakes found" (Recall) and "Alerts that pointed at a hidden mistake" (Precision), mistake by mistake, and the other alerts with an honest note. | [08_practice_results](docs/screenshots/react/08_practice_results.png) |
 | More · **All past checks** (Runs) | `/checks` | Every check, newest first, with search and filters. Open one to work on it. | [09_past_checks](docs/screenshots/react/09_past_checks.png) |
-| More · **Reviewer timing test** (Reviewer-time test) | `/timing-test` | Set up a timed test (10–20 alerts, one reviewer, order A→B or B→A, label "Real test" or "Rehearsal"), decide in format A (bare list) and format B (explained cards), read the results (typical time per format, same decision in both formats). See [docs/REVIEWER_TIME_TEST.md](docs/REVIEWER_TIME_TEST.md). | [10_timing_test](docs/screenshots/react/10_timing_test.png) |
+| More · **Reviewer timing test** (Reviewer-time test) | `/timing-test` | Set up a timed test (10–20 alerts, one reviewer = the signed-in person, order A→B or B→A, label "Real test" or "Rehearsal"), decide in format A (bare list) and format B (explained cards), read the results (typical time per format, same decision in both formats). See [docs/REVIEWER_TIME_TEST.md](docs/REVIEWER_TIME_TEST.md). | [10_timing_test](docs/screenshots/react/10_timing_test.png) |
 | More · **Trends over time** (Monitoring) | `/trends` | Alerts per check by importance, proof folder completeness, decisions made, practice results, limits in use. | [11_trends](docs/screenshots/react/11_trends.png) |
 | More · **Settings & changes** (Governance) | `/settings` | The settings in use, key limits, **Ask for a change** (safety test, then a new version), **Go back to an older settings version**, the change log and the control catalogue. Control owner only for changes. | [12_settings](docs/screenshots/react/12_settings.png) |
 
@@ -71,13 +80,13 @@ You can also check a CSV file of your own (CSV = a plain text table, one row per
 
 Two buttons help you: **Download a template** (the column names and 3 example rows) and **Download the original data as an example** (the public BIS file `reference_v1.csv`, unchanged). The practice data and the answer key can never be downloaded (D-062).
 
-**Steps.** Drag your file onto the box or click **Choose a file**. AEGIS shows a summary: rows, countries, series, first and last quarter, the saved name and its SHA-256 fingerprint. Type your name, click **Start the check →**. The check then runs the same 6 steps as for the original data: the same checks and methods, the same kind of alerts and proof folder, the same "Run it again". Screenshot: [15_import_result](docs/screenshots/react/15_import_result.png). Proof: `tests/test_api_imports.py::test_D060_renamed_reference_copy_same_61_alerts_and_saved_bytes` (a renamed copy of the original data gives the same 61 alerts) and `test_D060_edited_values_give_new_alerts` (a changed value gives a new alert).
+**Steps.** Drag your file onto the box or click **Choose a file**. AEGIS shows a summary: rows, countries, series, first and last quarter, the saved name and its SHA-256 fingerprint. Click **Start the check →** (your sign-in email is recorded as the uploader). The check then runs the same 6 steps as for the original data: the same checks and methods, the same kind of alerts and proof folder, the same "Run it again". Screenshot: [15_import_result](docs/screenshots/react/15_import_result.png). Proof: `tests/test_api_imports.py::test_D060_renamed_reference_copy_same_61_alerts_and_saved_bytes` (a renamed copy of the original data gives the same alerts as the original data, 61 with profile v1.0) and `test_D060_edited_values_give_new_alerts` (a changed value gives a new alert).
 
 **Where the file goes.**
 - AEGIS saves your file, byte for byte, as a **new copy** in `data\imported\<name>_<date-time>.csv`, with a small `.meta.json` file next to it (fingerprint, rows, columns, original name, who uploaded it, when). An existing file is **never overwritten**: two uploads with the same name get two copies.
 - Like every check, a check of your file also keeps a copy of it in its own proof folder (`runs\<run_id>\input\`), so it can be run again later.
 - The file **stays on this PC**. Nothing is sent anywhere.
-- `data\imported\` is ignored by git (`.gitignore`), so your files are **not pushed** to the shared repository by accident (D-061). The same is true for run folders other than the three official ones.
+- `data\imported\` is ignored by git (`.gitignore`), so your files are **not pushed** to the shared repository by accident (D-061). The same is true for run folders other than the six committed official runs (three made with profile v1.1 on 15 December and the three previous ones made with v1.0, §11).
 - `data\raw\` and the answer-key folder are never touched.
 
 **If the file is short or different.** AEGIS does not refuse a file just because it differs. It uses its normal checks and tells you:
@@ -88,6 +97,55 @@ Two buttons help you: **Download a template** (the column names and 3 example ro
 - **Practice results** ("Lock the answers", "Compare") are not available for your own file: there is no answer card for it (D-061).
 
 Limits of this feature: [docs/LIMITATIONS.md](docs/LIMITATIONS.md) §7.2. Web API: [docs/API.md](docs/API.md) §10.
+
+### 1.2 Sign in with your email
+
+The first time you open the app, the **Sign in** page asks for your **work email** (for example `name@company.com`). Click **Continue**. Every page then knows who you are: you are never asked for your name again. The email is written as "run by", "reviewer", "frozen by", "uploaded by", timing-test participant and settings requester in the saved records ([docs/DECISIONS.md](docs/DECISIONS.md) D-065, D-069).
+
+- **It names you; it does not prove who you are.** There is no password and no email is sent. Anyone could type any address. This is *identification*, not *authentication* (proof of identity). See [docs/LIMITATIONS.md](docs/LIMITATIONS.md) §7.3.
+- **Plain work emails only:** letters a–z, digits and `. _ % + -` before the @, a normal domain after it. Accents and other special characters are refused with a message (defect D-21).
+- **How long it lasts:** 12 hours ([config/identity_settings_v1.0.yaml](config/identity_settings_v1.0.yaml)). On this PC you also sign in again after restarting `run_app.bat`, unless the environment variable `AEGIS_SESSION_SECRET` is set.
+- **Sign out:** click your email in the top bar → **Sign out**. Use it when another person takes over the PC (for example in the reviewer timing test).
+- **Online** (§1.5), other people's emails are masked, e.g. `a***@interexco.fr`; you see your own in full.
+- The classic Streamlit app has no sign-in: it still asks for a typed name or ID.
+
+### 1.3 AI suggestion for reviewers (optional)
+
+On **You decide**, a reviewer can click **Ask AI for a suggestion**. AEGIS sends the public BIS numbers of that one alert (and its earlier decisions, without names or emails) to **Claude Opus 5.5** through the Anthropic API (API = a web service that programs call). The answer appears in a card labelled **"AI suggestion – you decide"**: a suggested status, a draft reason (at most 60 words), a confidence (low, medium, high) and up to 3 things to check. Then:
+
+- **Use this suggestion** copies the status and reason into the form. You can still change them. Nothing is saved until **you** click **Save my decision** (every required field is still checked).
+- **Ignore** closes the card and records that the suggestion was rejected.
+
+**The AI only suggests; a person decides.** Detection, alerts, scores, explanations and replay never use the AI. Every call is written to `runs\<run_id>\ai_suggestions.jsonl` (an append-only log: lines are only added, never changed): the exact text sent, the full answer, the model, and whether the person accepted it unchanged, edited it or rejected it ([docs/EVIDENCE_FIELDS.md](docs/EVIDENCE_FIELDS.md) §2, D-070, D-071). **Close the review** adds this log, with its fingerprint, to the next proof folder version.
+
+**RV-03 – watch for rubber-stamping.** On **Proof folder**, the card **AI suggestions in this check** counts the suggestions that were accepted without any change. If that share reaches **80%** or more (setting in [config/ai_assist_settings_v1.0.yaml](config/ai_assist_settings_v1.0.yaml)), control RV-03 shows **ALERT**: people may be approving suggestions without checking, and a second review is advised.
+
+**Why this is allowed.** CLAUDE.md rule 1 says "no LLM calls on data" (LLM = large language model, an AI that writes text). The user relaxed that rule **for this feature only**, for the demo (D-070). The data sent is public BIS data. A later version is planned to use a local model instead ([docs/ROADMAP_V2.md](docs/ROADMAP_V2.md)).
+
+**Set it up (once per PC):**
+1. Get an API key from your Anthropic account (Anthropic Console → API keys). It is a long text starting with `sk-ant-`. Treat it like a password.
+2. Open **Notepad**. Type exactly one line, with your key after the `=` and no spaces or quotes:
+   ```
+   ANTHROPIC_API_KEY=sk-ant-...your key...
+   ```
+3. **File → Save as.** Go to the project folder (e.g. `C:\Users\PC\Desktop\Datathon`). Set **Save as type** to **All files (\*.\*)**, type the file name **`secrets.local.env`**, encoding **UTF-8**, and click **Save**. (With "Text documents" Notepad would add `.txt` and AEGIS would not find the file.)
+4. Restart `run_app.bat`. On **You decide** the button **Ask AI for a suggestion** is now active. Without the file it says "AI suggestions are not available on this server."
+
+Instead of the file you can set the environment variable `ANTHROPIC_API_KEY`; the variable wins over the file. **Never commit, email or paste the key anywhere.** `secrets.local.env` is listed in `.gitignore` and `.dockerignore`, so git and the online image leave it out; leave it out of any zip you submit too. Each suggestion costs roughly 1 US cent of API credit (team estimate; it depends on Anthropic's prices). The assistant is **switched off on the online demo**. Messages if something goes wrong: [docs/API.md](docs/API.md) §13.
+
+### 1.4 French
+
+Click **FR** in the top bar (or on the sign-in page) to see the app in French; **EN** goes back. The choice is kept by your browser. Screens, buttons, help texts and fixed messages are translated (about 760 texts). **Alert summaries, reasons and the files of the proof folder stay in English**: they are the official, fingerprinted record written by the engine, and translating them would break the fingerprints and the replay. In French they carry the small tag **"Texte d'origine (anglais)"** (D-066). The classic Streamlit app is English only.
+
+### 1.5 Online demo
+
+A copy of the app can be put online so the jury can open it with a link ([docs/API.md](docs/API.md) §11, D-063, D-064). It runs in **public mode** (environment variable `AEGIS_PUBLIC_MODE=1`, only on that server):
+- anyone with the link can **look** at everything; every change (start a check, save a decision, close the review…) needs the **team passcode**, typed once in **Unlock editing**, and a sign-in;
+- settings changes, the AI assistant and "Compare" (practice results) are switched off online; the stored practice results still show;
+- the answer key `data/sealed/` is never copied to the server: the app refuses to start if it is there;
+- a banner says "Online demo – changes are temporary": new checks and decisions disappear when the server restarts.
+
+Two ways to run it: (1) **now, free:** a Cloudflare quick tunnel from this PC, serving a separate copy of the project made without `data/sealed/` (the link changes at each restart and works only while this PC runs it); (2) **permanent:** Render, with the ready `Dockerfile` and `render.yaml` (the team creates the Render account and sets `AEGIS_EDITOR_PASSCODE` in its dashboard). Exact commands: [docs/API.md](docs/API.md) §11 "Starting a public instance".
 
 ## 2. How it is built
 
@@ -117,7 +175,7 @@ This rewrites `web/dist`. `setup.bat` already runs `npm ci` when Node.js is pres
 
 **Step 3 – Install the libraries.** Double-click `setup.bat`. (From a terminal, run it from the project folder, e.g. `cd C:\Users\PC\Desktop\Datathon` then `setup.bat`.) It:
 - creates a **virtual environment** in `.venv` (a private Python folder for this project, so nothing else on the PC changes);
-- installs the exact library versions listed in [requirements.txt](requirements.txt) ("pinned" versions, so every PC gets the same software), including FastAPI and uvicorn for the new app (D-041);
+- installs the exact library versions listed in [requirements.txt](requirements.txt) ("pinned" versions, so every PC gets the same software), including FastAPI and uvicorn for the new app (D-041) and the `anthropic` library for the optional AI assistant;
 - checks that the main libraries load and prints `AEGIS 1.0.0 is ready.`;
 - only if Node.js is installed: installs the tools that rebuild the interface (optional, see §2).
 
@@ -130,19 +188,21 @@ python -m venv .venv
 
 If `python` is not found, use `py -3.12 -m venv .venv` instead of the first line.
 
-**Known Windows note (scikit-learn).** On some PCs, Windows security policies block one scikit-learn file. `setup.bat` then prints a note. This is not a problem: scikit-learn is only needed by the optional Isolation Forest method (M5), which is switched off and not built in this version ([docs/DECISIONS.md](docs/DECISIONS.md) D-014, [docs/LIMITATIONS.md](docs/LIMITATIONS.md)).
+**Step 4 (optional) – AI key file.** Only if you want the AI suggestion: create `secrets.local.env` with Notepad as described in [§1.3](#13-ai-suggestion-for-reviewers-optional). Everything else works without it.
+
+**Known Windows note (scikit-learn).** On some PCs, Windows security policies block one scikit-learn file. `setup.bat` then prints a note. This is not a problem: AEGIS never imports scikit-learn. The isolation forest (M5) is written with numpy only for this reason ([docs/DECISIONS.md](docs/DECISIONS.md) D-014, D-067).
 
 Linux / macOS: `python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt`, then replace `.venv\Scripts\python` with `.venv/bin/python` in every command below, and start the app with `.venv/bin/python -m api`.
 
 ## 4. Command line (CLI)
 
-Every command is run from the project folder and starts with `.venv\Scripts\python -m aegis`. The interface (new or classic) and the command line call the same code, so they give the same results. Add `--json` for machine-readable output and `--debug` for full technical details if something fails. `python -m aegis <command> --help` shows the options.
+Every command is run from the project folder and starts with `.venv\Scripts\python -m aegis`. A check uses the **active settings version** (profile v1.1 since 15 December 2026, recorded in `governance\active_profile.jsonl`), unless you name another profile file. The interface (new or classic) and the command line call the same code, so they give the same results. Add `--json` for machine-readable output and `--debug` for full technical details if something fails. `python -m aegis <command> --help` shows the options.
 
 | Task | Command |
 |---|---|
 | Run the reference dataset | `.venv\Scripts\python -m aegis run --dataset reference --run-by your.name` |
 | Run the test dataset | `.venv\Scripts\python -m aegis run --dataset test --run-by your.name` |
-| Run with another profile file | `.venv\Scripts\python -m aegis run --dataset reference --profile config\<profile file>.yaml` |
+| Run with another profile file (e.g. v1.0, without M5) | `.venv\Scripts\python -m aegis run --dataset reference --profile config\profile_bis_credit_v1.0.yaml` |
 | List saved runs | `.venv\Scripts\python -m aegis list` (filters: `--dataset test`, `--status COMPLETED`) |
 | Verify integrity (recompute every hash) | `.venv\Scripts\python -m aegis verify <run_id>` |
 | Replay a run and compare | `.venv\Scripts\python -m aegis replay <run_id>` |
@@ -192,16 +252,23 @@ All thresholds, windows, countries, limits, seeds and the retention period live 
 
 | File | What it holds |
 |---|---|
-| `config/profile_bis_credit_v1.0.yaml` | The use-case profile: data sources, series, countries, periods, detection thresholds, review statuses, evidence rules, seed, retention (5 years) |
+| `config/profile_bis_credit_v1.1.yaml` | The **active** use-case profile: data sources, series, countries, periods, detection thresholds, review statuses, evidence rules, seeds, retention (5 years). v1.1 = v1.0 + M5 isolation forest switched on (D-067) |
+| `config/profile_bis_credit_v1.0.yaml` | The previous profile (no M5), kept unchanged; it is still the `default_profile` named in the app settings, used only if `governance\active_profile.jsonl` is missing. `profile_bis_credit_v1.2.yaml` is a test version made through "Ask for a change" and replaced by v1.1 (see the change log) |
 | `config/control_catalogue_v1.1.yaml` | Every control (LD, DQ, DT, EX, RV, EV) with owner, rule, threshold, severity, evidence, failure handling. v1.1 = v1.0 with YAML quoting fixed (D-010) |
-| `config/evidence_checklist_v1.0.yaml` | The evidence checklist used to compute completion % |
+| `config/evidence_checklist_v1.1.yaml` | The evidence checklist used to compute completion % for new runs. v1.1 = v1.0 + the AI log as an append-only file (D-071); runs made before keep their v1.0 copy |
 | `config/matching_rule_v1.0.yaml` | How alerts are matched to the error register (fixed before the first comparison) |
-| `config/app_settings_v1.0.yaml` | File paths only: datasets, default profile, runs folder |
+| `config/app_settings_v1.0.yaml` | File paths only: datasets, default profile, catalogue, checklist, runs folder |
 | `config/reviewer_time_test_v1.0.yaml`, `config/governance_v1.0.yaml` | Reviewer-time test and governance settings |
+| `config/identity_settings_v1.0.yaml` | Sign-in: email pattern, how long a sign-in lasts (12 h), masking online |
+| `config/ai_assist_settings_v1.0.yaml` | AI suggestion: provider (`anthropic`, `local` = placeholder for v2, `off`), model, prompt version, RV-03 limit (80%), off online. Never the key itself |
+| `config/deploy_settings_v1.0.yaml`, `config/import_settings_v1.0.yaml` | Online public mode (names of the secret variables only); "Import new data" limits |
 
-Two optional environment variables point the app (new and classic) and the CLI elsewhere (useful for tests, rehearsals or a second use case):
-- `AEGIS_APP_SETTINGS` – path of another app-settings YAML file.
-- `AEGIS_RUNS_DIR` – another folder for runs (instead of `runs\`).
+Optional environment variables:
+- `AEGIS_APP_SETTINGS` – path of another app-settings YAML file (app and CLI).
+- `AEGIS_RUNS_DIR` – another folder for runs (instead of `runs\`), useful for tests, rehearsals or a second use case.
+- `ANTHROPIC_API_KEY` – the AI key (else read from `secrets.local.env`, §1.3).
+- `AEGIS_SESSION_SECRET` – keeps people signed in across restarts of the app.
+- `AEGIS_PUBLIC_MODE`, `AEGIS_EDITOR_PASSCODE` – online demo only (§1.5); never set them on the team PC.
 
 ```bat
 set AEGIS_RUNS_DIR=C:\Temp\aegis_rehearsal_runs
@@ -214,7 +281,7 @@ set AEGIS_RUNS_DIR=C:\Temp\aegis_rehearsal_runs
 .venv\Scripts\python -m pytest -q
 ```
 
-Or in VS Code: task "AEGIS: run all tests". All tests must pass (the summary line ends with `passed` and shows no `failed`). They cover the business logic (`aegis/`), the web API (`tests/test_api*.py`), the built interface (`tests/test_web_static.py`) and the classic app (`tests/test_ui.py`). The tests use temporary folders; your real `runs\` folder is not changed. The test report is in [qa/TEST_REPORT.md](qa/TEST_REPORT.md); open defects in [qa/DEFECTS.md](qa/DEFECTS.md).
+Or in VS Code: task "AEGIS: run all tests". All tests must pass (the summary line ends with `passed` and shows no `failed`). They cover the business logic (`aegis/`, including M5 in `tests/test_iforest.py` and `tests/test_m5_qa.py`), the web API (`tests/test_api*.py`), sign-in (`tests/test_identity*.py`), the AI suggestion with a fake (mocked) AI answer, so no key and no internet are needed (`tests/test_ai_assist.py`, `tests/test_evidence_ai_log.py`), the online mode (`tests/test_public_mode.py`), the built interface (`tests/test_web_static.py`) and the classic app (`tests/test_ui.py`, `tests/test_ui_m5_classic.py`). The tests use temporary folders; your real `runs\` folder is not changed. The test report is in [qa/TEST_REPORT.md](qa/TEST_REPORT.md); open defects in [qa/DEFECTS.md](qa/DEFECTS.md).
 
 **Browser tests (optional, developers only).** [requirements-dev.txt](requirements-dev.txt) adds Playwright (a tool that drives a browser), which uses the Microsoft Edge already installed on Windows. The browser walks of the new interface are in `tests/browser/` and are not part of the normal run (they start their own server on a free port, on a copy of the official runs):
 
@@ -223,7 +290,7 @@ Or in VS Code: task "AEGIS: run all tests". All tests must pass (the summary lin
 .venv\Scripts\python tests\browser\b1_smoke.py
 ```
 
-(same for `b3_smoke.py`, `b4_smoke.py`, `b5_smoke.py`; add `--shots <folder>` to save screenshots). None of this is needed to run AEGIS.
+(same for `b3_smoke.py` … `b6_smoke.py`, `final_walk.py`, `online_smoke.py` and `signin_fr_smoke.py` (sign-in and French); they sign in through `signin_helper.py`; add `--shots <folder>` to save screenshots). None of this is needed to run AEGIS.
 
 ## 6. Project structure
 
@@ -234,6 +301,8 @@ Datathon/
 ├─ run_app.bat             start the app (http://localhost:8501)
 ├─ run_app_classic.bat     start the classic Streamlit app (http://localhost:8502)
 ├─ requirements.txt          pinned library versions
+├─ secrets.local.env         YOUR AI key, if you created it (§1.3) – git-ignored, never submit it
+├─ Dockerfile, render.yaml   online demo on Render (§1.5)
 ├─ config/                   all settings (profile, control catalogue, checklist, matching rule, app settings)
 ├─ data/
 │  ├─ raw/                   the two BIS downloads, never modified (+ SOURCE_RECORD.md with URL, date, SHA-256)
@@ -244,13 +313,13 @@ Datathon/
 ├─ scripts/                  build_reference.py, make_test_set.py (how the datasets were made)
 ├─ aegis/                    the application code
 │  ├─ pipeline/              stages 1 Load, 2 Quality, 4 Explain, 5 Review, the runner, run reading
-│  ├─ detection/             stage 3: M1 rules, M2 robust z-score, M3 change-point, M4 peers, ranking
+│  ├─ detection/             stage 3: M1 rules, M2 robust z-score, M3 change-point, M4 peers, M5 isolation forest (iforest.py, numpy only), ranking
 │  ├─ evidence/              stage 6: evidence pack, manifest, checklist, report, verify, replay
 │  ├─ evaluation/            freeze, evaluate (only code allowed to read data/sealed), reviewer-time test
 │  ├─ governance/            governed settings changes (new profile versions)
 │  └─ __main__.py            the command line
-├─ api/                      thin web layer (FastAPI): calls aegis, serves web/dist
-├─ web/                      the interface (React): src/ = code, src/lib/words.ts = simple words, dist/ = built copy
+├─ api/                      thin web layer (FastAPI): calls aegis, serves web/dist; sign-in (identity.py), AI suggestion (assist.py), online mode (public_mode.py)
+├─ web/                      the interface (React): src/ = code, src/lib/words.ts = simple words, words.fr.ts = French, dist/ = built copy
 ├─ app/                      the classic Streamlit interface (Home.py + pages/ + ui/)
 ├─ runs/                     one folder per run (evidence)
 ├─ governance/               change log, active profile record, archived profiles
@@ -275,6 +344,7 @@ Every run has its own folder `runs\<run_id>\`. Nothing in it is ever overwritten
 | `stage1_load.json` … `stage4_alerts.json` | Output of each stage, written as the stage finishes |
 | `model_evidence.json`, `execution_log.jsonl` | Methods, parameters, seeds; step log |
 | `reviews.jsonl` | Review decisions (append-only; a new decision adds a new version) |
+| `ai_suggestions.jsonl` | Only if someone asked the AI: every AI call and what the person did with it (append-only, D-070, D-071) |
 | `evidence_v1\`, `evidence_v2\`, … | The evidence pack: `manifest.json` (file index with SHA-256), `completeness.json` (completion %), `environment.json` (software versions), `summary_metrics.json`, `alerts_dataset.csv`, `report.html` (readable report), `reproduce.md` |
 | `frozen.json`, `evaluation.json`, `evaluation.md` | Test runs only, after freeze and evaluate |
 | `replay_<run_id>.json` | Replay comparisons |
@@ -297,7 +367,7 @@ AEGIS separates the **reusable part** (the code: six stages, methods, evidence, 
 
 1. **Prepare the dataset** in the tidy format of [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) §4: columns `series_id, country, series, source_dataset, unit, period, value`; one row per series and quarter (`YYYY-Qn`); empty `value` = missing. Use public data only. Keep the raw download unchanged and record its URL, date and SHA-256.
 2. **Write its meta file** (`<name>_v1.meta.json`) with the file's SHA-256, row count, sources, periods and units ([docs/INTERFACES.md](docs/INTERFACES.md) §1). The load stage checks the hash (control LD-03).
-3. **Write a new profile** by copying `config/profile_bis_credit_v1.0.yaml` to, for example, `config/profile_<usecase>_v1.0.yaml`. Change `profile.id`, `sources`, `series` (unit, label, change type `log_pct` or `diff`, decimals, limits), `countries`, `periods`, `load.expected_rows`, and the detection thresholds. Keep every setting in the file; do not edit code.
+3. **Write a new profile** by copying `config/profile_bis_credit_v1.1.yaml` (the active one) to, for example, `config/profile_<usecase>_v1.0.yaml`. Change `profile.id`, `sources`, `series` (unit, label, change type `log_pct` or `diff`, decimals, limits), `countries`, `periods`, `load.expected_rows`, and the detection thresholds. Keep every setting in the file; do not edit code.
    - The cross-series rule (DT-03) compares a level series with a ratio series of the same country (`rules.cross_series.credit_series` / `ratio_series`). If the new use case has no such pair, see [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 4. **Write a new app-settings file** (copy `config/app_settings_v1.0.yaml`) listing the new datasets and the new default profile, and point AEGIS to it:
    ```bat
@@ -305,7 +375,7 @@ AEGIS separates the **reusable part** (the code: six stages, methods, evidence, 
    set AEGIS_RUNS_DIR=runs_<usecase>
    .venv\Scripts\python -m aegis run --dataset <your dataset name>
    ```
-5. **Check the controls and checklist.** Review `config/control_catalogue_v1.1.yaml` (owners, severities) and `config/evidence_checklist_v1.0.yaml`. Any change is a new version file; old versions are kept.
+5. **Check the controls and checklist.** Review `config/control_catalogue_v1.1.yaml` (owners, severities) and `config/evidence_checklist_v1.1.yaml`. Any change is a new version file; old versions are kept.
 6. **Calibrate on untouched data first.** Run the new reference data, read the alerts with the business owner, and explain them before using a test set.
 
 **Changing a setting later (governance).** Never edit an active profile. Use the governed change workflow (SRS FR-GOV-03): the **Settings & changes** page, form "Ask for a change" (role Control owner), or
@@ -314,7 +384,7 @@ AEGIS separates the **reusable part** (the code: six stages, methods, evidence, 
 .venv\Scripts\python -m aegis change --param detection.peers.threshold --value 4.0 --requested-by control.owner --reason "Peer alerts too frequent in 2020"
 ```
 
-This creates a new profile version (e.g. v1.1; v1.0 stays unchanged and a copy is archived in `governance\archive\`), runs a non-regression test (the reference run with the old and the new profile must both complete with complete evidence), writes `governance\change_log.jsonl`, and activates the new version only if the test passes. Rules: [config/governance_v1.0.yaml](config/governance_v1.0.yaml). To go back, a Control owner uses "Go back to an older settings version" on the same page (D-053); the switch is recorded, nothing is deleted.
+In the app, the person asking is the signed-in Control owner, who is recorded both as requester and as approver: this is not a four-eyes check (D-069, [docs/LIMITATIONS.md](docs/LIMITATIONS.md) §7.3). This creates a new profile version (the next free number, e.g. v1.3; the current one stays unchanged and a copy is archived in `governance\archive\`), runs a non-regression test (the reference run with the old and the new profile must both complete with complete evidence), writes `governance\change_log.jsonl`, and activates the new version only if the test passes. Rules: [config/governance_v1.0.yaml](config/governance_v1.0.yaml). To go back, a Control owner uses "Go back to an older settings version" on the same page (D-053); the switch is recorded, nothing is deleted.
 
 ## 10. Troubleshooting
 
@@ -327,24 +397,32 @@ This creates a new profile version (e.g. v1.1; v1.0 stays unchanged and a copy i
 | The page says "The interface is not built yet" | `web\dist` is missing (incomplete copy). Copy the project again, or rebuild it with Node.js (§2). Meanwhile use `run_app_classic.bat` |
 | `Some libraries of the new interface are missing` | Run `setup.bat` again (it installs FastAPI and uvicorn) |
 | A check shows "Running" for ever | The app was stopped during that check. Start a new check; see [docs/LIMITATIONS.md](docs/LIMITATIONS.md) §7.1 |
-| scikit-learn blocked by Windows | Ignore; only the optional method M5 needs it (D-014) |
+| scikit-learn blocked by Windows | Ignore; AEGIS never imports it, M5 uses numpy only (D-014, D-067) |
+| "AI suggestions are not available on this server." | The key file is missing or misnamed. Check that `secrets.local.env` (not `.txt`) is in the project folder with the line `ANTHROPIC_API_KEY=…`, then restart `run_app.bat` (§1.3). Other AI messages: [docs/API.md](docs/API.md) §13 |
+| "The AI assistant key was not accepted." | The key is wrong or revoked: make a new one in your Anthropic account and replace the line |
+| "Please sign in with your email first." | Your sign-in expired (12 h) or the app was restarted: sign in again |
 | Load check LD-03 fails (hash mismatch) | The dataset file was changed or converted (e.g. line endings). Get a fresh copy; never edit `data\` files (see `.gitattributes`, D-033) |
 | Load check LD-05 shows WARN (data age) | The BIS download is older than `load.max_data_age_days` (400 days) in the profile. The run continues; download new data and build a new dataset version |
 | `evaluate` refused | Freeze the test run first (`aegis freeze <run_id>`, or "Lock the answers"); evaluation only works on frozen test runs |
 
 ## 11. Official runs
 
+Official runs since 15 December 2026 (profile **v1.1**, with M5; catalogue v1.1; checklist v1.1):
+
 | Run | run_id | Result |
 |---|---|---|
-| Reference run | `RUN-20261214-152919-reference-539c` | COMPLETED; 1,188 rows; 11/11 load and quality checks PASS; 61 alerts in 44 groups (High 11, Medium 50); evidence v1 100% COMPLETE. Alerts explained in [docs/REFERENCE_RUN_NOTES.md](docs/REFERENCE_RUN_NOTES.md) |
-| Replay of the reference run | `RUN-20261214-152928-reference-7c3d` | 61 of 61 alert IDs identical, largest score difference 0 (tolerance 1e-9): [replay file](runs/RUN-20261214-152919-reference-539c/replay_RUN-20261214-152928-reference-7c3d.json). Verify: 22/22 files intact |
-| Test run | `RUN-20261214-152922-test-592b` | COMPLETED; 82 alerts (High 22, Medium 60); evidence v1 100% COMPLETE; frozen before evaluation |
+| Reference run | `RUN-20261215-145947-reference-0bb2` | COMPLETED; 1,188 rows; load and quality checks all PASS; **65 alerts in 45 groups** (High 11, Medium 50, Low 4; M2 35, M4 22, M3 4, M5 4); evidence v1 **100% COMPLETE** (603 of 603 items); verify: 22 of 22 files unchanged. Alerts explained in [docs/REFERENCE_RUN_NOTES.md](docs/REFERENCE_RUN_NOTES.md) |
+| Replay of the reference run | `RUN-20261215-150002-reference-6b69` | **65 of 65 alert IDs identical, largest score difference 0** (tolerance 1e-9): [replay file](runs/RUN-20261215-145947-reference-0bb2/replay_RUN-20261215-150002-reference-6b69.json) |
+| Practice (test) run | `RUN-20261215-145950-test-4bf3` | COMPLETED; **85 alerts in 55 groups** (High 22, Medium 60, Low 3); evidence v1 100% COMPLETE (757 of 757 items); frozen (SHA-256 `afb7af73…`) before evaluation |
 
-**Evaluation of the test run** ([evaluation.md](runs/RUN-20261214-152922-test-592b/evaluation.md)):
-- Deliberate changes found: **11 of 11** (recall 100%; target ≥ 9 of 11). Every error type found: spike/drop 3/3, level shift 2/2, repeated value 2/2, missing row 1/1, missing value 1/1, cross-series 1/1, duplicate 1/1.
-- Precision: **23 of 82 alerts = 28.0%** (by alert group: 12 of 54 = 22.2%).
-- Why precision is low, honestly: all 59 alerts that match no deliberate change have exactly the same alert ID as an alert on the untouched reference run. They are possible genuine movements of the original BIS data (COVID 2020, the 2021 rebound, inflation 2021–23), not assumed false positives. All 22 alerts that are new in the test set match a deliberate change.
-- The register's fingerprint was checked and matches the recorded hash. No threshold was tuned after the evaluation ([docs/DECISIONS.md](docs/DECISIONS.md) D-034).
+**Evaluation of the practice run** ([evaluation.md](runs/RUN-20261215-145950-test-4bf3/evaluation.md), [evaluation.json](runs/RUN-20261215-145950-test-4bf3/evaluation.json)):
+- Hidden mistakes found: **11 of 11** (recall 1.0; target ≥ 9 of 11). Every error type found: spike/drop 3/3, level shift 2/2, repeated value 2/2, missing row 1/1, missing value 1/1, cross-series 1/1, duplicate 1/1.
+- Precision: **25 of 85 alerts = 0.2941** (by alert group: 13 of 55 = 0.2364).
+- What M5 added: 3 alerts on the practice data, all "For info". M5 was one of the methods that found 1 of the 2 sustained level shifts (the other methods found them too). The M0–M4 alerts are exactly those of profile v1.0.
+- Why precision is low, honestly: 59 of the 60 alerts that match no hidden mistake have exactly the same alert ID as an alert on the untouched reference run. They are possible genuine movements of the original BIS data (COVID 2020, the 2021 rebound, inflation 2021–23), not assumed false positives. The 60th is an M5 alert that the reference run does not have ([docs/REFERENCE_RUN_NOTES.md](docs/REFERENCE_RUN_NOTES.md) §6).
+- The register's fingerprint was checked and matches the recorded hash. No threshold was tuned on the hidden mistakes: the M5 limit (0.70) was set on the reference data only ([docs/METHODS.md](docs/METHODS.md) §5b, D-034, D-067).
+
+**Previous official runs (profile v1.0, 14 December 2026)**, kept unchanged in `runs/` for comparison: reference `RUN-20261214-152919-reference-539c` (61 alerts in 44 groups), its replay `RUN-20261214-152928-reference-7c3d` (61 of 61 identical), practice `RUN-20261214-152922-test-592b` (82 alerts; 11 of 11 found; precision 23 of 82 = 0.2805; groups 12 of 54 = 0.2222). Profile v1.1 keeps all their alerts and adds the M5 ones.
 
 ## 12. Documentation
 
@@ -353,7 +431,7 @@ This creates a new profile version (e.g. v1.1; v1.0 stays unchanged and a copy i
 | [docs/01_ANALYSIS.md](docs/01_ANALYSIS.md) | Context, data findings, test design, method choice, assumptions |
 | [docs/02_SRS.md](docs/02_SRS.md) | Requirements with IDs; §6 = definition of done |
 | [docs/03_TECHNICAL_DESIGN.md](docs/03_TECHNICAL_DESIGN.md), [docs/INTERFACES.md](docs/INTERFACES.md) | Architecture and data contracts |
-| [docs/05_UI_REDESIGN.md](docs/05_UI_REDESIGN.md), [docs/API.md](docs/API.md) | New interface: plan, screens, simple words; web API endpoints |
+| [docs/05_UI_REDESIGN.md](docs/05_UI_REDESIGN.md), [docs/API.md](docs/API.md) | New interface: plan, screens, simple words; web API endpoints, online mode (§11), sign-in (§12), AI suggestion (§13) |
 | [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) | Datasets, columns, codes, units, deliberate test changes (types only) |
 | [docs/METHODS.md](docs/METHODS.md) | Detection methods, thresholds, calibration, limits |
 | [docs/EVIDENCE_FIELDS.md](docs/EVIDENCE_FIELDS.md) | Every evidence file and field |
@@ -365,4 +443,6 @@ This creates a new profile version (e.g. v1.1; v1.0 stays unchanged and a copy i
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Live demo, minute by minute, with backup plan |
 | [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md) | Every deliverable and acceptance threshold with its proof |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions taken during the build |
+| [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md) | What is planned after v1 (local AI model, control classifier, HR/FIN/REG controls) |
+| [docs/CONTROLS_PROTOTYPE_v1.8_vs_AEGIS.xlsx](docs/CONTROLS_PROTOTYPE_v1.8_vs_AEGIS.xlsx) | For the jury: the 31 controls of the Executive MBA prototype v1.8 compared with AEGIS (Excel) |
 | [qa/](qa) | Test report, defects, final QA report |

@@ -9,6 +9,9 @@ runs/*
 !runs/RUN-20261214-152919-reference-539c/
 !runs/RUN-20261214-152922-test-592b/
 !runs/RUN-20261214-152928-reference-7c3d/
+!runs/RUN-20261215-145947-reference-0bb2/
+!runs/RUN-20261215-145950-test-4bf3/
+!runs/RUN-20261215-150002-reference-6b69/
 .git/
 .gitignore
 .venv/

@@ -13,7 +13,7 @@ datasets:
     file: data/test/test_v1.csv
     meta: data/test/test_v1.meta.json
 
-default_profile: config/profile_bis_credit_v1.0.yaml
+default_profile: config/profile_bis_credit_v1.1.yaml   # v1.1 with M5 (D-067, D-073); used when governance/ has no active profile, e.g. the online copy
 catalogue: config/control_catalogue_v1.1.yaml   # v1.1 = v1.0 with quoting fixed (D-010)
 evidence_checklist: config/evidence_checklist_v1.1.yaml   # v1.1 = v1.0 + AI log append-only (D-071)
 matching_rule: config/matching_rule_v1.0.yaml

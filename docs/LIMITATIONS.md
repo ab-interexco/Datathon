@@ -1,23 +1,23 @@
 # AEGIS MVP – Scope, assumptions, limitations and open decisions
 
-Brief §6.3 and §7.2 ("disclose limitations") · SRS NFR-09 · owner: tech-writer · 14 December 2026, updated 15 December 2026 for the new interface (§7.1)
+Brief §6.3 and §7.2 ("disclose limitations") · SRS NFR-09 · owner: tech-writer · 14 December 2026, updated 15 December 2026 for the new interface (§7.1) and for the v1 features: M5, email sign-in, French, AI suggestion, online demo (§7.3)
 
 This page says plainly what AEGIS does, what it assumes, what it does not do, and what is still open. Decisions are numbered as in [DECISIONS.md](DECISIONS.md) (D-xxx). Terms: [GLOSSARY.md](GLOSSARY.md).
 
 ## 1. Scope
 
-**In scope (built and tested):** the six processing stages (load, quality, detect, explain, review, evidence) for the BIS credit use case; a web interface with 9 pages (the new React app served by a thin local web API, plus the classic Streamlit app kept as a fallback); a command line; evidence packs with file index and SHA-256 fingerprints; integrity check; replay; freeze and evaluation against a sealed error register; a reviewer-time test tool; governed profile changes; a check of the user's own CSV file in the same format ("Import new data", D-060, §7.2); automated tests; documentation.
+**In scope (built and tested):** the six processing stages (load, quality, detect, explain, review, evidence) for the BIS credit use case; a web interface with 9 pages (the new React app served by a thin local web API, plus the classic Streamlit app kept as a fallback); a command line; evidence packs with file index and SHA-256 fingerprints; integrity check; replay; freeze and evaluation against a sealed error register; a reviewer-time test tool; governed profile changes; a check of the user's own CSV file in the same format ("Import new data", D-060, §7.2); the optional detection method M5 isolation forest (on in profile v1.1, D-067); email sign-in (D-065); a French version of the screens (D-066); an optional AI suggestion for reviewers (D-070); an online demo mode (D-063, D-064); automated tests; documentation.
 
 **Data:** public BIS data only. 6 countries (France, Germany, Italy, Spain, United Kingdom, United States) × 3 series (CREDIT, RATIO, GAP) × 66 quarters (2010-Q1 to 2026-Q2) = 1,188 values ([DATA_DICTIONARY.md](DATA_DICTIONARY.md)).
 
-**Out of scope (SRS §1):** real user authentication, a database server, SG internal data, cloud deployment, natural-language search, exchange-rate data.
+**Out of scope (SRS §1):** real user authentication (the email sign-in is identification only, §7.3), a database server, SG internal data, a production cloud deployment (the online demo of §7.3 is a temporary demo copy, added at the user's request), natural-language search, exchange-rate data.
 
 ## 2. Assumptions (from [01_ANALYSIS.md](01_ANALYSIS.md) §10)
 
 | ID | Assumption | Where it shows | Status |
 |---|---|---|---|
 | A1 | Evidence is kept for **5 years**. | `evidence.retention_years: 5` in [the profile](../config/profile_bis_credit_v1.0.yaml); written in every `run.json` (`retention_years`, `retention_until`). Never in code (SRS FR-EVD-11). | To confirm with SG GSC. Changing it = new profile version. AEGIS records the period; it does **not** delete anything automatically. |
-| A2 | Reviewer identity is a **typed ID**; roles are chosen in a selector (top bar "You are:" in the new app, sidebar in the classic app). | You decide page, `reviews.jsonl` (`reviewer_id`). | No authentication: anyone can type any ID or pick any role (§7.1). |
+| A2 | Reviewer identity is the **email typed at sign-in** (new app, D-065; the classic app still uses a typed ID); roles are chosen in a selector (top bar "You are:" in the new app, sidebar in the classic app). | Sign-in page; `reviews.jsonl` (`reviewer_id` = the email). | Identification, not authentication: anyone can type any email or pick any role (§7.1, §7.3). |
 | A3 | Local file storage is enough for the MVP (no database). | `runs/`, `governance/`, `reviewer_time/` folders. | Accepted for the datathon. |
 | A4 | "Scheduling a run" = a scheduled CLI command. | Windows Task Scheduler example in [README.md](../README.md) §8. | Documented, not tested as a live scheduled task. |
 | A5 | Control IDs (LD, DQ, DT, EX, RV, EV) follow the Executive MBA catalogue; they are a team design, not an SG standard. | [config/control_catalogue_v1.1.yaml](../config/control_catalogue_v1.1.yaml). | Accepted. |
@@ -26,7 +26,10 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 
 - Only public BIS bulk downloads are used for the **original data and the practice data** ([data/raw/SOURCE_RECORD.md](../data/raw/SOURCE_RECORD.md)). No SG data, logs, credentials or systems.
 - **Your own files** ("Import new data", D-060) are the user's own data, not part of the AEGIS datasets. They stay on this PC, in `data/imported/`, which git ignores (D-061). Nothing is sent to an external service. The user is responsible for what they put in them (§7.2).
-- No data is sent to an external service. The app makes no calls to AI models or web APIs at run time (SRS NFR-07).
+- No data is sent to an external service by the pipeline: loading, checks, detection, explanations, review rules and evidence make no calls to AI models or web APIs (SRS NFR-07).
+- **Two exceptions, both decided by the user** and both limited to public BIS data:
+  - **AI suggestion (D-070):** when a reviewer clicks "Ask AI for a suggestion", the public BIS numbers of that one alert and its earlier decisions (no names, no emails) are sent to the Anthropic API. This relaxes CLAUDE.md rule 1 ("no LLM calls on data") for this feature only. It is optional, needs a key the user creates, and is off online (§7.3).
+  - **Online demo (D-063):** the host (Cloudflare tunnel or Render) receives the app and the public BIS data. The answer key is never copied there.
 - Streamlit usage statistics are switched off (`.streamlit/config.toml`, D-032). The first-launch email question can be skipped with Enter.
 - The new interface loads nothing from the internet: fonts are stored locally and the built bundle contains no external address (tests `test_web_static.py::test_FR_UI_dist_css_fonts_are_local`, `test_FR_UI_dist_bundle_has_no_external_calls`).
 - The raw downloads are never modified; datasets are built by scripts and versioned.
@@ -37,11 +40,14 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 |---|---|---|
 | Six stages, CLI, 9 UI pages (new React app + classic Streamlit app) | Implemented and tested (React pages Practice results, All past checks, Reviewer timing test, Trends over time, Settings & changes: finished in batch B6/B7; their browser walk is part of the final UI QA) | [TRACEABILITY.md](TRACEABILITY.md), [qa/TEST_REPORT.md](../qa/TEST_REPORT.md) |
 | Methods M0 (data-quality rules), M1 (stale, cross-series), M2 (robust z-score), M3 (change-point, PELT), M4 (peer divergence) | Implemented and tested | [METHODS.md](METHODS.md), `tests/test_detection.py` |
-| **M5 Isolation Forest** (optional, SRS FR-DET-06, priority S) | **Not built.** The profile has it switched off (`iforest.enabled: false`). Windows on the build PC blocks a scikit-learn file; scikit-learn is imported only if M5 is switched on (D-014, D-028). If someone switches it on, the method is logged as skipped. | `aegis/detection/__init__.py` |
+| **M5 isolation forest** (optional, SRS FR-DET-06, priority S) | **Implemented and tested** (D-067). Written with numpy only, because Windows on the build PC blocks scikit-learn (D-014). Off in profile v1.0, **on in profile v1.1** (the active profile; official runs of 15 December). Alerts are "For info" (Low), reason `UNUSUAL_COMBINATION`. Limits: §5. | `aegis/detection/iforest.py`; `tests/test_iforest.py` (16 tests), `tests/test_m5_qa.py`, `tests/test_ui_m5_classic.py`; [METHODS.md](METHODS.md) §5b |
 | **CUSUM** change-point (named as an alternative in SRS FR-DET-04) | **Not implemented.** Only PELT works. Selecting `algorithm: cusum` logs the method as skipped with a reason (D-028). | [METHODS.md](METHODS.md) §4 |
 | Readable report | **HTML only** (`report.html`, works offline). No PDF: no PDF library installed; the checklist records the PDF item as an exclusion with that reason. A PDF can be made with the browser's "Print → Save as PDF" (D-020). | [EVIDENCE_FIELDS.md](EVIDENCE_FIELDS.md) §3.8 |
-| Authentication, access control | **Not implemented** (out of scope). Typed reviewer ID, role chosen in a selector (A2). Only the Reviewer role ("Business reviewer" in the classic app) can save decisions and only the Control owner can change settings, but anyone can choose any role (§7.1). | `tests/test_api_b4.py::test_FR_UI_11_only_a_reviewer_saves` |
-| RV-03 second review of accepted app proposals (SRS FR-REV-07, C) | **Not applicable / not implemented**: AEGIS never proposes a status, so there is nothing to second-review. | – |
+| Authentication, access control | **Not implemented** (out of scope). Email sign-in = identification only (no password, no email sent, D-065); role chosen in a selector (A2). Only the Reviewer role ("Business reviewer" in the classic app) can save decisions and only the Control owner can change settings, but anyone can type any email and choose any role (§7.1, §7.3). | `tests/test_identity.py`, `tests/test_identity_security.py`; `tests/test_api_b4.py::test_FR_UI_11_only_a_reviewer_saves` |
+| AI suggestion for reviewers (D-070) | **Implemented and tested with a mocked API** (the tests replace the Anthropic service by a fake answer). One real call is to be checked by the Lead with the user's key. Suggestion only; a person saves every decision. | `api/assist.py`; `tests/test_ai_assist.py` (20 tests), `tests/test_evidence_ai_log.py` |
+| RV-03 second review of accepted proposals (SRS FR-REV-07, C) | **Implemented for the AI suggestions** (D-070): share of suggestions accepted unchanged against a limit of 80%; ALERT at or above it. It is a warning on the Proof folder page; no sample is drawn and no second review is forced. | `tests/test_ai_assist.py::test_rv03_maths_and_alert_threshold`; Proof folder card "AI suggestions in this check" |
+| French version (D-066) | Implemented and tested in the browser (every page, 1280 and 390 px). Engine texts stay in English (§7.3). | `tests/browser/signin_fr_smoke.py`; [qa/UI_QA_REPORT.md](../qa/UI_QA_REPORT.md) §7 |
+| Online demo (D-063, D-064) | Implemented and tested (public mode, passcode, masking). Cloudflare quick tunnel used; Render files ready but not deployed by the team yet. | `tests/test_public_mode.py`, `tests/browser/online_smoke.py`; [qa/UI_QA_REPORT.md](../qa/UI_QA_REPORT.md) §6 |
 | Deferred reminders and escalation (RV-02, FR-REV-05) | Implemented: overdue Deferred ("Decide later") alerts shown on the You decide page (classic: Review page); flagged for escalation after 14 days (profile). No e-mail or automatic notification. | `tests/test_pipeline_review.py` |
 | Governed threshold change (FR-GOV-03) | Implemented and tested: new profile version, non-regression run, change log, activation. Approval is recorded as a requester ID and reason; there is no separate approver sign-off step with authentication. | `tests/test_e2e.py` |
 | Scheduled runs (§4.11) | Documented command only (A4). | [README.md](../README.md) §8 |
@@ -62,13 +68,21 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 - **Alert consolidation** (D-027): a one-off value is reported once (the move back next quarter is recorded inside the alert), and follow-on alerts at the end of an episode are folded into the episode alert (`also_flagged`). Nothing is lost, but a reviewer must open the alert to see the folded evidence.
 - **Out-of-limits values** are filed under AN03 with reason `OUT_OF_LIMITS` because the brief's catalogue has no separate code (D-012).
 - **Evidence-gap alert AN08** is a run-level alert stored in the evidence folder, not in the frozen alert file (D-007, D-022).
+- **M5 isolation forest** ([METHODS.md](METHODS.md) §5b):
+  - It says that a country's combination of movements in a quarter is rare; it does **not** say which number is off. A person must look at the "What moved this quarter" table.
+  - The limit 0.70 is a reasoned choice on one reference dataset (about 1% of quarters, same 4 alerts with seeds 42, 7 and 123), not a statistical guarantee. The next score on the reference data is 0.69, so there is no natural gap at 0.70. On other data it must be checked again.
+  - One forest is built on all countries and quarters together. Changing a few values (as in the practice data) can move the scores of other quarters a little: the 4 M5 alerts of the reference run do not appear in the practice run, and the practice run has 1 M5 alert that matches no hidden mistake and is not in the reference run.
+  - Usual ranges use each country's whole history, so one very large movement (COVID) widens them a little for every quarter. A one-off value can make two quarters unusual (the move and the move back); M5 does not merge them as M2 and M4 do.
+  - The first quarter (2010-Q1) and any quarter with a missing movement are skipped and logged; a country with fewer than 12 complete quarters is not scored.
+  - M5 alerts are always Low ("For info"), so they rank after every Medium alert, even when they are the only signal (e.g. Spain 2012-Q4, rank 45 of 45).
 
 ## 6. Evaluation limits
 
-- **Official results:** test run `RUN-20261214-152922-test-592b`: 11 of 11 deliberate changes found (recall 100%), precision 23 of 82 alerts = 28.0% (12 of 54 alert groups = 22.2%) ([evaluation.md](../runs/RUN-20261214-152922-test-592b/evaluation.md)).
-- **Low precision is mostly genuine data:** all 59 alerts that match no deliberate change have the same alert ID as an alert on the untouched reference run (COVID 2020, rebound 2021, inflation 2021–23). They are possible genuine movements, not assumed false positives ([REFERENCE_RUN_NOTES.md](REFERENCE_RUN_NOTES.md)).
+- **Official results (profile v1.1):** practice run `RUN-20261215-145950-test-4bf3`: 11 of 11 deliberate changes found (recall 1.0), precision 25 of 85 alerts = 0.2941 (13 of 55 alert groups = 0.2364) ([evaluation.md](../runs/RUN-20261215-145950-test-4bf3/evaluation.md)). Previous official run (profile v1.0) `RUN-20261214-152922-test-592b`: 11 of 11, precision 23 of 82 = 0.2805 (12 of 54 groups).
+- **Low precision is mostly genuine data:** 59 of the 60 alerts that match no deliberate change have the same alert ID as an alert on the untouched reference run (COVID 2020, rebound 2021, inflation 2021–23). They are possible genuine movements, not assumed false positives ([REFERENCE_RUN_NOTES.md](REFERENCE_RUN_NOTES.md) §6). The 60th is an M5 alert (§5).
+- **M5 adds little to recall here.** M5 was among the methods that found 1 of the 2 sustained level shifts; the other methods found both anyway. Its value is as extra evidence on quarters other methods cannot score (reference: Spain 2012-Q4).
 - **One test set, 11 errors.** The result comes from one seeded set of 11 errors (seed 20261214, D-016). With other positions or sizes, results may differ. Level-shift errors were placed on CREDIT and RATIO only (D-016), so detection of level shifts on GAP is not tested by the official test set.
-- **No tuning on the register.** Thresholds were calibrated on the reference data only; recall met the target, so no profile change was made after evaluation (D-034).
+- **No tuning on the register.** Thresholds, including the M5 limit 0.70, were calibrated on the reference data only; recall met the target, so no profile change was made after evaluation (D-034, D-067).
 - **Matching rule** fixed before the first comparison ([config/matching_rule_v1.0.yaml](../config/matching_rule_v1.0.yaml)); an alert one quarter after the last changed quarter still counts as a match (a wrong value also moves the next quarter's change). An AN07 alert matches an error on the other series of the same country (D-015, D-029).
 
 ## 7. Other limitations
@@ -78,7 +92,7 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 - **Data age:** the load check LD-05 warns when the BIS download is older than 400 days (profile). The run continues.
 - **Fixed series grid:** the profile expects quarterly data (`YYYY-Qn`). Monthly or daily data would need code changes.
 - **Integrity, not protection:** SHA-256 fingerprints detect changes to evidence files; they do not prevent them. There is no digital signature or write-protected storage.
-- **No authentication, local-only access:** both apps listen only on this PC (new app: `127.0.0.1`, foreign host names refused, D-043; classic app: `localhost`, `.streamlit/config.toml`), so nobody on the network can open them; this compensates for the missing login, but also means it cannot be shared as a team service without adding authentication first.
+- **No authentication, local-only access:** both apps listen only on this PC (new app: `127.0.0.1`, foreign host names refused, D-043; classic app: `localhost`, `.streamlit/config.toml`), so nobody on the network can open them; this compensates for the missing password, but also means it cannot be shared as a team service without real authentication first. The online demo (§7.3) is a separate copy protected by a team passcode.
 - **Single user, local:** no multi-user locking. Two people saving decisions on the same run at the same time from two app windows is not tested.
 - **Retention is recorded, not enforced:** AEGIS writes `retention_until` but never deletes or archives runs.
 - **`run.json`** is written twice (RUNNING at start, final status at the end) so a crash leaves a visible status; afterwards it is never changed (D-013).
@@ -87,8 +101,8 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 
 The new app (`run_app.bat`, <http://localhost:8501>) changes the screens only; the business logic in `aegis/` is unchanged ([05_UI_REDESIGN.md](05_UI_REDESIGN.md) §2). Its own limits:
 
-- **No login.** The role is chosen in the "You are:" selector in the top bar and remembered by the browser. The web API checks the role it receives: only **Reviewer** may save decisions or close the review (D-051), only **Control owner** may ask for a settings change or go back to an older version (D-055); other roles get a refusal (403) and see read-only forms. Because anyone can pick any role, this check prevents mistakes; it is not security.
-- **Who closed the review and who asked for the comparison are in the server log only.** The person's name typed for "Close the review and update the proof folder" and for "Open the answer card and compare" is written to the server window (log), not to the proof folder, because the `aegis` functions have no parameter for it and `aegis/` is frozen (D-049, D-053). Each decision in the proof folder still keeps its own reviewer ID; "Lock the answers" keeps its name in `frozen.json`.
+- **Sign-in is not a login.** You type an email; nothing checks it (§7.3). The role is chosen in the "You are:" selector in the top bar and remembered by the browser. The web API checks the role it receives: only **Reviewer** may save decisions or close the review (D-051), only **Control owner** may ask for a settings change or go back to an older version (D-055); other roles get a refusal (403) and see read-only forms. Because anyone can pick any role, this check prevents mistakes; it is not security.
+- **Who closed the review and who asked for the comparison are in the server log only.** The sign-in email of the person who clicks "Close the review and update the proof folder" or "Open the answer card and compare" is written to the server window (log), not to the proof folder, because the `aegis` functions have no parameter for it and `aegis/` is frozen (D-049, D-053). Each decision in the proof folder still keeps its own reviewer (the email); "Lock the answers" keeps the email in `frozen.json`.
 - **Background work is kept in memory.** Starting a check, running it again and a settings change run as background jobs held in the server's memory, one at a time ([API.md](API.md) §3). If the server is stopped (black window closed, Ctrl+C, PC restart) during a check, that check stays **RUNNING** in its `run.json` for ever and the page says AEGIS lost track of it. Nothing is lost or overwritten: the steps done so far are saved; start a new check. A RUNNING folder is never reused or repaired.
 - **This PC only.** The app answers only on `127.0.0.1`; requests addressed to another host name are refused (D-043). It cannot be shared on a network without adding a login first.
 - **Prebuilt interface.** `web/dist` is committed, so no Node.js is needed to use the app. Any change to `web/src/` needs a rebuild with Node.js (`cd web`, `npm ci`, `npm run build`). Nothing checks automatically that `web/dist` matches the latest `web/src/` (a test only checks that the build contains the menu labels and logo, `test_web_static.py::test_FR_UI_dist_bundle_is_current`): whoever changes `web/src/` must rebuild and commit `web/dist`.
@@ -108,8 +122,39 @@ Added at the user's request (D-060, D-061, D-062; web API [API.md](API.md) §10;
 - **The load record still lists the BIS source addresses.** In the proof folder of a check on your own file, `stage1_load.json` still lists the BIS download addresses of the profile, because `aegis` is frozen. The app shows the upload instead (original file name, who uploaded it), and the meta file next to the saved copy records "user upload" (D-062). Read the proof folder with this in mind.
 - **Only the original data can be downloaded as an example.** The practice file, the raw downloads and the answer key are never served (D-062, `test_D060_example_file_download_public_reference_only`).
 - **The user is responsible for the content.** AEGIS does not check where an imported file comes from or whether it may be used. Do not import confidential or personal data. The rule "public BIS data only" applies to the original and the practice data; imported files are the user's own and stay on this PC.
-- **Files are kept, never deleted.** Each upload is a new copy in `data/imported/`; nothing is overwritten or removed automatically. Delete old copies by hand if needed. These files are git-ignored and are not part of the submission (`test_D060_imported_user_files_are_git_ignored`). Each check of an imported file also keeps a copy of the file inside its own run folder (`runs/<run_id>/input/`), as for every run, so that it can be run again; run folders other than the three official runs are git-ignored too.
+- **Files are kept, never deleted.** Each upload is a new copy in `data/imported/`; nothing is overwritten or removed automatically. Delete old copies by hand if needed. These files are git-ignored and are not part of the submission (`test_D060_imported_user_files_are_git_ignored`). Each check of an imported file also keeps a copy of the file inside its own run folder (`runs/<run_id>/input/`), as for every run, so that it can be run again; run folders other than the six committed official runs (three with profile v1.1, three previous ones with v1.0) are git-ignored too.
 - **New app only.** The classic Streamlit app has no import page.
+
+### 7.3 Sign-in, online masking, AI suggestion, French – limits
+
+**Email sign-in** (D-065, D-069; [API.md](API.md) §12):
+- **Identification, not proof of identity.** No password, no confirmation email. Anyone can type anyone's address. The records say which email was typed, not who sat at the keyboard.
+- **Plain ASCII work emails only.** Addresses with accents, international domain names, an underscore in the domain or characters such as `'` or `&` are refused (defect D-21 fix), so a few real addresses cannot be used.
+- **Sign in again** after 12 hours, and on this PC after each restart of the app unless `AEGIS_SESSION_SECRET` is set.
+- **Settings changes: requester = approver.** In the app, `requested_by` and `approved_by` are both the signed-in Control owner. This records who did it; it is **not** a four-eyes (two-person) approval. The command line still takes a typed `--requested-by`.
+- **"Who will follow up?"** (Decide later) stays a free text field: it names another person, not the one deciding (D-068).
+- Earlier records (official runs, previous decisions) keep the names typed before sign-in existed (e.g. `lead-official`, `aegis-lead`).
+- The classic Streamlit app has no sign-in and still asks for a typed ID.
+
+**Online demo: masking** (D-064, D-069):
+- Online, other people's emails are masked (`a***@domain`) in every answer and download, including ZIP files. Masking finds addresses with the same pattern as sign-in, so every address that can sign in is masked (D-21 fix).
+- Partial downloads ("byte ranges", the HTTP `Range` header) are ignored online and the full masked file is sent, so masking cannot be bypassed piece by piece (D-20 fix).
+- A masked download is not byte-identical to the stored file, so its SHA-256 no longer matches the manifest. Check integrity with **Check nothing was changed** (done on the server, on the stored files) or on the team PC, where nothing is masked.
+- The online storage is temporary (restarts erase new checks and decisions); the team passcode protects writing, not reading; behind Render the per-client brake on wrong passcodes can be bypassed with forged addresses, the global brake still applies ([qa/UI_QA_REPORT.md](../qa/UI_QA_REPORT.md) §6). Use a long passcode.
+
+**AI suggestion** (D-070, D-071; [API.md](API.md) §13):
+- **A suggestion, never a decision.** The model can be wrong, or too sure of itself. It sees only the numbers of one alert; it does not know BIS release notes or national news unless they are in the data. The person must check before saving.
+- **External service.** Public BIS data of the alert goes to the Anthropic API (US company). Needs internet, an API key and API credit (about 1 US cent per suggestion, team estimate). Off online and on any PC without the key. No local model in v1 (`provider: local` is a placeholder; [ROADMAP_V2.md](ROADMAP_V2.md)).
+- **Not reproducible like detection.** The same question can get a different answer later. That is why every call (exact text sent, full answer, model) is logged in `ai_suggestions.jsonl`, and why the AI is kept out of alerts, scores and replay.
+- **Tested with a mocked API.** The automated tests use a fake answer; a real call depends on the user's key and was not part of the automated suite.
+- **RV-03 is a warning only.** It counts how often suggestions were accepted unchanged and shows ALERT at 80% or more. It does not stop anyone and draws no sample. With few suggestions, the percentage means little.
+- **The AI log joins the proof folder at the next "Close review".** Until then it sits in the run folder, outside the latest evidence version ("in latest evidence: no").
+- **Key handling is manual.** The key lives in `secrets.local.env` (git-ignored, also left out of the online image) or in an environment variable. Whoever has the PC can read it. Never commit or share it; revoke it in the Anthropic account if it leaks.
+
+**French** (D-066):
+- Screens, buttons, help texts and fixed messages (including the review error messages) are translated. **Alert summaries and other texts written by the engine (or by the AI suggestion), and every proof-folder file, stay in English**, tagged "Texte d'origine (anglais)" in French, because they are the fingerprinted official record.
+- The command line, the reports (`report.html`, `evaluation.md`), the documentation and the classic Streamlit app are English only.
+- The translation was checked by the team and by automated scans for left-over English, not by a professional translator.
 
 ## 8. Unresolved decisions and open questions
 
@@ -118,10 +163,12 @@ Added at the user's request (D-060, D-061, D-062; web API [API.md](API.md) §10;
 | 1 | Is 5 years the right evidence retention period? | 5 years in the profile (A1) | SG GSC |
 | 2 | HTML or PDF readable report? | HTML only; PDF via the browser (D-020) | SG GSC |
 | 3 | May jury members or classmates act as reviewers in the reviewer-time test? | Not decided; no real session yet | SG GSC / team |
-| 4 | Is a local app acceptable for the MPIT rollout, or is a shared service needed? | Local app + CLI. A thin web API now exists (`api/`, [API.md](API.md)), but only for this PC: a shared service would need a login, a job store that survives restarts and multi-user locking first (§7.1) | SG GSC / MPIT |
-| 5 | Should M5 (Isolation Forest) be added? | Not built (D-014) | Model/data specialist |
+| 4 | Is a local app acceptable for the MPIT rollout, or is a shared service needed? | Local app + CLI, plus a temporary online demo. A shared service would need real authentication, a job store that survives restarts and multi-user locking first (§7.1, §7.3) | SG GSC / MPIT |
+| 5 | Should M5 (isolation forest) stay on, and is the limit 0.70 right? | Built and on in profile v1.1 (D-067); limit set on the reference data only | Model/data specialist |
+| 5b | May an external AI service see the data in production, or only a local model? | Anthropic API for the demo only (public data, D-070); local model planned ([ROADMAP_V2.md](ROADMAP_V2.md)) | SG GSC / data protection |
+| 5c | Is identification by email enough, or is real sign-in (company single sign-on) needed? | Email only (D-065) | SG GSC / MPIT |
 | 6 | Should thresholds differ per country? | One threshold per method; proposal only | Control owner |
-| 7 | The 11 open-question alert groups of the reference run (e.g. Germany 2014-Q4, UK 2025-Q1) | Not reviewed | Business reviewer ([REFERENCE_RUN_NOTES.md](REFERENCE_RUN_NOTES.md) §5) |
+| 7 | The 12 open-question alert groups of the reference run (e.g. Germany 2014-Q4, UK 2025-Q1, Spain 2012-Q4) | Not reviewed | Business reviewer ([REFERENCE_RUN_NOTES.md](REFERENCE_RUN_NOTES.md) §5) |
 | 8 | Real reviewer-time measurement | Not done yet | Team, before submission |
 
 ## 9. Responsibilities, dependencies and failure handling (brief §6.3)
@@ -129,9 +176,9 @@ Added at the user's request (D-060, D-061, D-062; web API [API.md](API.md) §10;
 **Responsibilities.** Roles and what they do in AEGIS: [01_ANALYSIS.md](01_ANALYSIS.md) §3 (Production analyst, Business reviewer, Control owner, Internal reviewer/auditor, Model/data specialist). Each control has an owner and a reviewer role in [config/control_catalogue_v1.1.yaml](../config/control_catalogue_v1.1.yaml). The profile owner is the Control owner (`profile.owner_role`); the matching rule owner is the Model/data specialist.
 
 **Dependencies.**
-- Python 3.11+ (tested 3.12.10) and the pinned libraries in [requirements.txt](../requirements.txt): pandas, numpy, scipy, ruptures (change-point), PyYAML, pydantic (settings validation), Jinja2 (HTML report), streamlit and plotly (classic interface), fastapi, uvicorn and httpx (web API of the new interface and its tests, D-041), pytest (tests), tzdata (Paris time zone on Windows). scikit-learn is listed only for the optional M5 and is never imported unless M5 is switched on.
+- Python 3.11+ (tested 3.12.10) and the pinned libraries in [requirements.txt](../requirements.txt): pandas, numpy, scipy, ruptures (change-point), PyYAML, pydantic (settings validation), Jinja2 (HTML report), streamlit and plotly (classic interface), fastapi, uvicorn and httpx (web API of the new interface and its tests, D-041), anthropic (the optional AI suggestion only, D-070), pytest (tests), tzdata (Paris time zone on Windows). M5 uses numpy only; scikit-learn is never imported (D-067).
 - Node.js: **not** needed to use AEGIS (the interface is prebuilt in `web/dist`); only to rebuild it after a change in `web/src/` (`npm ci`, `npm run build`).
-- Data: the two BIS bulk downloads of 14 December 2026 in `data/raw/`. No network access is needed at run time.
+- Data: the two BIS bulk downloads of 14 December 2026 in `data/raw/`. No network access is needed at run time, except for the optional AI suggestion.
 - Internal: stages exchange data through defined contracts ([INTERFACES.md](INTERFACES.md)); the interface and the CLI call the same pipeline.
 
 **Failure handling** (brief Appendix C.1; each failure leads to a stated response, so an incomplete result is never shown as a successful run):
@@ -150,4 +197,4 @@ Added at the user's request (D-060, D-061, D-062; web API [API.md](API.md) §10;
 
 ## 10. Open defects
 
-See [qa/DEFECTS.md](../qa/DEFECTS.md). At the time of writing, no Blocker or Major defect is open.
+See [qa/DEFECTS.md](../qa/DEFECTS.md). At the time of writing (15 December, afternoon): D-20 and D-21 (Major, online masking) are fixed and Verified by QA. Three Minor defects are open: D-22 (an unusual sign-in return address shows a page error instead of going home; no redirect leaves the site), D-23 (an unexpected AI error gives a generic message and is not logged) and D-24 (with a non-default governance settings file, runs and the Settings screen can read different files). No Blocker or Major defect is open.
