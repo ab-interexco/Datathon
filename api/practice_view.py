@@ -51,7 +51,8 @@ def evaluation_payload(run_dir: Path) -> dict:
     is_frozen = isinstance(frozen, dict)
     is_evaluated = isinstance(evaluation, dict)
     # the same conditions aegis checks (freeze.py / evaluate.py), shown before the person clicks
-    can_freeze = (not is_frozen and ident.get("status") == "COMPLETED" and alerts_file.is_file())
+    can_freeze = (not is_frozen and ident.get("status") == "COMPLETED" and alerts_file.is_file()
+                  and imported_refusal(run_dir) is None)
     can_evaluate = (is_frozen and not is_evaluated and alerts_unchanged is True
                     and (not practice_ds or ident.get("dataset") == practice_ds))
     return json_safe({
@@ -70,6 +71,25 @@ def evaluation_payload(run_dir: Path) -> dict:
         "frozen": frozen if is_frozen else None,
         "evaluation": evaluation if is_evaluated else None,
     })
+
+
+def imported_refusal(run_dir: Path) -> Optional[str]:
+    """For a run on an imported file (D-060): the refusal aegis' evaluate gives for a run on another
+    dataset than the practice data (same wording), so it is refused before freezing too; else None.
+    Other datasets keep aegis' own behaviour unchanged."""
+    ident = read_json(Path(run_dir) / "run.json")
+    ds = ident.get("dataset") if isinstance(ident, dict) else None
+    try:
+        from api.imports_view import load_import_settings
+
+        key = load_import_settings()["dataset_key"]
+    except Exception:  # noqa: BLE001 - no import settings: no imported runs to refuse
+        return None
+    if ds != key:
+        return None
+    want = (_matching_rule_meta(run_dir) or {}).get("applies_to_dataset") or "test"
+    return (f"Run {Path(run_dir).name} is on the '{ds}' dataset; the error register describes the "
+            f"'{want}' dataset.")
 
 
 def do_freeze(run_dir: Path, by: str) -> dict:

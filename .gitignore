@@ -11,3 +11,7 @@ _scratch_runs_archive/
 !runs/RUN-20261214-152919-reference-539c/
 !runs/RUN-20261214-152922-test-592b/
 !runs/RUN-20261214-152928-reference-7c3d/
+
+# Imported user files (D-060): kept on this PC, never pushed by accident
+data/imported/*
+!data/imported/README.md

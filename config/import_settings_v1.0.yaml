@@ -1,0 +1,22 @@
+# AEGIS "Import new data" settings (decision D-060). Owner: pipeline-engineer.
+# Read by api/imports_view.py only (the aegis package is unchanged). Paths are relative to the
+# project root. Tests can point elsewhere with the environment variables AEGIS_IMPORT_SETTINGS
+# (this file) and AEGIS_IMPORTS_DIR (the folder below).
+#
+# These are only quick checks the load stage cannot make before it starts (empty file, file type,
+# size, text encoding, missing columns). Every other rule (LD-01..05 load checks, DQ quality checks)
+# is applied by the normal pipeline with its own messages.
+
+import_settings:
+  version: "1.0"
+  folder: data/imported            # saved uploads: <name>_<YYYYMMDD-HHMMSS>.csv + .meta.json, never overwritten
+  allowed_extensions: [.csv]
+  max_bytes: 10485760              # 10 MB
+  encoding: utf-8                  # a UTF-8 byte order mark (BOM) is tolerated
+  # Same 7 columns as the AEGIS data files (data/reference/reference_v1.meta.json "columns" and
+  # profile load.required_columns). Listed here so the pre-check does not depend on a data file.
+  required_columns: [series_id, country, series, source_dataset, unit, period, value]
+  max_name_chars: 40               # length kept from the original file name in the saved name
+  template_rows: 3                 # example rows of the template, copied from the reference file
+  template_dataset: reference      # app settings dataset whose file gives the template rows
+  dataset_key: imported            # dataset name of runs on an imported file

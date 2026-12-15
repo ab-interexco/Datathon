@@ -14,11 +14,20 @@ from api import views
 
 
 # --------------------------------------------------------------------------- runs list filters
+# Evidence statuses written by aegis (completeness.json / FR-EVD-10); used to validate the filter.
+from aegis.evidence.checklist import PACK_COMPLETE, PACK_INCOMPLETE  # noqa: E402
+
+EVIDENCE_STATUSES = {PACK_COMPLETE, PACK_INCOMPLETE}
+
+
 def filter_runs(rows: list[dict], *, dataset: Optional[str] = None, status: Optional[str] = None,
                 q: Optional[str] = None, replay_of: Optional[str] = None, replays: Optional[str] = None,
-                date_from: Optional[str] = None, date_to: Optional[str] = None) -> list[dict]:
+                date_from: Optional[str] = None, date_to: Optional[str] = None,
+                evidence_status: Optional[set] = None, min_completion: Optional[float] = None) -> list[dict]:
     """Filters only filter (order unchanged: newest first). Dates compare the YYYY-MM-DD part of
-    started_at; comma lists allowed for dataset and status."""
+    started_at; comma lists allowed for dataset and status. ``evidence_status``: set of evidence
+    statuses; ``min_completion``: keep runs whose completion_pct >= it (a run without a completion
+    value is dropped, as the classic Runs page does)."""
     ds = {x.strip() for x in (dataset or "").split(",") if x.strip()}
     sts = {x.strip().upper() for x in (status or "").split(",") if x.strip()}
     text = (q or "").strip().lower()
@@ -34,6 +43,15 @@ def filter_runs(rows: list[dict], *, dataset: Optional[str] = None, status: Opti
             continue
         if replays == "only" and not r.get("replay_of"):
             continue
+        if evidence_status and (r.get("evidence_status") or "").upper() not in evidence_status:
+            continue
+        if min_completion is not None:
+            try:
+                pct = float(r.get("completion_pct"))
+            except (TypeError, ValueError):
+                pct = -1.0
+            if pct < min_completion:
+                continue
         day = (r.get("started_at") or "")[:10]
         if date_from and (not day or day < date_from):
             continue

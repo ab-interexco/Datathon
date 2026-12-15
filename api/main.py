@@ -29,7 +29,7 @@ import mimetypes
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
@@ -38,7 +38,7 @@ from starlette.routing import Match
 
 from aegis.version import AEGIS_VERSION
 from api import API_VERSION
-from api import alerts_view, evidence_view, jobs, more_view, practice_view, review_view, views
+from api import alerts_view, evidence_view, imports_view, jobs, more_view, practice_view, review_view, views
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 WEB_DIST = PROJECT_ROOT / "web" / "dist"
@@ -176,13 +176,28 @@ def health() -> dict:
 @app.get("/api/runs", tags=["runs"])
 def get_runs(dataset: Optional[str] = None, status: Optional[str] = None, q: Optional[str] = None,
              replay_of: Optional[str] = None, replays: Optional[str] = None,
-             date_from: Optional[str] = None, date_to: Optional[str] = None):
+             date_from: Optional[str] = None, date_to: Optional[str] = None,
+             evidence_status: Optional[str] = None, min_completion: Optional[str] = None,
+             evidence: Optional[str] = None):
     """All saved checks, newest first (aegis.pipeline.runs.list_runs; FR-UI-05). Optional filters
     (B6): dataset, status (comma lists), q (free text), replay_of, replays=exclude|only,
-    date_from/date_to (YYYY-MM-DD, on started_at)."""
+    date_from/date_to (YYYY-MM-DD, on started_at); (D-13, classic Runs page parity)
+    evidence_status=COMPLETE|INCOMPLETE (comma list; ``evidence`` = same) and min_completion=0..100."""
     from aegis.pipeline.runs import list_runs
 
     fields = []
+    ev_raw = evidence_status if evidence_status is not None else evidence
+    ev_set = {x.strip().upper() for x in (ev_raw or "").split(",") if x.strip()}
+    if ev_set - more_view.EVIDENCE_STATUSES:
+        fields.append({"field": "evidence_status", "message": "Use COMPLETE or INCOMPLETE."})
+    min_pct = None
+    if min_completion is not None and min_completion.strip() != "":
+        try:
+            min_pct = float(min_completion)
+        except ValueError:
+            min_pct = None
+        if min_pct is None or min_pct != min_pct or not 0 <= min_pct <= 100:
+            fields.append({"field": "min_completion", "message": "Please give a number from 0 to 100."})
     for name, v in (("date_from", date_from), ("date_to", date_to)):
         if v and not _is_day(v):
             fields.append({"field": name, "message": "Please give a date like 2026-12-14."})
@@ -192,7 +207,8 @@ def get_runs(dataset: Optional[str] = None, status: Optional[str] = None, q: Opt
         return _error(422, "Some values are missing or not valid.", fields=fields)
     rows = [views.run_list_row(r) for r in list_runs()]
     return more_view.filter_runs(rows, dataset=dataset, status=status, q=q, replay_of=replay_of,
-                                 replays=replays, date_from=date_from, date_to=date_to)
+                                 replays=replays, date_from=date_from, date_to=date_to,
+                                 evidence_status=ev_set or None, min_completion=min_pct)
 
 
 def _is_day(v: str) -> bool:
@@ -219,6 +235,7 @@ class StartRunBody(BaseModel):
     dataset: str = ""
     run_by: str = ""
     profile_version: Optional[str] = None
+    import_id: Optional[str] = None  # dataset "imported" (D-060): which saved import to check
 
 
 def _settings_error(exc: Exception) -> HTTPException:
@@ -241,9 +258,20 @@ def start_run(body: StartRunBody) -> JSONResponse:
     dataset = (body.dataset or "").strip()
     run_by = (body.run_by or "").strip()
     fields: list[dict] = []
-    if dataset not in app_settings.datasets:
+    imp_settings = _import_settings_or_none()
+    imp_key = imp_settings["dataset_key"] if imp_settings else None
+    input_path = meta_path = None
+    if imp_key and dataset == imp_key:
+        found = imports_view.find_import((body.import_id or "").strip(), imp_settings)
+        if not (body.import_id or "").strip():
+            fields.append({"field": "import_id", "message": "Please choose or import the file to check."})
+        elif found is None:
+            fields.append({"field": "import_id", "message": f"No imported file with the ID {body.import_id}."})
+        else:
+            input_path, meta_path = str(found[0]), str(found[1])
+    elif dataset not in app_settings.datasets:
         fields.append({"field": "dataset", "message": "Please choose the data to check: "
-                       + " or ".join(app_settings.datasets) + "."})
+                       + " or ".join(list(app_settings.datasets) + ([imp_key] if imp_key else [])) + "."})
     elif not app_settings.dataset_file(dataset).is_file():
         fields.append({"field": "dataset", "message": "The data file for this choice was not found: "
                        + app_settings.datasets[dataset].file})
@@ -272,7 +300,8 @@ def start_run(body: StartRunBody) -> JSONResponse:
         raise _settings_error(exc) from None
     if jobs.registry.running() is not None:
         return _error(409, "A check is already running. Please wait until it has finished.")
-    request = RunRequest(dataset=dataset, run_by=run_by, profile_path=profile_path)
+    request = RunRequest(dataset=dataset, run_by=run_by, profile_path=profile_path,
+                         input_path=input_path, meta_path=meta_path)
     try:
         job = jobs.registry.start_run(request, runs_root=app_settings.runs_path,
                                       tz=prof.review.timezone)
@@ -314,7 +343,37 @@ def get_datasets() -> list[dict]:
         prof = load_profile(default_profile_path(app_settings))
     except ConfigError as exc:
         raise _settings_error(exc) from None
-    return [views.dataset_info(key, app_settings, prof) for key in app_settings.datasets]
+    out = [views.dataset_info(key, app_settings, prof) for key in app_settings.datasets]
+    imp = _import_settings_or_none()
+    if imp is not None:
+        try:
+            items = imports_view.list_imports(imp)
+        except ConfigError as exc:
+            raise _settings_error(exc) from None
+        out.append(views.json_safe({
+            "key": imp["dataset_key"], "kind": "import", "file_name": None, "file_found": bool(items),
+            "version": None, "rows": None, "countries": list(prof.countries),
+            "country_names": dict(prof.countries),
+            "series": [{"key": k, "unit": v.unit, "label": v.label} for k, v in prof.series.items()],
+            "first_period": prof.periods.first, "last_period": prof.periods.last,
+            "download_date": None, "sha256": None, "derived_from_reference": False, "sources": [],
+            "imports_count": len(items), "latest_import": items[0] if items else None,
+            "required_columns": imp["required_columns"], "allowed_extensions": imp["allowed_extensions"],
+            "max_bytes": imp["max_bytes"],
+            "description": "Your own CSV file in the AEGIS format, imported on this computer. It goes "
+                           "through the same load and quality checks as the original data."}))
+    return out
+
+
+def _import_settings_or_none() -> Optional[dict]:
+    """Import settings (D-060), or None when the file is missing (then no import option)."""
+    from aegis.config import ConfigError
+
+    try:
+        return imports_view.load_import_settings()
+    except ConfigError as exc:
+        log.warning("Import settings not available: %s", exc)
+        return None
 
 
 def _gov_settings() -> Optional[dict]:
@@ -643,6 +702,9 @@ def post_freeze(run_id: str, body: ByBody):
         return bad
     from aegis.evaluation.freeze import FreezeRefused
 
+    refusal = practice_view.imported_refusal(run_dir)
+    if refusal:
+        return _error(409, refusal)
     try:
         out = practice_view.do_freeze(run_dir, body.by.strip())
     except FreezeRefused as exc:
@@ -663,6 +725,9 @@ def post_evaluate(run_id: str, body: ByBody):
     from aegis.evaluation.evaluate import EvaluationRefused
 
     log.info("Evaluation of %s requested by %s", run_id, body.by.strip())
+    refusal = practice_view.imported_refusal(run_dir)
+    if refusal:
+        return _error(409, refusal)
     try:
         return practice_view.do_evaluate(run_dir)
     except (EvaluationRefused, ConfigError, FileNotFoundError) as exc:
@@ -851,8 +916,9 @@ def get_settings() -> dict:
     from aegis.governance.change import active_profile, active_profile_path
 
     try:
-        active = active_profile()
-        prof = load_profile(active_profile_path())
+        gs = _gov_settings()  # same governance file as /api/profiles and /api/changes (D-11)
+        active = active_profile(gs)
+        prof = load_profile(active_profile_path(gs))
     except Exception as exc:  # noqa: BLE001
         raise _settings_error(exc) from None
     return more_view.settings_payload(active, prof)
@@ -983,6 +1049,78 @@ def get_rt_summary_md(label: Optional[str] = None):
     name = f"reviewer_time_results{'_' + label if label else ''}.md"
     return Response(content=md.encode("utf-8"), media_type="text/markdown; charset=utf-8",
                     headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{name}"'})
+
+
+# ---- Import new data (D-060): quick pre-checks + save; the run itself is the normal pipeline
+def _imports_settings():
+    s = _import_settings_or_none()
+    if s is None:
+        raise HTTPException(503, "Importing a file is not available: the import settings file is missing "
+                                 "or not valid.")
+    return s
+
+
+@app.get("/api/imports/template.csv", tags=["imports"])
+def get_import_template():
+    """A CSV template: the column names + a few example rows copied from the reference file."""
+    from aegis.config import ConfigError, load_app_settings
+
+    s = _imports_settings()
+    try:
+        text = imports_view.template_csv(s, load_app_settings())
+    except (ConfigError, OSError) as exc:
+        raise _settings_error(exc) from None
+    return Response(content=text.encode("utf-8"), media_type="text/csv; charset=utf-8",
+                    headers={"Cache-Control": "no-store",
+                             "Content-Disposition": 'attachment; filename="aegis_import_template.csv"'})
+
+
+@app.get("/api/imports", tags=["imports"])
+def get_imports() -> list[dict]:
+    """Imported files, newest first (from their meta files)."""
+    from aegis.config import ConfigError
+
+    s = _imports_settings()
+    try:
+        return views.json_safe(imports_view.list_imports(s))
+    except ConfigError as exc:
+        raise _settings_error(exc) from None
+
+
+@app.post("/api/imports", tags=["imports"])
+async def post_import(file: Optional[UploadFile] = File(None), uploaded_by: str = Form(""),
+                      label: Optional[str] = Form(None)):
+    """Import a CSV file (D-060): quick pre-checks only (empty, file type, size, encoding, columns),
+    then the bytes are saved unchanged with a meta file (hash, rows, columns, who, when). 201."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from aegis.config import ConfigError, load_app_settings, load_profile
+    from aegis.context import default_profile_path
+
+    s = _imports_settings()
+    fields = []
+    if not (uploaded_by or "").strip():
+        fields.append({"field": "uploaded_by", "message": "Please type your name or ID."})
+    data = b""
+    name = ""
+    if file is None or not (file.filename or "").strip():
+        fields.append({"field": "file", "message": "Please choose a file to import."})
+    else:
+        name = file.filename
+        data = await file.read(s["max_bytes"] + 1)
+    if fields:
+        return _error(422, "Some values are missing or not valid.", fields=fields)
+    try:
+        tz = ZoneInfo(load_profile(default_profile_path(load_app_settings())).review.timezone)
+        rec = imports_view.save_import(name, data, uploaded_by.strip(), (label or "").strip() or None,
+                                       datetime.now(tz), s)
+    except imports_view.ImportRefused as exc:
+        return _error(422, "The file cannot be imported.", fields=exc.fields)
+    except ConfigError as exc:
+        raise _settings_error(exc) from None
+    log.info("Imported %s as %s by %s", name, rec["import_id"], uploaded_by.strip())
+    return JSONResponse(status_code=201, headers={"Cache-Control": "no-store"}, content=views.json_safe(rec))
 
 
 @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"],

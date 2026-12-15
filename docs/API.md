@@ -1,6 +1,6 @@
 # AEGIS – Web API (for the React interface)
 
-Version 1.7 · batches B1–B6 (+ D-043…D-054, defect D-07) · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`, `api/review_view.py`, `api/evidence_view.py`, `api/practice_view.py`, `api/more_view.py`
+Version 1.9 · batches B1–B6 + Import new data (D-043…D-060, defects D-07, D-11, D-13) · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`, `api/review_view.py`, `api/evidence_view.py`, `api/practice_view.py`, `api/more_view.py`, `api/imports_view.py`
 
 A thin local API over the existing `aegis` package (docs/05_UI_REDESIGN.md §3). **No business logic lives in the API:** every endpoint calls an existing `aegis` function and returns its result as JSON. Official names (statuses, severities, review statuses, control results) are returned exactly as stored; the interface turns them into simple words (`web/src/lib/words.ts`).
 
@@ -105,7 +105,7 @@ Summary of one run (`load_run` + `run_summary`; FR-UI-01, FR-UI-06). Unknown or 
 ## 3. Endpoints delivered (B2 – Start a check, live progress)
 
 ### POST /api/runs
-Body: `{"dataset": "reference" | "test", "run_by": "<name or ID>", "profile_version": "1.0"?}`.
+Body: `{"dataset": "reference" | "test", "run_by": "<name or ID>", "profile_version": "1.0"?}`, or for your own file (D-060) `{"dataset": "imported", "import_id": "<from POST /api/imports>", "run_by", "profile_version"?}` → `RunRequest(dataset="imported", input_path=<saved csv>, meta_path=<its .meta.json>, …)`; run IDs look like `RUN-20261215-102338-imported-309b`. Extra 422 `import_id` messages: "Please choose or import the file to check." / "No imported file with the ID X."
 Starts `aegis.pipeline.runner.run(RunRequest(dataset, run_by, profile_path))` in a background thread (same call as the CLI and the classic app; NFR-02). Without `profile_version` the runner uses the **active** profile (governance, D-030); with it, the valid profile file of that version from `profile_versions()`.
 
 | Answer | Body |
@@ -152,7 +152,7 @@ Typical sequence of `stages[].status` while running (observed): `running,·,·,�
 All jobs since the server started, newest first (same shape as above) – lets the interface find a running check again after a page reload.
 
 ### GET /api/datasets
-One item per dataset of `config/app_settings_v1.0.yaml`, from its meta file (never any error information) and the active profile:
+One item per dataset of `config/app_settings_v1.0.yaml`, from its meta file (never any error information) and the active profile, **then (D-060) one last item `key: "imported"`, `kind: "import"`** describing the "your own file" option: the same keys (profile countries/series/periods, `file_name`/`rows`/`version` null, `file_found` = at least one import) plus `imports_count`, `latest_import` (an import item, see §10, or null), `required_columns`, `allowed_extensions`, `max_bytes`, `description`. It is left out if the import settings file is missing.
 ```json
 [{"key": "reference", "file_name": "reference_v1.csv", "file_found": true, "version": "v1", "rows": 1188,
   "countries": ["FR", "DE", "IT", "ES", "GB", "US"],
@@ -396,6 +396,7 @@ Zip built in memory (nothing written to disk). Default: the folder `evidence_v<k
 
 ### All past checks – filters on GET /api/runs (FR-UI-05)
 Optional query: `dataset=reference,test` · `status=COMPLETED,FAILED_LOAD` · `q=<text>` (run ID, dataset, started by, status, evidence status, replay_of) · `replay_of=<run_id>` · `replays=exclude|only` · `date_from=YYYY-MM-DD` · `date_to=YYYY-MM-DD` (on `started_at`). Same items as before, newest first. Bad date / `replays` value → 422 with `fields`.
+Since D-13 (classic Runs page parity): `evidence_status=COMPLETE|INCOMPLETE` (comma list, any case; `evidence=` is accepted as the same) and `min_completion=<0–100>` (keeps runs whose `completion_pct` ≥ the value; a run with no completion value is left out, as in the classic page; empty = no filter). Other values → 422 `fields`: `evidence_status` "Use COMPLETE or INCOMPLETE.", `min_completion` "Please give a number from 0 to 100."
 
 ### Practice results (FR-UI-07, FR-EVAL-01…03)
 **Sealed rule (CLAUDE.md §5.3, D-008): the API never opens `data/sealed`.** It reads the run's `frozen.json` / `evaluation.json` and only the `matching_rule` section of the matching-rule file (dataset, version – never the register path). Only `aegis.evaluation.evaluate.evaluate` reads the register, and it refuses an unfrozen run before touching it (checked in its code: `read_frozen` is its first test).
@@ -413,7 +414,7 @@ Optional query: `dataset=reference,test` · `status=COMPLETED,FAILED_LOAD` · `q
 ```
 `can_freeze` / `can_evaluate` repeat the conditions aegis checks (COMPLETED run with alerts, not yet frozen / frozen, not evaluated, alerts unchanged since freezing, dataset = `practice_dataset`) so the screen can grey the buttons; aegis still decides.
 
-`POST /api/runs/{run_id}/freeze` body `{"by": "<name or ID>", "role"?}` → `aegis.evaluation.freeze.freeze(run, frozen_by=by)`: 200 = the frozen record + `already_frozen` (true → nothing written), `ok`, `message` (e.g. "82 alerts frozen; the run can now be evaluated."). Refusal (`FreezeRefused`: run not COMPLETED, no alerts) → 409 verbatim. Empty `by` → 422. aegis allows freezing any dataset; only the practice dataset can then be evaluated.
+`POST /api/runs/{run_id}/freeze` body `{"by": "<name or ID>", "role"?}` → `aegis.evaluation.freeze.freeze(run, frozen_by=by)`: 200 = the frozen record + `already_frozen` (true → nothing written), `ok`, `message` (e.g. "82 alerts frozen; the run can now be evaluated."). Refusal (`FreezeRefused`: run not COMPLETED, no alerts) → 409 verbatim. Empty `by` → 422. aegis allows freezing any dataset; only the practice dataset can then be evaluated. Exception (D-060): a run on an imported file is refused by `freeze` **and** `evaluate` with 409 and the wording aegis' evaluate uses for another dataset: "Run RUN-… is on the 'imported' dataset; the error register describes the 'test' dataset." (nothing written; `can_freeze` false).
 
 `POST /api/runs/{run_id}/evaluate` body `{"by": "<name or ID>"}` → `aegis.evaluation.evaluate.evaluate(run)`: 200 = the evaluation result (same content as `evaluation.json` + `ok`, `message`, `already_evaluated` when it was already saved – then nothing is recomputed). Refusals (`EvaluationRefused`: not frozen, alerts changed since freezing, wrong dataset; missing register/matching rule) → 409 with the aegis message verbatim, e.g. "Run … is not frozen. Freeze it first (…); the register stays sealed until then." `by` is written to the server log only.
 
@@ -450,18 +451,18 @@ aegis has **no monitoring function** (the classic page assembles it from the run
 - `GET /api/changes` → change log (`governance/change_log.jsonl`), newest first: `[{change_id, at, requested_by, approved_by, reason, param, old_value, new_value, profile_id, old_version, new_version, old_file, new_file, new_file_sha256, archived_copy, non_regression: {result, message, baseline, candidate, alerts_added, alerts_removed, …}, activated}]` (empty today).
 - `POST /api/changes` body `{param: "detection.robust_z.threshold", value: 4.0 | "4", requested_by, reason, approved_by?}` → **202** `{job_id, kind: "change", status: "RUNNING"}`. Runs `aegis.governance.change.request_change` in a background job: it creates the new profile version (old one kept, archived), runs the **non-regression check (two reference runs, a few seconds)**, appends the change log and activates the new version only if non-regression passes. Poll `GET /api/jobs/{job_id}` (`stages` is null for this kind): `COMPLETED` → `result` = the change-log record + `ok`, `message`; `REFUSED` → `message` = aegis' `ChangeRefused` text verbatim and `result: {"fields": [{"field": "requested_by"|"reason"|"param"|"value"|null, "message"}]}` (e.g. "'requested by' is required.", "'profile.version' is managed by the workflow and cannot be changed directly.", "Setting 'x' does not exist in the profile …", "'…' already has the value 3.5: nothing to change.", "New value … does not have the same type …"); `FAILED` otherwise. Empty `param` / `value` → 422 at once; another job running → 409. Since D-054 the body also takes `role` (required: `Control owner` / `control_owner`, the classic Governance page rule; any other role → **403** `{"detail": "Only the control owner can request or activate a settings change."}`) and `activate` (bool, default `true`, the classic checkbox "Make the new version active if the non-regression test passes"; `false` → the new version is created and checked but not made active).
 - `POST /api/profiles/activate` (D-053, roll back) body `{version: "1.0" | path: "config/profile_bis_credit_v1.0.yaml", by, reason, role}` → **200** the record appended by `aegis.governance.change.activate_profile` to `governance/active_profile.jsonl` (`{path, version, set_at, set_by, change_id: null, reason}`) + `message: "Version 1.0 is now active."`. Nothing is edited; the previous active record stays. Only files listed as valid by `GET /api/profiles` can be chosen (`path` = their `path` or `file`; `version` = their `version`, the active one first if two files share it). Wrong role → 403 (same message as above). 422 `{detail: "Some values are missing or not valid.", fields}` with `version` "Please choose the settings version to make active." / "There is no valid settings version X.", `path` "There is no valid settings file X.", `by` "Please type your name or ID.", `reason` "A reason is required.". A refusal raised by aegis while loading the profile → 409 with its message verbatim.
-- Governance storage: `GET /api/profiles`, `GET|POST /api/changes` and `POST /api/profiles/activate` use the governance settings file named in the app settings (`governance_settings`), so a scratch `AEGIS_APP_SETTINGS` copy also redirects the change log and active-profile record.
+- Governance storage: `GET /api/profiles`, `GET /api/settings` (since D-11), `GET|POST /api/changes` and `POST /api/profiles/activate` use the governance settings file named in the app settings (`governance_settings`), so a scratch `AEGIS_APP_SETTINGS` copy also redirects the change log and active-profile record. Not redirected (aegis level, D-030, unchanged in this redesign): the runner's default settings version (`aegis.context.default_profile_path`, used by `POST /api/runs` without `profile_version`) and the thresholds of `GET /api/monitoring` read the default governance file `config/governance_v1.0.yaml`. In a normal install it is the same file, so nothing differs.
 
 
 ## 8. Endpoint index
-B1 `GET /api/health` · `GET /api/runs` · `GET /api/runs/{id}` — B2 `POST /api/runs` · `GET /api/jobs` · `GET /api/jobs/{job_id}` · `GET /api/datasets` · `GET /api/profiles` — B3 `GET /api/runs/{id}/alerts` · `GET /api/runs/{id}/alerts.csv` · `GET /api/runs/{id}/alerts/{alert_id}` — B4 `GET /api/review-rules` · `GET|POST /api/runs/{id}/reviews` · `GET /api/runs/{id}/alerts/{alert_id}/reviews` · `POST /api/runs/{id}/close-review` · `GET /api/runs/{id}/feedback.csv` — B5 `GET /api/runs/{id}/evidence` · `POST /api/runs/{id}/verify` · `POST /api/runs/{id}/replay` · `GET /api/runs/{id}/files/{path}` · `GET /api/runs/{id}/evidence/{k}/download` — B6 `GET /api/runs/{id}/evaluation` · `POST /api/runs/{id}/freeze` · `POST /api/runs/{id}/evaluate` · `GET /api/reviewer-time/settings` · `GET|POST /api/reviewer-time/sessions` · `GET /api/reviewer-time/sessions/{id}` · `GET /api/reviewer-time/sessions/{id}/alerts` · `POST /api/reviewer-time/sessions/{id}/decisions` · `GET /api/reviewer-time/sessions/{id}/results` · `GET /api/reviewer-time/summary` · `GET /api/reviewer-time/sessions/{id}/results.md` · `GET /api/reviewer-time/summary.md` · `GET /api/monitoring` · `GET /api/settings` · `GET /api/catalogue` · `GET|POST /api/changes` — D-053 `POST /api/profiles/activate`.
+B1 `GET /api/health` · `GET /api/runs` · `GET /api/runs/{id}` — B2 `POST /api/runs` · `GET /api/jobs` · `GET /api/jobs/{job_id}` · `GET /api/datasets` · `GET /api/profiles` — B3 `GET /api/runs/{id}/alerts` · `GET /api/runs/{id}/alerts.csv` · `GET /api/runs/{id}/alerts/{alert_id}` — B4 `GET /api/review-rules` · `GET|POST /api/runs/{id}/reviews` · `GET /api/runs/{id}/alerts/{alert_id}/reviews` · `POST /api/runs/{id}/close-review` · `GET /api/runs/{id}/feedback.csv` — B5 `GET /api/runs/{id}/evidence` · `POST /api/runs/{id}/verify` · `POST /api/runs/{id}/replay` · `GET /api/runs/{id}/files/{path}` · `GET /api/runs/{id}/evidence/{k}/download` — B6 `GET /api/runs/{id}/evaluation` · `POST /api/runs/{id}/freeze` · `POST /api/runs/{id}/evaluate` · `GET /api/reviewer-time/settings` · `GET|POST /api/reviewer-time/sessions` · `GET /api/reviewer-time/sessions/{id}` · `GET /api/reviewer-time/sessions/{id}/alerts` · `POST /api/reviewer-time/sessions/{id}/decisions` · `GET /api/reviewer-time/sessions/{id}/results` · `GET /api/reviewer-time/summary` · `GET /api/reviewer-time/sessions/{id}/results.md` · `GET /api/reviewer-time/summary.md` · `GET /api/monitoring` · `GET /api/settings` · `GET /api/catalogue` · `GET|POST /api/changes` — D-053 `POST /api/profiles/activate` — D-060 `POST /api/imports` · `GET /api/imports` · `GET /api/imports/template.csv`.
 
 ## 9. Parity with the classic Streamlit pages (D-053 check)
 
 | Classic page | Action | Endpoint |
 |---|---|---|
 | Home | Run AEGIS (dataset, settings version, your name) | `POST /api/runs` + `GET /api/jobs/{id}` |
-| Home / Runs | Last check, list of runs, filters | `GET /api/runs`, `GET /api/runs/{id}` |
+| Home / Runs | Last check, list of runs, filters (search, dataset, status, dates, evidence status, minimum completion %) | `GET /api/runs[?…&evidence_status=&min_completion=]`, `GET /api/runs/{id}` |
 | 1 Alerts | List, filters, detail, chart | `GET /api/runs/{id}/alerts`, `GET /api/runs/{id}/alerts/{alert_id}` |
 | 1 Alerts | Download the filtered alerts (CSV) | `GET /api/runs/{id}/alerts.csv?<same filters>` |
 | 2 Review | Check and save a decision (Business reviewer) | `GET /api/review-rules`, `POST /api/runs/{id}/reviews` |
@@ -482,3 +483,31 @@ B1 `GET /api/health` · `GET /api/runs` · `GET /api/runs/{id}` — B2 `POST /ap
 | 8 Governance | Request a threshold change (+ activate checkbox, control owner) | `POST /api/changes` |
 | 8 Governance | Change log | `GET /api/changes` |
 | 8 Governance | Roll back: activate another version | `POST /api/profiles/activate` |
+
+## 10. Import new data (D-060) – your own CSV file
+
+Settings: `config/import_settings_v1.0.yaml` (folder `data/imported`, allowed extensions `[.csv]`, `max_bytes` 10 MB, encoding UTF-8 with a byte order mark tolerated, `required_columns` = the 7 columns of the AEGIS data files, listed in the config so the pre-check does not depend on a data file; same list as `data/reference/reference_v1.meta.json` `columns` and the profile `load.required_columns`). Tests can redirect them with `AEGIS_IMPORT_SETTINGS` (settings file) and `AEGIS_IMPORTS_DIR` (folder). `data/imported/` is git-ignored except its README.md, so user files are not pushed by accident.
+
+**The API only does quick pre-checks the load stage cannot make before it starts** (empty file, file type, size, text encoding, missing columns). All other rules are the normal pipeline's: load checks LD-01…05 (e.g. LD-04 compares the row count with the profile's 1188 ± 2%: another size gives a WARN), quality checks DQ-01…05 (rows outside the profile's countries, series or periods are set aside with a warning; above 20% set aside the run stops with FAILED_QUALITY). Their messages are shown verbatim in the run's steps, as for any run.
+
+### POST /api/imports (multipart/form-data)
+Fields: `file` (the CSV), `uploaded_by` (name or ID), `label` (optional free text). The bytes are saved **unchanged** as `data/imported/<safe-name>_<YYYYMMDD-HHMMSS>.csv` (name reduced to letters, digits, `-`, `_`, at most 40 characters; never overwritten: exclusive create, `-2` suffix if the same second is taken) plus `<same>.meta.json` in the shape of the reference meta: `dataset_name: "imported"`, `version` (timestamp), `schema_version`, `file_name`, `sha256` (of the saved bytes, so LD-03 passes), `row_count`, `columns`, `created_at`, `download_date` (= upload date, for LD-05), `sources: [{dataset: "user upload", file: <original name>, uploaded_by}]`, plus `import_id`, `label`, `uploaded_by`, `countries`, `series`, `periods {first, last}`, `generator`.
+
+**201**:
+```json
+{"import_id": "my_credit_data_copy_20261215-102337", "file_name": "my_credit_data_copy_20261215-102337.csv",
+ "original_name": "my credit data (copy).csv", "uploaded_by": "pe-imp", "uploaded_at": "2026-12-15T10:23:37+01:00",
+ "label": "copy test", "rows": 1188, "columns": ["series_id", "country", "series", "source_dataset", "unit", "period", "value"],
+ "countries": ["DE", "ES", "FR", "GB", "IT", "US"], "series": ["CREDIT", "GAP", "RATIO"],
+ "first_period": "2010-Q1", "last_period": "2026-Q2", "sha256": "b70be208…"}
+```
+**422** `{"detail": "Some values are missing or not valid.", "fields": [...]}` for `uploaded_by` "Please type your name or ID." / `file` "Please choose a file to import."; **422** `{"detail": "The file cannot be imported.", "fields": [...]}` for the pre-checks: `file` "The file name is not allowed: please use a plain file name, without folders." (`/`, `\`, `..`, `:`), "Only these file types can be imported: .csv.", "The file is empty.", "The file is too big: the limit is 10 MB.", "The file could not be read as UTF-8 text. Save it as CSV UTF-8 and try again.", "The file has column names but no data rows."; `columns` "Missing column(s): source_dataset. The file needs these columns: … (see the template)."
+
+### GET /api/imports
+The imports, newest first (same items as the 201 answer), read from the meta files of the folder.
+
+### GET /api/imports/template.csv
+`aegis_import_template.csv`: the header + the first 3 data rows of the reference file, copied as they are (`template_rows`, `template_dataset` in the settings).
+
+### Then
+`POST /api/runs {"dataset": "imported", "import_id", "run_by"}` (§3) → the normal job; everything downstream works as for any run (checked on a scratch copy): run detail, alerts, alert detail, decide, alerts.csv, close-review → evidence v2 COMPLETE, verify v1/v2 intact, replay (uses the saved input copy and its meta in `input/`) identical, ZIP. Freeze/evaluate are refused (§7). Runs can be filtered with `GET /api/runs?dataset=imported`.
