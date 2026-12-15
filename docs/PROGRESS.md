@@ -114,3 +114,4 @@ Plan: docs/05_UI_REDESIGN.md. Chosen design: docs/design/D_*.dc.html. Business l
 | Push GitHub, refresh online copy + link | Lead | Waiting |
 
 | 2026-12-15 18:25 | V2 online | Render free (Frankfurt) + Neon free (Frankfurt), D-083 | https://aegis-v2-vys8.onrender.com live; Neon storage verified (159 files saved); model service reachable (85 ms) | Lead | done |
+| 2026-12-15 19:25 | V2 live test on Render | all features | 82 checks + 16 after restart (Neon restore) PASS; 3 script mistakes corrected; no defect | QA + Lead | done |

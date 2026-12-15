@@ -1,0 +1,87 @@
+PASS  health answers  (200 in 0.5s)
+PASS  no session -> 401 on /api/runs  (401)
+PASS  no session -> 401 on POST /api/runs  (401)
+PASS  security headers (CSP, X-Frame-Options, nosniff, Referrer-Policy)  (content-security-policy, x-frame-options, x-content-type-options, referrer-policy)
+PASS  unknown Host header is not served  (403)
+PASS  public mode on, no passcode  (public_mode=True)
+PASS  /api/unlock retired (410)  (410)
+PASS  /api/lock retired (410)  (410)
+PASS  sign-in refused for societe-generale.fr unknown/foreign address  (403 This email has no access to AEGIS. Ask your administrator.)
+PASS  sign-in refused for example.com unknown/foreign address  (403 This email has no access to AEGIS. Ask your administrator.)
+PASS  superadmin signs in  (200)
+PASS  session cookie Secure + HttpOnly + SameSite=Lax
+PASS  /api/auth/me superadmin
+FAIL  storage status (admin): on, restored, no error  (files=160 bytes=6983383)
+PASS  model service status available  ({'available': True, 'status': None, 'service_host': 'ia.blueseatra.com', 'settings_version': '1.1'})
+PASS  model service reachable (check=true: /health and /models)  (200 latency=153.9 ms error=None)
+PASS  official runs listed  (3/3 of 6 runs)
+PASS  official 7-reference-0bb2: detail, 65 alerts, alert detail, alerts.csv, review rules  (evidence v1 COMPLETE)
+PASS  official 7-reference-0bb2: verify v1 intact
+PASS  official 7-reference-0bb2: ZIP v1 downloads, no key inside  (35684 bytes)
+PASS  official 2-reference-6b69: detail, 65 alerts, alert detail, alerts.csv, review rules  (evidence v1 COMPLETE)
+PASS  official 2-reference-6b69: verify v1 intact
+PASS  official 2-reference-6b69: ZIP v1 downloads, no key inside  (35678 bytes)
+PASS  official 145950-test-4bf3: detail, 85 alerts, alert detail, alerts.csv, review rules  (evidence v1 COMPLETE)
+PASS  official 145950-test-4bf3: verify v1 intact
+PASS  official 145950-test-4bf3: ZIP v1 downloads, no key inside  (42125 bytes)
+PASS  practice results of the official test run (aggregates only)  (found=None of None)
+PASS  monitoring answers  (200)
+PASS  adding a wrong-domain person is refused  (422 Only addresses ending in @societe-generale.fr can have an AEGIS accoun)
+PASS  add qa.live.viewer@societe-generale.fr as viewer  (201)
+PASS  add qa.live.reviewer@societe-generale.fr as reviewer  (201)
+PASS  viewer and reviewer sign in  (200/200)
+PASS  start a new reference check  (202 )
+PASS  new check completed (server stayed up)  (COMPLETED in 23s; notes=[])
+PASS  new check RUN-20261215-191430-reference-59cd: 65 alerts, evidence v1 COMPLETE 100.0
+PASS  viewer gets 403 on POST /api/runs/<new run>/reviews  (403)
+PASS  viewer gets 403 on GET /api/runs/<new run>/alerts/<alert>/model-opinion  (403)
+PASS  viewer gets 403 on GET /api/admin/users  (403)
+PASS  viewer gets 403 on POST /api/admin/users  (403)
+PASS  viewer gets 403 on POST /api/runs/<new run>/close-review  (403)
+PASS  viewer gets 403 on POST /api/runs  (403)
+PASS  viewer gets 403 on GET /api/persistence/status  (403)
+PASS  decision without a required field -> 422 with a plain message  (422 The decision was not saved. Please complete or correct the fields shown.)
+PASS  reviewer saves a complete decision on the new run  (201 )
+FAIL  decision recorded as the reviewer's address
+PASS  model opinion on an alert: labels + percentages  (200 1.6s Doubtful 98.78%)
+PASS  model opinion on the data volume: label + percentage  (200 0.4s)
+PASS  reviewer closes the review  (200 )
+PASS  evidence v2 created after the decision  (v2 COMPLETE)
+PASS  model_opinions.jsonl is in the evidence
+PASS  new check: verify v1 intact
+PASS  new check: verify v2 intact
+FAIL  new check ZIP: model_opinions.jsonl inside, no key  (7 files)
+PASS  model_opinions.jsonl has the 2 requests  (2 lines)
+PASS  feedback.csv has the decision  (200)
+PASS  replay starts  (202 )
+PASS  replay: identical alert IDs, score diff <= 1e-9  (COMPLETED 14s ids_identical=True max_diff=0.0 [])
+PASS  import template downloads  (200)
+PASS  tiny import built from the template is accepted (or refused in plain English)  (201 qa_live_tiny_20261215-191515)
+PASS  invalid import refused in plain English  (422 The file cannot be imported.)
+PASS  imports list answers
+PASS  GET /api/reviewer-time/settings  (200)
+PASS  GET /api/reviewer-time/sessions  (200)
+PASS  GET /api/reviewer-time/summary  (200)
+PASS  GET /api/settings  (200)
+PASS  GET /api/catalogue  (200)
+PASS  GET /api/profiles  (200)
+PASS  GET /api/changes  (200)
+PASS  GET /api/datasets  (200)
+PASS  change request accepted (saved, not in use)  (202 )
+PASS  change request never activates  (COMPLETED v1.3 26s)
+PASS  requester cannot approve own change (four-eyes) -> 403  (403 You requested this change, so another approver must decide on it (four)
+PASS  a reviewer (no settings.approve) cannot reject -> 403  (403)
+PASS  edit roles: reviewer + approver  (200)
+PASS  a second person rejects the change  (200 )
+PASS  active settings unchanged  (['1.1'] -> ['1.1'])
+PASS  storage grew, no error  (files 160 -> 269, bytes 6983383 -> 11645189)
+PASS  delete qa.live.viewer@societe-generale.fr  (200)
+PASS  qa.live.viewer: session ends at once
+PASS  delete qa.live.reviewer@societe-generale.fr  (200)
+PASS  qa.live.reviewer: session ends at once
+PASS  QA accounts are gone from the list
+PASS  deleted viewer gets 'no access' at sign-in (3rd and last wrong sign-in)  (403)
+PASS  server still up at the end
+PASS  no 'aegis_sk' in 20 answers
+CREATED {"accounts_added": ["qa.live.viewer@societe-generale.fr", "qa.live.reviewer@societe-generale.fr"], "accounts_deleted": ["qa.live.viewer@societe-generale.fr", "qa.live.reviewer@societe-generale.fr"], "runs": ["RUN-20261215-191430-reference-59cd", "RUN-20261215-191502-reference-6ccd"], "imports": ["qa_live_tiny_20261215-191515"], "changes": [{"change_id": "CHG-20261215-191519-275a", "new_version": "1.3", "activated": false, "rejected": true}], "decisions": [{"run_id": "RUN-20261215-191430-reference-59cd", "alert_id": "AN03-FR-GAP-2020Q2-M2", "status": "Expected movement", "by": "qa.live.reviewer@societe-generale.fr"}], "timings": {"first_health_s": 0.45, "run_seconds": 23.6, "alert_opinion_s": 1.6, "replay_seconds": 14.1, "change_request_seconds": 26.3}}
+LIVE CHECK: 82 PASS, 3 FAIL

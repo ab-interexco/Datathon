@@ -1,0 +1,45 @@
+{
+  "run_id": "RUN-20261215-191430-reference-59cd",
+  "alert_id": "AN03-FR-GAP-2020Q2-M2",
+  "accounts_added": [
+    "qa.live.viewer@societe-generale.fr",
+    "qa.live.reviewer@societe-generale.fr"
+  ],
+  "accounts_deleted": [
+    "qa.live.viewer@societe-generale.fr",
+    "qa.live.reviewer@societe-generale.fr"
+  ],
+  "runs": [
+    "RUN-20261215-191430-reference-59cd",
+    "RUN-20261215-191502-reference-6ccd"
+  ],
+  "imports": [
+    "qa_live_tiny_20261215-191515"
+  ],
+  "changes": [
+    {
+      "change_id": "CHG-20261215-191519-275a",
+      "new_version": "1.3",
+      "activated": false,
+      "rejected": true
+    }
+  ],
+  "decisions": [
+    {
+      "run_id": "RUN-20261215-191430-reference-59cd",
+      "alert_id": "AN03-FR-GAP-2020Q2-M2",
+      "status": "Expected movement",
+      "by": "qa.live.reviewer@societe-generale.fr"
+    }
+  ],
+  "timings": {
+    "first_health_s": 0.45,
+    "run_seconds": 23.6,
+    "alert_opinion_s": 1.6,
+    "replay_seconds": 14.1,
+    "change_request_seconds": 26.3
+  },
+  "other_runs": [
+    "RUN-20261215-191502-reference-6ccd"
+  ]
+}

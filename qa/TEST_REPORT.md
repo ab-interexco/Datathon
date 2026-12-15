@@ -250,3 +250,23 @@ Results
   - Full suite: 811 passed, 1 failed (that QA test). After the fix, the file re-run passes.
   - `v2_smoke` **PASS**.
   - Gate: **GATE PASSED**.
+
+## Run 20 – Live check of the Render deployment (15 December 2026, https://aegis-v2-vys8.onrender.com, branch v2 be29e0f)
+- Tool: `tests/live/render_live_check.py <base> --json STATE`. Plain HTTP; it is not part of the pytest suite. Output: `qa/live_render_run1.txt`; state: `qa/live_render_state.json`.
+- Result: **82 PASS, 3 FAIL**. All 3 FAILs were wrong expectations in the script, checked afterwards with GET-only requests and then corrected in the script:
+  - the default ZIP holds only the evidence folder; `?include=manifest` gives the full pack, which contains `model_opinions.jsonl` (32 files, no key);
+  - online, other people's addresses are masked (`q***@societe-generale.fr`), and this is correct;
+  - the storage status before the writes: the exact field that failed was not printed. Shortly afterwards it showed enabled, restored, `last_error` null and 269 files. The script now prints every field.
+- Timings (free plan):
+  - service already warm: health 0.5 s;
+  - reference check 23.6 s;
+  - replay 14.1 s;
+  - change request (non-regression) 26.3 s;
+  - model opinion 1.6 s (alert) and 0.4 s (volume).
+  - The server stayed up throughout, with no out-of-memory crash.
+- Created on the live service:
+  - checks `RUN-20261215-191430-reference-59cd` (1 decision, evidence v2) and `RUN-20261215-191502-reference-6ccd` (replay);
+  - import `qa_live_tiny_20261215-191515`;
+  - change `CHG-20261215-191519-275a` (profile v1.3 saved, never active, rejected);
+  - accounts qa.live.viewer@ and qa.live.reviewer@, both deleted at the end.
+- Official runs: read-only; verify v1 intact on all three.
