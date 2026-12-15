@@ -29,6 +29,8 @@ deploy_settings:
   # POST paths that write nothing (no passcode needed). Shell-style patterns.
   read_only_posts: ["/api/unlock", "/api/lock", "/api/runs/*/verify"]
   settings_changes_enabled_online: false
+  # API documentation pages answered with 404 in public mode (kept on the team PC).
+  hidden_paths: [/api/docs, /api/docs/oauth2-redirect, /api/redoc, /api/openapi.json]
   settings_change_paths: ["/api/changes", "/api/profiles/activate"]
   banner_text: "Online demo – changes are temporary. Anyone can look; editing needs the team passcode."
   # Folders that must NOT exist in the deployed copy (the answer key stays on the team PC).

@@ -169,7 +169,6 @@ def test_D064_host_allow_list(pub) -> None:
             assert (status, detail) == (400, BAD_HOST), h
 
 
-@pytest.mark.xfail(strict=True, reason="QA defect D-19: a Host with characters not allowed in a host name passes the allow-list")
 def test_D064_D19_host_with_invalid_characters_refused(pub) -> None:
     assert pub["hosts"]["evil.com#.trycloudflare.com"] == [400, BAD_HOST]
 

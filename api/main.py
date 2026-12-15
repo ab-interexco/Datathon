@@ -116,6 +116,8 @@ def _public_refusal(request: Request) -> Optional[JSONResponse]:
     if public_mode.forbidden_folders_present(s):
         return _error(503, "This server is not set up correctly; please contact the team.")
     method, path = request.method, request.url.path
+    if public_mode.hidden_path(path, s):
+        return _error(404, f"There is no API address {path}.")
     if public_mode.is_settings_change(method, path, s) and not s.get("settings_changes_enabled_online"):
         return _error(403, public_mode.SETTINGS_OFF)
     if public_mode.is_write(method, path, s) and not public_mode.can_edit(request, s):

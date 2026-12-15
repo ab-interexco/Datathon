@@ -21,6 +21,7 @@ import fnmatch
 import hashlib
 import hmac
 import os
+import re
 import secrets
 import threading
 import time
@@ -79,9 +80,22 @@ def is_public() -> bool:
 
 
 # --------------------------------------------------------------------------- hosts, client
+_HOST_RE = re.compile(r"^(?P<name>[a-z0-9-]+(?:\.[a-z0-9-]+)*)(?::\d{1,5})?$")
+
+
 def host_allowed(host: str, s: dict) -> bool:
-    host = (host or "").split(":")[0].strip().lower()
-    return any(fnmatch.fnmatchcase(host, str(p).lower()) for p in s.get("allowed_hosts") or [])
+    """The Host header must first be a plain host name (labels of a-z, 0-9 and '-' separated by
+    dots, optional :port), then match one of ``allowed_hosts`` (defect D-19)."""
+    m = _HOST_RE.match((host or "").strip().lower())
+    if m is None:
+        return False
+    name = m.group("name")
+    return any(fnmatch.fnmatchcase(name, str(p).lower()) for p in s.get("allowed_hosts") or [])
+
+
+def hidden_path(path: str, s: dict) -> bool:
+    """API documentation pages hidden in public mode (``hidden_paths`` in the settings)."""
+    return path.rstrip("/") in (s.get("hidden_paths") or [])
 
 
 def client_ip(request: Any, s: dict) -> str:
@@ -217,7 +231,7 @@ def session_payload(request: Any) -> dict:
 
 
 __all__ = ["load_settings", "is_public", "host_allowed", "client_ip", "is_write", "is_settings_change",
-           "passcode_ok", "passcode_set", "make_cookie", "cookie_valid", "can_edit", "blocked_for",
+           "passcode_ok", "passcode_set", "hidden_path", "make_cookie", "cookie_valid", "can_edit", "blocked_for",
            "note_failure", "note_success", "forbidden_folders_present", "answer_card_present",
            "session_payload", "LOCKED", "SETTINGS_OFF", "NO_ANSWER_CARD", "WRONG_PASSCODE", "TOO_MANY",
            "BAD_HOST", "NO_PASSCODE_SET"]

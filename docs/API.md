@@ -1,6 +1,6 @@
 # AEGIS – Web API (for the React interface)
 
-Version 2.1 · batches B1–B6 + Import new data (D-043…D-061, defects D-07, D-11, D-13) · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`, `api/review_view.py`, `api/evidence_view.py`, `api/practice_view.py`, `api/more_view.py`, `api/imports_view.py`
+Version 2.2 · batches B1–B6 + Import new data (D-043…D-061, defects D-07, D-11, D-13) · 14 December 2026 · owner: pipeline-engineer · source: `api/main.py`, `api/views.py`, `api/jobs.py`, `api/alerts_view.py`, `api/review_view.py`, `api/evidence_view.py`, `api/practice_view.py`, `api/more_view.py`, `api/imports_view.py`
 
 A thin local API over the existing `aegis` package (docs/05_UI_REDESIGN.md §3). **No business logic lives in the API:** every endpoint calls an existing `aegis` function and returns its result as JSON. Official names (statuses, severities, review statuses, control results) are returned exactly as stored; the interface turns them into simple words (`web/src/lib/words.ts`).
 
@@ -524,7 +524,8 @@ The imports, newest first (same items as the 201 answer), read from the meta fil
 
 | Rule | Public mode behaviour |
 |---|---|
-| Host names | `allowed_hosts`: `*.trycloudflare.com`, `*.onrender.com`, `localhost`, `127.0.0.1` (shell-style patterns). Any other `Host` → 400 `{"detail": "This address is not allowed for this application."}` |
+| Host names | The `Host` must first be a plain host name (labels of `a-z`, `0-9`, `-` separated by dots, optional `:port`; D-19), then match `allowed_hosts`: `*.trycloudflare.com`, `*.onrender.com`, `localhost`, `127.0.0.1` (shell-style patterns). Any other `Host` (e.g. `evil.com#.trycloudflare.com`) → 400 `{"detail": "This address is not allowed for this application."}` |
+| API documentation | `/api/docs`, `/api/docs/oauth2-redirect`, `/api/redoc`, `/api/openapi.json` → 404 `{"detail": "There is no API address /api/docs."}` (`hidden_paths`); on the team PC they stay available |
 | Viewing | Every GET works for anyone (runs, alerts, evidence, files, ZIP, practice results as stored, trends, settings). `POST /api/runs/{id}/verify` (writes nothing) is also open (`read_only_posts`). |
 | Writing | Every other POST/PUT/PATCH/DELETE under `/api/` (start a check, import, decisions, close review, replay, freeze, evaluate, timing-test POSTs) without a valid editing cookie → **401** `{"detail": "Editing is locked on the online demo. Click 'Unlock editing' and type the team passcode."}` |
 | Settings changes | `POST /api/changes` and `POST /api/profiles/activate` → **403** `{"detail": "Settings can only be changed on the team PC."}` (even when unlocked; `settings_changes_enabled_online: false`) |
