@@ -51,6 +51,7 @@ Plain-English meaning of every technical term used in AEGIS, its interface and i
 | **Hash (SHA-256)** | A 64-character fingerprint computed from a file's bytes. If one byte changes, the hash changes. It detects changes; it does not prevent them. |
 | **HP trend** | Hodrick–Prescott trend: a smooth long-term line computed by the BIS; the GAP is the ratio's distance from it. |
 | **Implied GDP** | CREDIT ÷ RATIO × 100. Used to check that credit and ratio move consistently. |
+| **Imported dataset (your own file)** | A CSV file the user uploads with **Import new data** (D-060), checked like the original data. Dataset name `imported` in run IDs and saved files. Saved as a new copy in `data/imported/` with a meta file; never overwritten, stays on this PC, ignored by git. Must use the same format as the original data; no answer card, so no practice results. Limits: [LIMITATIONS.md](LIMITATIONS.md) §7.2. |
 | **Isolation Forest (M5)** | A machine-learning method for unusual combinations of values. Optional; **not built** in this version. |
 | **Job (background job)** | A long action (start a check, run it again, a settings change) that the web API runs in the background while the page shows progress. Jobs are kept in memory only ([LIMITATIONS.md](LIMITATIONS.md) §7.1). |
 | **JSON / JSONL** | Text formats that software reads easily. JSONL = one JSON record per line. |
@@ -101,6 +102,7 @@ Plain-English meaning of every technical term used in AEGIS, its interface and i
 | **Tolerance (replay)** | Largest accepted score difference in a replay: 1e-9 (0.000000001). |
 | **Triggering factors** | Short sentences listing what made the alert fire (e.g. "Change of +4.21% vs typical +0.80%"). |
 | **Unresolved** | Alerts still New or Deferred (review) — or, in the reviewer-time test, alerts without a decision or marked Deferred. |
+| **UTF-8** | The usual way to store text in a file. Imported CSV files must use it (in Excel: save as "CSV UTF-8"). |
 | **Virtual environment (.venv)** | A private Python folder for this project, so its libraries do not affect the rest of the PC. |
 | **YAML** | A simple text format for settings files. |
 
@@ -131,6 +133,7 @@ The new app shows the simple word first and the official term in small grey text
 | Settings & changes | Governance |
 | Ask for a change · safety test | Governed change request · non-regression test |
 | Go back to an older settings version | Activate an earlier profile version (roll back) |
+| Import new data · Download a template | Upload a CSV file (`POST /api/imports`) · CSV header + 3 example rows (`GET /api/imports/template.csv`) |
 
 **Data, importance and decisions**
 
@@ -138,6 +141,7 @@ The new app shows the simple word first and the official term in small grey text
 |---|---|
 | Original data | Reference dataset |
 | Practice data | Test dataset |
+| Your own file | Imported dataset (dataset `imported`) |
 | Check first / Check soon / For info | High / Medium / Low (severity) |
 | Not decided yet | New |
 | Real problem | Confirmed anomaly |

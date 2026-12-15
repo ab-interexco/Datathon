@@ -43,7 +43,7 @@ The app follows **3 moves**: AEGIS finds → you decide → AEGIS proves. The me
 
 | Menu item (official term) | Address | What you do there | Screenshot |
 |---|---|---|---|
-| 1 **Start a check** (Run) | `/` | Choose **Original data** (Reference dataset: the real BIS numbers, untouched) or **Practice data** (Test dataset: a copy with mistakes hidden on purpose). Type your name, click **Start the check →** and watch the 6 steps live: Open the file · Check quality · Find unusual values · Explain · You decide · Save the proof. The card "Your last check" shows the counts, then **Start deciding →** or **Open the proof folder**. | [01_start_a_check](docs/screenshots/react/01_start_a_check.png) |
+| 1 **Start a check** (Run) | `/` | Choose **Original data** (Reference dataset: the real BIS numbers, untouched) or **Practice data** (Test dataset: a copy with mistakes hidden on purpose), or **Your own file** (Imported dataset, §1.1). Type your name, click **Start the check →** and watch the 6 steps live: Open the file · Check quality · Find unusual values · Explain · You decide · Save the proof. The card "Your last check" shows the counts, then **Start deciding →** or **Open the proof folder**. | [01_start_a_check](docs/screenshots/react/01_start_a_check.png) |
 | 2 **Things to check** (Alerts) | `/alerts` | The ranked list, most important first: **Check first / Check soon / For info** (High / Medium / Low). Filter by text, country, quarter, importance, "Found by" and your decision. Pick a row: the panel on the right shows AEGIS's explanation, "How far from normal" (score against the limit), a chart of the number over time with the usual range, and "Found in N ways". **Download the whole list (CSV)**. | [02_things_to_check](docs/screenshots/react/02_things_to_check.png), [03_alert_detail](docs/screenshots/react/03_alert_detail.png) |
 | 3 **You decide** (Review) | `/decide/<alert ID>` | Choose one of 4 answers: **Real problem** (Confirmed anomaly), **Normal movement** (Expected movement), **False alarm** (False positive), **Decide later** (Deferred). The questions each answer needs appear; an incomplete decision is refused with a message next to each missing field. **Save my decision**, see the decision history, **Next alert →**. **Close the review and update the proof folder** at any time; it says how many alerts are still undecided, then builds proof folder version 2 (version 1 is kept; D-058). | [04_you_decide](docs/screenshots/react/04_you_decide.png), [05_refused_decision](docs/screenshots/react/05_refused_decision.png) |
 | 4 **Proof folder** (Evidence pack) | `/proof` | How complete the folder is (Complete / Incomplete), what is missing, "What's inside" (10 parts). **Check nothing was changed** (Verify integrity) and **Run it again and compare** (Replay). **Open the report**, **Download the proof folder**, choose the version (v1, v2…), and "For auditors": controls, files and fingerprints. | [06_proof_folder](docs/screenshots/react/06_proof_folder.png), [07_run_again](docs/screenshots/react/07_run_again.png) |
@@ -53,9 +53,41 @@ The app follows **3 moves**: AEGIS finds → you decide → AEGIS proves. The me
 | More · **Trends over time** (Monitoring) | `/trends` | Alerts per check by importance, proof folder completeness, decisions made, practice results, limits in use. | [11_trends](docs/screenshots/react/11_trends.png) |
 | More · **Settings & changes** (Governance) | `/settings` | The settings in use, key limits, **Ask for a change** (safety test, then a new version), **Go back to an older settings version**, the change log and the control catalogue. Control owner only for changes. | [12_settings](docs/screenshots/react/12_settings.png) |
 
-The selector "Check you are looking at" (on Things to check, Proof folder and Practice results) switches the check for the whole app. All screenshots are in [docs/screenshots/react/](docs/screenshots/react/) (01 to 12 follow the menu; [13_narrow_390](docs/screenshots/react/13_narrow_390.png) shows a phone-size window; files starting with B1…B6 are working shots from the build batches). Screenshots of the classic app are in [docs/screenshots/](docs/screenshots/).
+The selector "Check you are looking at" (on Things to check, Proof folder and Practice results) switches the check for the whole app. All screenshots are in [docs/screenshots/react/](docs/screenshots/react/). There are 15 numbered screenshots: 01 to 12 follow the menu; [13_narrow_390](docs/screenshots/react/13_narrow_390.png) shows a phone-size window; [14_import_data](docs/screenshots/react/14_import_data.png) and [15_import_result](docs/screenshots/react/15_import_result.png) show "Check your own file" (§1.1). Files starting with B1…B7 are working shots from the build batches. Screenshots of the classic app are in [docs/screenshots/](docs/screenshots/).
 
 **Classic page → new page:** Home → Start a check · 1 Alerts → Things to check · 2 Review → You decide · 3 Evidence → Proof folder · 4 Runs → All past checks · 5 Evaluation → Practice results · 6 Reviewer time test → Reviewer timing test · 7 Monitoring → Trends over time · 8 Governance → Settings & changes. Every action of the classic app has an equivalent in the new app ([docs/API.md](docs/API.md) §9).
+
+### 1.1 Check your own file ("Import new data")
+
+You can also check a CSV file of your own (CSV = a plain text table, one row per line, values separated by commas). This was added at the user's request ([docs/DECISIONS.md](docs/DECISIONS.md) D-060, D-061, D-062). It works in the new app only.
+
+**Where.** On **Start a check**, click the button **Import new data** (top right), or choose the third card **Your own file** (official term: imported dataset) in "Start a new check". The same button is on **All past checks**. Screenshot: [14_import_data](docs/screenshots/react/14_import_data.png).
+
+**What the file must look like.** The same format as the original data:
+- the 7 columns `series_id, country, series, source_dataset, unit, period, value` (meaning of each: [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) §4);
+- one row per country, series and quarter (for example `2024-Q1`);
+- the same countries (France, Germany, Italy, Spain, United Kingdom, United States), the same series (Credit, Credit ÷ GDP, Credit gap) and the same quarters (2010-Q1 to 2026-Q2) as the original data, so 1,188 rows;
+- a `.csv` file, at most 10 MB, saved as UTF-8 text (UTF-8 = the usual way to store text; in Excel choose "CSV UTF-8"). These limits are in [config/import_settings_v1.0.yaml](config/import_settings_v1.0.yaml).
+
+Two buttons help you: **Download a template** (the column names and 3 example rows) and **Download the original data as an example** (the public BIS file `reference_v1.csv`, unchanged). The practice data and the answer key can never be downloaded (D-062).
+
+**Steps.** Drag your file onto the box or click **Choose a file**. AEGIS shows a summary: rows, countries, series, first and last quarter, the saved name and its SHA-256 fingerprint. Type your name, click **Start the check →**. The check then runs the same 6 steps as for the original data: the same checks and methods, the same kind of alerts and proof folder, the same "Run it again". Screenshot: [15_import_result](docs/screenshots/react/15_import_result.png). Proof: `tests/test_api_imports.py::test_D060_renamed_reference_copy_same_61_alerts_and_saved_bytes` (a renamed copy of the original data gives the same 61 alerts) and `test_D060_edited_values_give_new_alerts` (a changed value gives a new alert).
+
+**Where the file goes.**
+- AEGIS saves your file, byte for byte, as a **new copy** in `data\imported\<name>_<date-time>.csv`, with a small `.meta.json` file next to it (fingerprint, rows, columns, original name, who uploaded it, when). An existing file is **never overwritten**: two uploads with the same name get two copies.
+- Like every check, a check of your file also keeps a copy of it in its own proof folder (`runs\<run_id>\input\`), so it can be run again later.
+- The file **stays on this PC**. Nothing is sent anywhere.
+- `data\imported\` is ignored by git (`.gitignore`), so your files are **not pushed** to the shared repository by accident (D-061). The same is true for run folders other than the three official ones.
+- `data\raw\` and the answer-key folder are never touched.
+
+**If the file is short or different.** AEGIS does not refuse a file just because it differs. It uses its normal checks and tells you:
+- **Fewer or more rows than expected:** the load check LD-04 (row count) gives a warning, for example "5 rows received, 1188 expected". An amber note on Start a check says "Your file has 5 rows; AEGIS expected 1,188 (6 countries × 3 series × 66 quarters)" ([B7_import_rows_note](docs/screenshots/react/B7_import_rows_note.png)). Missing quarters can then show up as many alerts.
+- **Rows for other countries, series or quarters:** the quality check DQ-01 sets these rows aside with a warning, and the check goes on with the rest.
+- **More than 20% of the rows set aside:** the check stops with the status FAILED_QUALITY and AEGIS's own message (limit `stop_if_excluded_pct_above: 20` in the profile).
+- **Wrong file type, empty file, file over 10 MB, not UTF-8, missing column:** the file is refused before any check, with a message next to the field ([B7_import_refused](docs/screenshots/react/B7_import_refused.png)).
+- **Practice results** ("Lock the answers", "Compare") are not available for your own file: there is no answer card for it (D-061).
+
+Limits of this feature: [docs/LIMITATIONS.md](docs/LIMITATIONS.md) §7.2. Web API: [docs/API.md](docs/API.md) §10.
 
 ## 2. How it is built
 
@@ -207,6 +239,7 @@ Datathon/
 │  ├─ raw/                   the two BIS downloads, never modified (+ SOURCE_RECORD.md with URL, date, SHA-256)
 │  ├─ reference/             reference_v1.csv (1,188 untouched values) + meta.json
 │  ├─ test/                  test_v1.csv (copy with 11 deliberate problems) + meta.json
+│  ├─ imported/              your own files from "Import new data" (new copy per upload; git-ignored, stays on this PC)
 │  └─ sealed/                the error register (answer key) – never read by detection
 ├─ scripts/                  build_reference.py, make_test_set.py (how the datasets were made)
 ├─ aegis/                    the application code

@@ -6,7 +6,7 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 
 ## 1. Scope
 
-**In scope (built and tested):** the six processing stages (load, quality, detect, explain, review, evidence) for the BIS credit use case; a web interface with 9 pages (the new React app served by a thin local web API, plus the classic Streamlit app kept as a fallback); a command line; evidence packs with file index and SHA-256 fingerprints; integrity check; replay; freeze and evaluation against a sealed error register; a reviewer-time test tool; governed profile changes; automated tests; documentation.
+**In scope (built and tested):** the six processing stages (load, quality, detect, explain, review, evidence) for the BIS credit use case; a web interface with 9 pages (the new React app served by a thin local web API, plus the classic Streamlit app kept as a fallback); a command line; evidence packs with file index and SHA-256 fingerprints; integrity check; replay; freeze and evaluation against a sealed error register; a reviewer-time test tool; governed profile changes; a check of the user's own CSV file in the same format ("Import new data", D-060, §7.2); automated tests; documentation.
 
 **Data:** public BIS data only. 6 countries (France, Germany, Italy, Spain, United Kingdom, United States) × 3 series (CREDIT, RATIO, GAP) × 66 quarters (2010-Q1 to 2026-Q2) = 1,188 values ([DATA_DICTIONARY.md](DATA_DICTIONARY.md)).
 
@@ -24,7 +24,8 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 
 ## 3. Public-data restriction
 
-- Only public BIS bulk downloads are used ([data/raw/SOURCE_RECORD.md](../data/raw/SOURCE_RECORD.md)). No SG data, logs, credentials or systems.
+- Only public BIS bulk downloads are used for the **original data and the practice data** ([data/raw/SOURCE_RECORD.md](../data/raw/SOURCE_RECORD.md)). No SG data, logs, credentials or systems.
+- **Your own files** ("Import new data", D-060) are the user's own data, not part of the AEGIS datasets. They stay on this PC, in `data/imported/`, which git ignores (D-061). Nothing is sent to an external service. The user is responsible for what they put in them (§7.2).
 - No data is sent to an external service. The app makes no calls to AI models or web APIs at run time (SRS NFR-07).
 - Streamlit usage statistics are switched off (`.streamlit/config.toml`, D-032). The first-launch email question can be skipped with Enter.
 - The new interface loads nothing from the internet: fonts are stored locally and the built bundle contains no external address (tests `test_web_static.py::test_FR_UI_dist_css_fonts_are_local`, `test_FR_UI_dist_bundle_has_no_external_calls`).
@@ -96,6 +97,19 @@ The new app (`run_app.bat`, <http://localhost:8501>) changes the screens only; t
 - **"Lock the answers" only on practice data.** The app offers freeze only for checks on the practice dataset (D-053); `aegis freeze` on the command line still accepts any completed check, as before.
 - **Small screens.** The app is designed for 1280 px and wider. On a phone-size window the menu becomes one scrolling row and the alerts table scrolls sideways inside its card (open Minor defects in [qa/DEFECTS.md](../qa/DEFECTS.md) at the time of writing).
 - **One app at a time for decisions.** The new and the classic app share the same `runs\` folder. Decisions are appended, never overwritten, but two people deciding on the same check at the same time from two windows is not tested.
+
+### 7.2 "Import new data" (your own file) – limits
+
+Added at the user's request (D-060, D-061, D-062; web API [API.md](API.md) §10; settings [config/import_settings_v1.0.yaml](../config/import_settings_v1.0.yaml); tests `tests/test_api_imports.py`). The `aegis` package was not changed for it.
+
+- **CSV only, 10 MB, UTF-8.** Only `.csv` files are accepted (no Excel `.xlsx`). The limit is 10 MB. The text must be UTF-8 (in Excel: "CSV UTF-8"); a UTF-8 byte order mark (a hidden marker some programs add at the start) is accepted. Other files are refused before any check, with a message (`test_D060_import_precheck_422`, `test_D060_too_big_default_10MB_and_tiny_scratch_limit`).
+- **Only files that match the profile get a full check.** A profile is the settings file of a use case. AEGIS checks your file with the profile in use: same 7 columns, same 6 countries, same 3 series, same 66 quarters (1,188 rows). Another row count gives the load warning LD-04; rows outside the profile's countries, series or quarters are set aside by the quality check DQ-01; if more than 20% are set aside, the check stops with FAILED_QUALITY (`test_D060_unknown_country_ld04_dq01_warnings_run_completes`, `test_D060_too_many_unknown_rows_failed_quality_message`). A short file shows many alerts, because each missing quarter is listed as a possible issue (`test_D060_LoadNote_short_file_5_rows`). Data of a new use case needs a new profile (README §9), not an import.
+- **No practice results.** "Lock the answers" and "Compare" are refused for your own file: there is no answer card, so precision and recall (share of alerts that are real mistakes, share of mistakes found) cannot be measured (D-061, `test_D060_renamed_reference_copy_same_61_alerts_and_saved_bytes`, which also checks that both are refused with 409 and nothing is written).
+- **The load record still lists the BIS source addresses.** In the proof folder of a check on your own file, `stage1_load.json` still lists the BIS download addresses of the profile, because `aegis` is frozen. The app shows the upload instead (original file name, who uploaded it), and the meta file next to the saved copy records "user upload" (D-062). Read the proof folder with this in mind.
+- **Only the original data can be downloaded as an example.** The practice file, the raw downloads and the answer key are never served (D-062, `test_D060_example_file_download_public_reference_only`).
+- **The user is responsible for the content.** AEGIS does not check where an imported file comes from or whether it may be used. Do not import confidential or personal data. The rule "public BIS data only" applies to the original and the practice data; imported files are the user's own and stay on this PC.
+- **Files are kept, never deleted.** Each upload is a new copy in `data/imported/`; nothing is overwritten or removed automatically. Delete old copies by hand if needed. These files are git-ignored and are not part of the submission (`test_D060_imported_user_files_are_git_ignored`). Each check of an imported file also keeps a copy of the file inside its own run folder (`runs/<run_id>/input/`), as for every run, so that it can be run again; run folders other than the three official runs are git-ignored too.
+- **New app only.** The classic Streamlit app has no import page.
 
 ## 8. Unresolved decisions and open questions
 
