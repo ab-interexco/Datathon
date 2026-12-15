@@ -306,7 +306,7 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
 function RollBack({ profiles, onDone }: { profiles: ProfilesAnswer; onDone: () => void }) {
   const { role } = useRole();
   const { email } = useIdentity();
-  const { t, text, apiMsg } = useT();
+  const { t, text, apiMsg, fmt } = useT();
   const allowed = role === CHANGE_ROLE;
   const choices = profiles.versions.filter((v) => v.valid !== false && !v.active);
   const [version, setVersion] = useState("");
@@ -373,7 +373,7 @@ function RollBack({ profiles, onDone }: { profiles: ProfilesAnswer; onDone: () =
               <option value="">{t("Choose a version…")}</option>
               {choices.map((v) => (
                 <option key={v.path} value={v.version}>
-                  {v.effective_date ? t("Version {v} (from {date})", { v: v.version, date: v.effective_date }) : t("Version {v}", { v: v.version })}
+                  {v.effective_date ? t("Version {v} (from {date})", { v: v.version, date: fmt.date(v.effective_date) }) : t("Version {v}", { v: v.version })}
                 </option>
               ))}
             </SelectField>

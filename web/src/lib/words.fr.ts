@@ -79,6 +79,7 @@ export const FR_DICTS = {
     POINT_DROP: { label: "Baisse soudaine" },
     PERSISTENT_SHIFT: { label: "Saut qui dure" },
     PEER_DIVERGENCE: { label: "Différent des autres pays" },
+    UNUSUAL_COMBINATION: { label: "Combinaison inhabituelle de mouvements" },
     STALE_SERIES: { label: "Même valeur répétée" },
     MISSING_PERIOD: { label: "Un trimestre manque" },
     MISSING_VALUE: { label: "Une valeur est vide" },
@@ -169,7 +170,7 @@ export const FR_DICTS = {
     M2: { label: "Hausse ou baisse soudaine" },
     M3: { label: "Saut qui dure" },
     M4: { label: "Différent des autres pays" },
-    M5: { label: "Modèle de motifs" },
+    M5: { label: "Apprentissage automatique : combinaison inhabituelle" },
     EV: { label: "Contrôles de la preuve" },
   },
 
@@ -248,7 +249,7 @@ export const FR_DICTS = {
     "detection.peers.window": {
       label: "Différent des autres pays : nombre de trimestres d'historique comparés",
     },
-    "detection.iforest.enabled": { label: "Modèle de motifs activé" },
+    "detection.iforest.enabled": { label: "Apprentissage automatique activé" },
     "load.expected_rows": { label: "Nombre de lignes attendues dans le fichier de données" },
     "load.row_tolerance_pct": { label: "Écart accepté sur le nombre de lignes (%)" },
     "load.max_data_age_days": { label: "Âge maximal des données (jours depuis le téléchargement)" },
@@ -265,12 +266,18 @@ export const FR_DICTS = {
     "detection.peers.min_history": {
       label: "Différent des autres pays : nombre minimal de trimestres d'historique",
     },
-    "detection.iforest.n_estimators": { label: "Modèle de motifs : nombre d'arbres" },
+    "detection.iforest.n_estimators": { label: "Apprentissage automatique : nombre d'arbres" },
+    "detection.iforest.max_samples": { label: "Apprentissage automatique : trimestres tirés pour chaque arbre" },
+    "detection.iforest.min_history": { label: "Apprentissage automatique : nombre minimal de trimestres d'historique" },
+    "detection.iforest.score_threshold": { label: "Apprentissage automatique : limite de score" },
+    "detection.iforest.usual_range_spreads": {
+      label: "Apprentissage automatique : largeur de la plage habituelle (en écarts typiques)",
+    },
     "detection.iforest.contamination": {
-      label: "Modèle de motifs : part attendue de valeurs inhabituelles",
+      label: "Apprentissage automatique : part attendue de trimestres inhabituels (utilisée seulement sans limite de score)",
     },
     "detection.iforest.random_seed": {
-      label: "Modèle de motifs : nombre de départ du tirage aléatoire (graine)",
+      label: "Apprentissage automatique : graine aléatoire (nombre de départ fixe, même résultat à chaque fois)",
     },
     "ranking.severity_weight.High": { label: "Classement : poids de « À voir en premier »" },
     "ranking.severity_weight.Medium": { label: "Classement : poids de « À voir bientôt »" },
@@ -1273,6 +1280,31 @@ export const UI_FR = {
     "{n} alerte mise de côté avec « {status} » a dépassé sa date",
   "{n} alerts put aside with \"{status}\" are past their date":
     "{n} alertes mises de côté avec « {status} » ont dépassé leur date",
+
+  /* ---------- M5 movements table */
+  "What moved this quarter": "Ce qui a bougé ce trimestre",
+  "Movement": "Mouvement",
+  "This quarter": "Ce trimestre",
+  "Outside?": "En dehors ?",
+  "Stands out most": "Ressort le plus",
+  "{n} points": "{n} points",
+  "{series}: change": "{series} : variation",
+  "{series}: difference from other countries": "{series} : écart avec les autres pays",
+  "{n} of {total} movements is outside its usual range.":
+    "{n} mouvement sur {total} est en dehors de sa plage habituelle.",
+  "{n} of {total} movements are outside their usual range.":
+    "{n} mouvements sur {total} sont en dehors de leur plage habituelle.",
+  "Usual range: the middle value of this country's quarters, plus or minus {k} typical spreads.":
+    "Plage habituelle : la valeur du milieu des trimestres de ce pays, plus ou moins {k} écarts typiques.",
+  "Middle change of the other countries: {v}.": "Variation du milieu des autres pays : {v}.",
+  "Official: {method} · {trees} trees · seed {seed}": "Officiel : {method} · {trees} arbres · graine {seed}",
+
+  /* ---------- M5 movements table 2 */
+  "in %": "en %",
+  "in points": "en points",
+
+  /* ---------- M5 movements table 3 */
+  "Outside the usual range": "En dehors de la plage habituelle",
 } as const satisfies Record<string, string>;
 
 /** Every fixed sentence that t() accepts (the English text). */

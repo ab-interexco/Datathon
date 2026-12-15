@@ -154,7 +154,25 @@ def alert_detail(a: dict, run: dict, *, key: str, show_chart: bool = True) -> No
                            "usual quarter-to-quarter movement), measured this way because the series can be near zero.")
             elif rv.get("relative_shift") is not None:
                 st.caption(f"Size of the shift: {float(rv['relative_shift']):.0%} of the previous level.")
-        if a.get("comparison_group"):
+        if a.get("reason_code") == "UNUSUAL_COMBINATION" and isinstance(rv.get("features"), dict):
+            # M5: the movements the model looked at, each next to its usual range (values from the engine)
+            rows = []
+            for k in ("change_credit", "change_ratio", "change_gap", "peer_dev"):
+                f = rv["features"].get(k)
+                if not isinstance(f, dict):
+                    continue
+                unit = f.get("unit_label") or ""
+                kind = "difference from other countries" if f.get("kind") == "peer_deviation" else "change"
+                rows.append({
+                    "Movement": f"{series_label(f.get('series'))}: {kind}" + (" (stands out most)" if k == rv.get("standout_feature") else ""),
+                    "This quarter": f"{C.fmt_num(f.get('value'))} {unit}".strip(),
+                    "Usual range": f"{C.fmt_num(f.get('usual_low'))} to {C.fmt_num(f.get('usual_high'))} {unit}".strip(),
+                    "Outside?": "yes" if f.get("outside_usual_range") else "no",
+                })
+            if rows:
+                st.markdown("**What moved this quarter**")
+                st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+        if a.get("comparison_group") and a.get("reason_code") != "UNUSUAL_COMBINATION":
             st.markdown(f"**Compared with:** {', '.join(a['comparison_group'])}")
         if a.get("reason_code") == "EVIDENCE_GAP":
             missing = (a.get("reference_values") or {}).get("missing_items") or []

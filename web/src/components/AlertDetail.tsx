@@ -4,6 +4,7 @@ import { ApiError, getAlert, type AlertDetailAnswer, type AlertRow } from "../li
 import { SERIES_UNIT } from "../lib/words";
 import { useT } from "../lib/i18n";
 import { OriginalText } from "./OriginalText";
+import { MovementsTable } from "./MovementsTable";
 import { DecisionChip, ImportanceChip } from "./Chips";
 import { ErrorBox, Loading } from "./States";
 import { parseLevels, parseOther, parsePeerChanges, parsePeers, parsePoints, parseRange } from "./chartData";
@@ -33,7 +34,9 @@ function DistanceBar({ alert }: { alert: AlertRow }) {
   const score = typeof alert.score === "number" ? alert.score : null;
   const limit = typeof alert.threshold === "number" ? alert.threshold : null;
   const { t, label, official, fmt } = useT();
-  const nf = { format: (n: number) => fmt.number(n, 1) };
+  // one decimal as before; two when the limit is below 1 (M5 scores 0-1), so 0.77 does not show as 0.8
+  const dec = typeof alert.threshold === "number" && Math.abs(alert.threshold) < 1 ? 2 : 1;
+  const nf = { format: (n: number) => fmt.number(n, dec) };
   if (score === null || limit === null || limit <= 0) {
     return (
       <div className="flex flex-col gap-1.5">
@@ -174,6 +177,8 @@ export function AlertDetail({ runId, alertId, search }: Props) {
       <OriginalText block className="m-0 rounded-xl bg-page p-3.5 text-[15px] leading-[1.55]">{a.summary}</OriginalText>
 
       <DistanceBar alert={a} />
+
+      {a.reason_code === "UNUSUAL_COMBINATION" && <MovementsTable referenceValues={a.reference_values} />}
 
       {current.chart === null || current.chart === undefined ? (
         <div className="flex flex-col items-start gap-2 rounded-xl border border-line p-3.5">

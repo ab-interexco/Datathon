@@ -85,6 +85,7 @@ REASON_LABELS = {
     "PERSISTENT_SHIFT": "Lasting change of level",
     "STALE_SERIES": "Value not refreshed",
     "PEER_DIVERGENCE": "Moves unlike peer countries",
+    "UNUSUAL_COMBINATION": "Unusual mix of movements",
     "CROSS_SERIES_INCONSISTENCY": "Credit and ratio disagree",
     "EVIDENCE_GAP": "Evidence missing",
 }
@@ -133,7 +134,7 @@ METHOD_HELP = {
     "M2": "Robust z-score: the quarterly change is far from the usual change. " + GLOSSARY["robust z-score"],
     "M3": "Change-point: the series moved to a new level and stayed there.",
     "M4": "Peer divergence: the country moved unlike the other countries in the same quarter.",
-    "M5": "Isolation forest (optional, off in this profile).",
+    "M5": "Machine learning (isolation forest): the country's movements this quarter form an unusual mix compared with its usual quarters. Switched on in profile v1.1 only.",
     "EV": "Evidence checks: something required is missing from the evidence pack.",
 }
 

@@ -46,7 +46,7 @@ def filters(alerts: list[dict]) -> list[dict]:
             c2.caption("Period range: only one quarter has alerts.")
         f_s = c3.multiselect("Severity", ["High", "Medium", "Low"], placeholder="All", help=GLOSSARY["severity"])
         f_m = c4.multiselect("Method", methods, placeholder="All", format_func=AV.method_label,
-                             help="M0 data quality, M1 rules, M2 robust z-score, M3 change-point, M4 peers, EV evidence.")
+                             help="M0 data quality, M1 rules, M2 robust z-score, M3 change-point, M4 peers, M5 machine learning (isolation forest), EV evidence.")
         f_r = c5.multiselect("Review status", statuses, placeholder="All")
     out = []
     for a in alerts:
@@ -99,7 +99,7 @@ def body() -> None:
             "Period": st.column_config.TextColumn(width=75),
             "Reason": st.column_config.TextColumn(help="Why the alert was raised, in plain words", width=330),
             "Methods": st.column_config.TextColumn(help="M0 data quality, M1 rules, M2 robust z-score, M3 change-point, "
-                                                        "M4 peers, EV evidence", width=90),
+                                                        "M4 peers, M5 machine learning, EV evidence", width=90),
             "Alerts": st.column_config.NumberColumn(help="Number of alerts (methods) in the group", width=60),
             "Score / threshold": st.column_config.TextColumn(help=GLOSSARY["score"] + " " + GLOSSARY["threshold"], width="medium"),
         },

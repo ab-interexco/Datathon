@@ -45,7 +45,11 @@ def body() -> None:
     skipped = (run.get("stage3") or {}).get("method_skipped") or (run.get("stage3") or {}).get("skipped") or []
     if skipped:
         with st.expander(f"Methods that could not run on some series ({len(skipped)})"):
-            st.dataframe(pd.DataFrame(skipped), hide_index=True, width="stretch")
+            # entries may carry extra keys (e.g. M5 adds "period"): known columns first, the rest after
+            sk = pd.DataFrame([s for s in skipped if isinstance(s, dict)])
+            first = [c for c in ("method", "series_id", "period", "reason") if c in sk.columns]
+            sk = sk[first + [c for c in sk.columns if c not in first]].fillna("")
+            st.dataframe(sk, hide_index=True, width="stretch")
 
     st.divider()
     st.subheader("Across runs")
