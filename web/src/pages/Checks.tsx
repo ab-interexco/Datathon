@@ -1,14 +1,15 @@
+import { UploadIcon } from "../components/ImportPanel";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
 import { ErrorBox, Loading } from "../components/States";
 import { SelectField, TextField } from "../components/Form";
 import { ApiError, searchRuns, type RunsQuery, type RunSummary } from "../lib/api";
 import { useRuns } from "../lib/state";
-import { entries, label, official, TEXT } from "../lib/words";
+import { entries, label, official, TEXT, runDataLabel } from "../lib/words";
 import { formatNumber, formatPct, formatWhen } from "../lib/format";
 
-const KEYS = ["q", "dataset", "status", "replays", "date_from", "date_to"] as const;
+const KEYS = ["q", "dataset", "status", "replays", "evidence_status", "min_completion", "date_from", "date_to"] as const;
 
 function StatusChip({ status }: { status: string | null | undefined }) {
   const s = status ?? "UNKNOWN";
@@ -26,6 +27,38 @@ function Badge({ children, title }: { children: string; title: string }) {
     <span className="inline-block whitespace-nowrap rounded-full border border-field bg-card px-2 py-0.5 text-xs font-semibold" title={title}>
       {children}
     </span>
+  );
+}
+
+/** "At least N % complete" (0–100), applied when the user leaves the field or presses Enter. */
+function MinCompletion({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  const commit = () => {
+    const t = v.trim();
+    if (t === value) return;
+    onChange(t === "" ? "" : String(Math.max(0, Math.min(100, Number(t) || 0))));
+  };
+  return (
+    <TextField
+      id="checks-min"
+      label="At least … % complete"
+      type="number"
+      min={0}
+      max={100}
+      inputMode="numeric"
+      placeholder="e.g. 95"
+      value={v}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commit();
+        }
+      }}
+      error={error}
+    />
   );
 }
 
@@ -86,7 +119,16 @@ export default function Checks() {
 
   return (
     <>
-      <PageHeader title="All past checks" purpose="Every check that was run, newest first. Find one and open it to work on it." />
+      <PageHeader
+        title="All past checks"
+        purpose="Every check that was run, newest first. Find one and open it to work on it."
+        aside={
+          <Link to="/?import=1" className="btn-secondary">
+              <UploadIcon size={18} />
+              Import new data
+            </Link>
+        }
+      />
 
       <section className="card flex flex-col gap-4 p-5" aria-label="Search and filters">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
@@ -126,7 +168,22 @@ export default function Checks() {
             <option value="exclude">Hide them</option>
             <option value="only">Show only them</option>
           </SelectField>
-          <div className="grid grid-cols-2 gap-3 sm:col-span-2 xl:col-span-4 xl:max-w-[440px]">
+          <SelectField
+            id="checks-evidence"
+            label="Proof folder"
+            value={filters.evidence_status ?? ""}
+            onChange={(e) => setFilter("evidence_status", e.target.value)}
+            error={fieldErrors.evidence_status}
+          >
+            <option value="">Any</option>
+            {entries("evidenceStatus").map((d) => (
+              <option key={d.code} value={d.code}>
+                {d.label}
+              </option>
+            ))}
+          </SelectField>
+          <MinCompletion value={filters.min_completion ?? ""} onChange={(v) => setFilter("min_completion", v)} error={fieldErrors.min_completion} />
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2 xl:col-span-2 xl:max-w-[440px]">
             <TextField
               id="checks-from"
               label="From"
@@ -213,7 +270,7 @@ export default function Checks() {
                         </span>
                       )}
                     </th>
-                    <td className={`${cell} md:whitespace-nowrap`}>{label("dataset", r.dataset ?? "")}</td>
+                    <td className={`${cell} md:whitespace-nowrap`}>{runDataLabel(r)}</td>
                     <td className={cell}>
                       <span className="md:hidden">by </span>
                       {r.run_by || "—"}

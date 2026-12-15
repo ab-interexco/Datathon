@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ImportPanel, importName, UploadIcon } from "./ImportPanel";
 import {
   ApiError,
   getJob,
@@ -8,6 +10,7 @@ import {
   listJobs,
   startRun,
   type DatasetInfo,
+  type ImportInfo,
   type JobState,
   type ProfilesInfo,
 } from "../lib/api";
@@ -20,13 +23,15 @@ const NAME_KEY = "aegis.runBy";
 const POLL_MS = 1000;
 const MAX_POLL_FAILURES = 5;
 
-type DatasetKey = "reference" | "test";
+type DatasetKey = "reference" | "test" | "imported";
 
 interface ActiveJob {
   job_id: string;
   dataset: DatasetKey;
   run_by: string;
   started: number;
+  /** Name of the imported file (D-060), for the progress line. */
+  file?: string;
 }
 
 function load<T>(key: string): T | null {
@@ -60,6 +65,7 @@ function datasetFacts(d: DatasetInfo | undefined): string {
 const CARD_TEXT: Record<DatasetKey, string> = {
   reference: "The real BIS numbers, untouched.",
   test: "A copy of the original data with mistakes hidden on purpose, to test if AEGIS finds them.",
+  imported: "A CSV file of your own, in the same format as the original data.",
 };
 
 interface Props {
@@ -77,7 +83,19 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
   const [profiles, setProfiles] = useState<ProfilesInfo | null>(null);
   const [profile, setProfile] = useState<string>("");
 
-  const [choice, setChoice] = useState<DatasetKey>("test");
+  const [params, setParams] = useSearchParams();
+  const [choice, setChoice] = useState<DatasetKey>(() => (params.get("import") ? "imported" : "test"));
+  const [importInfo, setImportInfo] = useState<ImportInfo | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  // "Import new data" buttons (Home, All past checks) open this form on "Your own file"
+  useEffect(() => {
+    if (!params.get("import")) return;
+    setChoice("imported");
+    sectionRef.current?.scrollIntoView({ block: "start" });
+    const next = new URLSearchParams(params);
+    next.delete("import");
+    setParams(next, { replace: true });
+  }, [params, setParams]);
   const [name, setName] = useState<string>(() => load<string>(NAME_KEY) ?? "");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -119,7 +137,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
         if (!j) return;
         const aj: ActiveJob = {
           job_id: String(j.job_id),
-          dataset: (j.dataset === "reference" ? "reference" : "test") as DatasetKey,
+          dataset: (j.dataset === "reference" || j.dataset === "imported" ? j.dataset : "test") as DatasetKey,
           run_by: String(j.run_by ?? ""),
           started: j.created_at ? Date.parse(String(j.created_at)) || Date.now() : Date.now(),
         };
@@ -217,14 +235,25 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
         nameRef.current?.focus();
         return;
       }
+      if (choice === "imported" && !importInfo) {
+        setFieldErrors({ dataset: "Please upload a file, or choose one you imported before." });
+        return;
+      }
       setFieldErrors({});
       setSubmitting(true);
       try {
-        const body: { dataset: string; run_by: string; profile_version?: string } = { dataset: choice, run_by: runBy };
+        const body: { dataset: string; run_by: string; profile_version?: string; import_id?: string } = { dataset: choice, run_by: runBy };
+        if (choice === "imported" && importInfo) body.import_id = importInfo.import_id;
         if (profile && profiles && profiles.versions.length > 1) body.profile_version = profile;
         const ans = await startRun(body);
         save(NAME_KEY, runBy);
-        const aj: ActiveJob = { job_id: ans.job_id, dataset: choice, run_by: runBy, started: Date.now() };
+        const aj: ActiveJob = {
+          job_id: ans.job_id,
+          dataset: choice,
+          run_by: runBy,
+          started: Date.now(),
+          file: choice === "imported" ? importName(importInfo) : undefined,
+        };
         save(JOB_KEY, aj);
         setOutcome(null);
         setJob({ status: ans.status ?? "queued", run_id: ans.run_id ?? null });
@@ -247,7 +276,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
         setSubmitting(false);
       }
     },
-    [active, submitting, name, choice, profile, profiles, onRunId],
+    [active, submitting, name, choice, profile, profiles, onRunId, importInfo],
   );
 
   const running = !!active;
@@ -263,14 +292,14 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
 
   return (
     <>
-      <section className="panel flex flex-col gap-5" aria-labelledby="start-title">
+      <section ref={sectionRef} className="panel flex flex-col gap-5" aria-labelledby="start-title">
         <h2 id="start-title" className="m-0 text-2xl font-extrabold">
           Start a new check
         </h2>
         <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-          <fieldset className="m-0 grid min-w-0 grid-cols-1 gap-3.5 border-0 p-0 md:grid-cols-2" disabled={running}>
+          <fieldset className="m-0 grid min-w-0 grid-cols-1 gap-3.5 border-0 p-0 md:grid-cols-2 xl:grid-cols-3" disabled={running}>
             <legend className="mb-2.5 text-sm font-semibold">Which data do you want to check?</legend>
-            {(["reference", "test"] as DatasetKey[]).map((k) => {
+            {(["reference", "test", "imported"] as DatasetKey[]).map((k) => {
               const on = choice === k;
               const facts = datasetFacts(byKey(k));
               return (
@@ -290,7 +319,10 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
                     aria-describedby={`ds-${k}-text`}
                   />
                   <span className="flex items-center justify-between gap-2">
-                    <span className="text-base font-bold">{label("dataset", k)}</span>
+                    <span className="flex items-center gap-2 text-base font-bold">
+                      {k === "imported" && <UploadIcon size={18} />}
+                      {k === "imported" ? "Your own file" : label("dataset", k)}
+                    </span>
                     <span
                       className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${on ? "border-ink bg-ink" : "border-field"}`}
                       aria-hidden="true"
@@ -299,7 +331,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
                     </span>
                   </span>
                   <span id={`ds-${k}-text`} className="text-sm leading-[1.45] text-ink-muted">
-                    {k === "reference" ? `${CARD_TEXT.reference}${facts ? ` ${facts}.` : ""}` : CARD_TEXT.test}
+                    {k === "reference" ? `${CARD_TEXT.reference}${facts ? ` ${facts}.` : ""}` : CARD_TEXT[k]}
                     {k === "test" && facts && <span className="mt-1 block">{facts}.</span>}
                   </span>
                   {byKey(k)?.file_name && (
@@ -312,6 +344,22 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
               );
             })}
           </fieldset>
+          {choice === "imported" && (
+            <ImportPanel
+              name={name}
+              onNeedName={() => {
+                setFieldErrors({ run_by: "Please type your name or ID first: it is saved with the file." });
+                nameRef.current?.focus();
+              }}
+              selected={importInfo}
+              onSelect={(i) => {
+                setImportInfo(i);
+                setFieldErrors((f) => ({ ...f, dataset: "" }));
+              }}
+              disabled={running}
+              reference={byKey("reference")}
+            />
+          )}
           {datasetError && (
             <p className="m-0 text-sm font-semibold text-accent" role="alert">
               {datasetError}
@@ -420,7 +468,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
                 Your check is running
               </h2>
               <span className="text-sm text-ink-muted">
-                {label("dataset", active.dataset)} · by {active.run_by} · {elapsed} s
+                {active.dataset === "imported" && active.file ? `Your file: ${active.file}` : label("dataset", active.dataset)} · by {active.run_by} · {elapsed} s
               </span>
             </div>
             <span className="chip bg-chip text-ink">In progress</span>

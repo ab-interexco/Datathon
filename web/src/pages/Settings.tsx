@@ -18,6 +18,20 @@ import { label, official, ROLES, TEXT } from "../lib/words";
 import { formatWhen } from "../lib/format";
 
 const POLL_MS = 1000;
+/** Sections whose numeric settings can be changed (same rule as the classic Governance page). */
+const CHANGEABLE_SECTIONS = ["detection", "load", "quality", "evidence", "review", "ranking"];
+
+/** Numeric settings of the profile content (paths like detection.robust_z.threshold) with their value. */
+function numericSettings(raw: unknown, prefix = ""): Array<{ param: string; value: number }> {
+  const out: Array<{ param: string; value: number }> = [];
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const path = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === "object" && !Array.isArray(v)) out.push(...numericSettings(v, path));
+    else if (typeof v === "number") out.push({ param: path, value: v });
+  }
+  return out;
+}
 const CHANGE_ROLE = "control_owner";
 const roleLabel = (code: string) => ROLES.find((r) => r.code === code)?.label ?? code;
 
@@ -54,7 +68,15 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
     if (timer.current) window.clearTimeout(timer.current);
   }, []);
 
-  const current = settings.thresholds.find((t) => t.param === param);
+  const [approvedBy, setApprovedBy] = useState("");
+  // the key limits first (as on Trends), then every other numeric setting of the profile
+  const others = useMemo(() => {
+    const known = new Set(settings.thresholds.map((t) => t.param));
+    return numericSettings(settings.content)
+      .filter((x) => CHANGEABLE_SECTIONS.includes(x.param.split(".")[0]!) && !known.has(x.param))
+      .map((x) => ({ method: "", control_id: null, param: x.param, setting: x.param, value: x.value as unknown }));
+  }, [settings]);
+  const current = settings.thresholds.find((t) => t.param === param) ?? others.find((t) => t.param === param);
 
   const poll = useCallback(
     (id: string) => {
@@ -104,7 +126,15 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
     rememberName(by.trim());
     setRunning(true);
     try {
-      const a = await gov.requestChange({ param, value: value.trim(), requested_by: by.trim(), reason: reason.trim(), activate, role });
+      const a = await gov.requestChange({
+        param,
+        value: value.trim(),
+        requested_by: by.trim(),
+        reason: reason.trim(),
+        activate,
+        role,
+        approved_by: approvedBy.trim() || undefined,
+      });
       setJob({ job_id: a.job_id, status: a.status ?? "RUNNING" });
       poll(a.job_id);
     } catch (err) {
@@ -139,14 +169,25 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
               onChange={(e) => setParam(e.target.value)}
               disabled={running}
               error={fields.param}
-              hint={current ? `Today: ${valueText(current.value)} · ${current.setting} (${current.param})` : undefined}
+              hint={current ? `Today: ${valueText(current.value)} · ${current.setting === current.param ? current.param : `${current.setting} (${current.param})`}` : undefined}
             >
               <option value="">Choose a setting…</option>
-              {settings.thresholds.map((t) => (
-                <option key={t.param} value={t.param}>
-                  {settingLabel(t.param, t.setting)} (today {valueText(t.value)})
-                </option>
-              ))}
+              <optgroup label="Key limits">
+                {settings.thresholds.map((t) => (
+                  <option key={t.param} value={t.param}>
+                    {settingLabel(t.param, t.setting)} (today {valueText(t.value)})
+                  </option>
+                ))}
+              </optgroup>
+              {others.length > 0 && (
+                <optgroup label="Other settings">
+                  {others.map((t) => (
+                    <option key={t.param} value={t.param}>
+                      {settingLabel(t.param, t.setting)} (today {valueText(t.value)})
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </SelectField>
             <TextField
               id="chg-value"
@@ -178,7 +219,17 @@ function ChangeForm({ settings, onDone }: { settings: SettingsAnswer; onDone: ()
               error={fields.requested_by}
               autoComplete="off"
             />
-            <label className="flex min-h-[44px] cursor-pointer items-start gap-3 pt-6 text-[15px]">
+            <TextField
+              id="chg-approved"
+              label="Approved by (control owner)"
+              value={approvedBy}
+              onChange={(e) => setApprovedBy(e.target.value)}
+              disabled={running}
+              error={fields.approved_by}
+              hint="Optional. The name of the control owner who approved this change; written in the change log."
+              autoComplete="off"
+            />
+            <label className="flex min-h-[44px] cursor-pointer items-start gap-3 text-[15px] lg:col-span-2">
               <input
                 type="checkbox"
                 className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
@@ -318,6 +369,7 @@ export default function Settings() {
   const [changes, setChanges] = useState<ChangeRecord[] | null>(null);
   const [catalogue, setCatalogue] = useState<CatalogueAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [controlQ, setControlQ] = useState("");
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
@@ -339,6 +391,10 @@ export default function Settings() {
   }, [tick]);
 
   const active = settings?.active;
+  const cq = controlQ.trim().toLowerCase();
+  const shownControls = (catalogue?.controls ?? []).filter(
+    (k) => !cq || Object.values(k).some((v) => typeof v === "string" && v.toLowerCase().includes(cq)),
+  );
   const otherVersions = useMemo(() => profiles?.versions.length ?? 0, [profiles]);
 
   return (
@@ -426,8 +482,24 @@ export default function Settings() {
                   Control catalogue version {catalogue.version} ({catalogue.file}), in force from {catalogue.effective_date}, owner{" "}
                   {catalogue.owner_role}.
                 </p>
+                <div className="flex flex-col gap-1 sm:max-w-[420px]">
+                  <label htmlFor="control-search" className="text-sm font-semibold">
+                    Search a control
+                  </label>
+                  <input
+                    id="control-search"
+                    type="search"
+                    value={controlQ}
+                    onChange={(e) => setControlQ(e.target.value)}
+                    placeholder="ID, name, step or owner"
+                    className="min-h-[44px] rounded-[10px] border border-field bg-card px-3 py-2.5 text-base"
+                  />
+                  <span className="text-xs text-ink-muted" aria-live="polite">
+                    {shownControls.length} of {catalogue.controls.length} controls
+                  </span>
+                </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] border-collapse text-sm">
+                  <table className="stack-sm w-full min-w-[760px] border-collapse text-sm">
                     <caption className="sr-only">Control catalogue</caption>
                     <thead>
                       <tr className="text-left text-xs text-ink-muted">
@@ -439,19 +511,19 @@ export default function Settings() {
                       </tr>
                     </thead>
                     <tbody>
-                      {catalogue.controls.map((k) => (
+                      {shownControls.map((k) => (
                         <tr key={k.id} className="align-top">
                           <th scope="row" className="border-b border-chip p-2 text-left font-semibold">
                             {k.id}
                             <span className="block text-xs font-normal text-ink-muted">{k.name}</span>
                           </th>
-                          <td className="border-b border-chip p-2">
+                          <td data-label="What it makes sure" className="border-b border-chip p-2">
                             {k.objective}
                             {k.threshold && <span className="block text-xs text-ink-muted">Limit: {k.threshold}</span>}
                           </td>
-                          <td className="border-b border-chip p-2">{k.stage}</td>
-                          <td className="border-b border-chip p-2">{k.on_failure}</td>
-                          <td className="border-b border-chip p-2">{k.owner}</td>
+                          <td data-label="Step" className="border-b border-chip p-2">{k.stage}</td>
+                          <td data-label="If it fails" className="border-b border-chip p-2">{k.on_failure}</td>
+                          <td data-label="Owner" className="border-b border-chip p-2">{k.owner}</td>
                         </tr>
                       ))}
                     </tbody>

@@ -257,7 +257,7 @@ export interface StartRunAnswer {
 }
 
 /** POST /api/runs -> 202 {job_id, run_id|null, status}. 409 = a check is already running; 422 = fields. */
-export function startRun(body: { dataset: string; run_by: string; profile_version?: string }): Promise<StartRunAnswer> {
+export function startRun(body: { dataset: string; run_by: string; profile_version?: string; import_id?: string }): Promise<StartRunAnswer> {
   return api.post<StartRunAnswer>("/api/runs", body);
 }
 
@@ -580,6 +580,10 @@ export interface RunsQuery {
   replays?: "" | "exclude" | "only";
   date_from?: string;
   date_to?: string;
+  /** COMPLETE | INCOMPLETE (D-13). */
+  evidence_status?: string;
+  /** 0–100: at least this share of the proof folder complete (D-13). */
+  min_completion?: string;
 }
 
 /** GET /api/runs with the B6 filters (newest first). */
@@ -764,7 +768,7 @@ export interface RtResults {
 export const rt = {
   settings: (signal?: AbortSignal) => api.get<RtSettings>("/api/reviewer-time/settings", signal),
   sessions: (signal?: AbortSignal) => api.get<RtSessionRow[]>("/api/reviewer-time/sessions", signal),
-  create: (body: { run_id: string; reviewer_id: string; format_order: string; n_alerts: number; label: string }) =>
+  create: (body: { run_id: string; reviewer_id: string; format_order: string; n_alerts?: number; alert_ids?: string[]; label: string }) =>
     api.post<RtSession>("/api/reviewer-time/sessions", body),
   session: (id: string, signal?: AbortSignal) =>
     api.get<RtSessionAnswer>(`/api/reviewer-time/sessions/${encodeURIComponent(id)}`, signal),
@@ -901,7 +905,7 @@ export const gov = {
     const d = await api.get<ChangeRecord[]>("/api/changes", signal);
     return Array.isArray(d) ? d : [];
   },
-  requestChange: (body: { param: string; value: string; requested_by: string; reason: string; activate: boolean; role: string }) =>
+  requestChange: (body: { param: string; value: string; requested_by: string; reason: string; activate: boolean; role: string; approved_by?: string }) =>
     api.post<{ job_id: string; kind?: string; status?: string }>("/api/changes", body),
   activate: (body: { version: string; by: string; reason: string; role: string }) =>
     api.post<ActiveProfile & { message?: string }>("/api/profiles/activate", body),
@@ -927,3 +931,53 @@ export interface ReviewsAnswer {
 export function getReviews(runId: string, signal?: AbortSignal): Promise<ReviewsAnswer> {
   return api.get<ReviewsAnswer>(`/api/runs/${encodeURIComponent(runId)}/reviews`, signal);
 }
+
+/* ------------------------------------------------------------- D-060: import new data */
+/** One imported file (POST /api/imports answer and GET /api/imports items). Shape kept loose. */
+export interface ImportInfo {
+  import_id: string;
+  file_name?: string | null;
+  original_name?: string | null;
+  rows?: number | null;
+  columns?: string[] | null;
+  countries?: string[] | number | null;
+  series?: string[] | number | null;
+  first_period?: string | null;
+  last_period?: string | null;
+  sha256?: string | null;
+  uploaded_by?: string | null;
+  uploaded_at?: string | null;
+  [key: string]: unknown;
+}
+
+export async function listImports(signal?: AbortSignal): Promise<ImportInfo[]> {
+  const d = await api.get<ImportInfo[] | { imports: ImportInfo[] }>("/api/imports", signal);
+  return Array.isArray(d) ? d : Array.isArray(d?.imports) ? d.imports : [];
+}
+
+/** POST /api/imports (multipart: file + uploaded_by). 422 = refused with fields, message verbatim. */
+export async function uploadImport(file: File, uploadedBy: string): Promise<ImportInfo> {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("uploaded_by", uploadedBy);
+  let res: Response;
+  try {
+    res = await fetch("/api/imports", { method: "POST", body: form, headers: { Accept: "application/json" } });
+  } catch (err) {
+    throw new ApiError(TEXT.serverDown, 0, err);
+  }
+  const text = await res.text();
+  let body: unknown = undefined;
+  try {
+    body = text ? JSON.parse(text) : undefined;
+  } catch {
+    body = text;
+  }
+  if (!res.ok) {
+    const { message, fields } = friendlyFromBody(body, res.status);
+    throw new ApiError(message, res.status, body, fields);
+  }
+  return body as ImportInfo;
+}
+
+export const importTemplateUrl = "/api/imports/template.csv";

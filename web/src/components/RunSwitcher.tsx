@@ -1,5 +1,5 @@
 import { useRuns } from "../lib/state";
-import { label } from "../lib/words";
+import { label, runDataLabel } from "../lib/words";
 import { formatWhen } from "../lib/format";
 
 /** "Which check?" selector: changes the selected check for the whole app. */
@@ -19,7 +19,7 @@ export function RunSwitcher() {
       >
         {runs.map((r) => (
           <option key={r.run_id} value={r.run_id}>
-            {label("dataset", r.dataset ?? "")} · {formatWhen(r.started_at)}
+            {runDataLabel(r)} · {formatWhen(r.started_at)}
             {r.run_by ? ` · by ${r.run_by}` : ""}
             {r.replay_of ? " · run again" : ""}
             {r.status && r.status !== "COMPLETED" ? ` · ${label("runStatus", r.status)}` : ""}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, getRun, type RunDetail, type RunSummary } from "../lib/api";
-import { help, label, official } from "../lib/words";
+import { help, label, official, runDataLabel } from "../lib/words";
 import { formatNumber, formatPct, formatWhen } from "../lib/format";
 import { ErrorBox } from "./States";
 import { StepProgress } from "./StepProgress";
@@ -55,7 +55,7 @@ export function LastCheck({ run, fresh = false }: { run: RunSummary; fresh?: boo
             {finished ? (fresh ? "Your check is ready" : "Your last check is ready") : "Your last check"}
           </h2>
           <span className="text-sm text-ink-muted">
-            <span title={help("dataset", run.dataset ?? "")}>{label("dataset", run.dataset ?? "")}</span>
+            <span title={help("dataset", run.dataset ?? "")}>{runDataLabel(run)}</span>
             {run.started_at ? ` · ${formatWhen(run.started_at)}` : ""}
             {run.run_by ? ` · by ${run.run_by}` : ""}
           </span>

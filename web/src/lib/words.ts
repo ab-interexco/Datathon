@@ -175,6 +175,11 @@ const DICTS = {
       official: "Test dataset",
       help: "A copy with mistakes hidden on purpose, to test if AEGIS finds them.",
     },
+    imported: {
+      label: "Your file",
+      official: "Imported dataset",
+      help: "A file you uploaded, in the same format as the original data.",
+    },
   } as Dict,
 
   /** Detection methods ("Found by"). */
@@ -280,6 +285,43 @@ const DICTS = {
       official: "History window (quarters)",
     },
     "detection.iforest.enabled": { label: "Pattern model switched on", official: "Isolation forest switched on" },
+    "load.expected_rows": { label: "Rows expected in the data file", official: "load.expected_rows" },
+    "load.row_tolerance_pct": { label: "Allowed difference in the number of rows (%)", official: "load.row_tolerance_pct" },
+    "load.max_data_age_days": { label: "Oldest acceptable data (days since download)", official: "load.max_data_age_days" },
+    "quality.stop_if_excluded_pct_above": {
+      label: "Stop the check if more than this share of rows is set aside (%)",
+      official: "quality.stop_if_excluded_pct_above",
+    },
+    "detection.robust_z.min_history": {
+      label: "Sudden jump or drop: fewest quarters of history needed",
+      official: "detection.robust_z.min_history",
+    },
+    "detection.changepoint.min_size": { label: "Jumped and stayed: fewest quarters per level", official: "detection.changepoint.min_size" },
+    "detection.changepoint.compare_quarters": {
+      label: "Jumped and stayed: quarters compared before and after",
+      official: "detection.changepoint.compare_quarters",
+    },
+    "detection.peers.min_history": {
+      label: "Unlike other countries: fewest quarters of history needed",
+      official: "detection.peers.min_history",
+    },
+    "detection.iforest.n_estimators": { label: "Pattern model: number of trees", official: "detection.iforest.n_estimators" },
+    "detection.iforest.contamination": {
+      label: "Pattern model: expected share of unusual values",
+      official: "detection.iforest.contamination",
+    },
+    "detection.iforest.random_seed": {
+      label: "Pattern model: starting number of the random choice (seed)",
+      official: "detection.iforest.random_seed",
+    },
+    "ranking.severity_weight.High": { label: "Ranking: weight of \"Check first\"", official: "ranking.severity_weight.High" },
+    "ranking.severity_weight.Medium": { label: "Ranking: weight of \"Check soon\"", official: "ranking.severity_weight.Medium" },
+    "ranking.severity_weight.Low": { label: "Ranking: weight of \"For info\"", official: "ranking.severity_weight.Low" },
+    "review.deferred_escalation_days": {
+      label: "Decide later: days late before telling the control owner",
+      official: "review.deferred_escalation_days",
+    },
+    "evidence.retention_years": { label: "Proof folder: years it must be kept", official: "evidence.retention_years" },
     "evidence.completion_threshold_pct": {
       label: "Proof folder: smallest share that must be complete (%)",
       official: "Evidence completion minimum (%)",
@@ -352,6 +394,18 @@ export function help(kind: WordKind, code: string | null | undefined): string {
 /** All entries of one kind, in the order defined above (for dropdowns and legends). */
 export function entries(kind: WordKind): Array<{ code: string } & Word> {
   return Object.entries(DICTS[kind]).map(([code, w]) => ({ code, ...w }));
+}
+
+/** Name of the data a check used: "Original data", "Practice data" or "Your file: <name>" (D-060).
+ *  The file name comes from the run summary sent by the API (first field present). */
+export function runDataLabel(r: object | null | undefined): string {
+  const x = r as { dataset?: string | null; [key: string]: unknown } | null | undefined;
+  if (!x) return "—";
+  if (x.dataset === "imported") {
+    const n = [x.import_file_name, x.original_name, x.import_name, x.file_name, x.input_file].find((x) => typeof x === "string" && x);
+    return n ? `Your file: ${String(n)}` : label("dataset", "imported");
+  }
+  return label("dataset", x.dataset ?? "");
 }
 
 /** Countries of the profile, in profile order (FR, DE, IT, ES, GB, US). */

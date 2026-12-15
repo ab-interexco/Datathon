@@ -6,6 +6,7 @@ import { ImportanceChip } from "../components/Chips";
 import { SelectField, TextField, rememberName, rememberedName } from "../components/Form";
 import {
   ApiError,
+  listAlerts,
   rt,
   type AlertRow,
   type RtBareAlert,
@@ -15,7 +16,7 @@ import {
   type RtSettings,
 } from "../lib/api";
 import { useRuns } from "../lib/state";
-import { DECISIONS, entries, help, label, official, TEXT } from "../lib/words";
+import { DECISIONS, entries, help, label, official, TEXT, runDataLabel } from "../lib/words";
 import { formatNumber, formatPct, formatWhen } from "../lib/format";
 
 const where = (seriesId: string) => {
@@ -345,6 +346,36 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
   const [who, setWho] = useState(rememberedName);
   const [orderV, setOrderV] = useState(settings.orders[0] ?? "AB");
   const [lab, setLab] = useState("rehearsal");
+  // D-15: "choose them myself" (the classic page's multiselect), sent as alert_ids
+  const [manual, setManual] = useState(false);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [pool, setPool] = useState<AlertRow[] | null>(null);
+  const [poolError, setPoolError] = useState<string | null>(null);
+  useEffect(() => {
+    setChosen([]);
+    if (!manual || !runId) return;
+    const ctrl = new AbortController();
+    setPool(null);
+    setPoolError(null);
+    listAlerts(runId, {}, ctrl.signal)
+      .then((a) => {
+        // one alert per number (group), in the order of importance, as the automatic choice does
+        const seen = new Set<string>();
+        setPool(
+          a.alerts.filter((r) => {
+            const g = String(r.group_id ?? r.alert_id);
+            if (seen.has(g)) return false;
+            seen.add(g);
+            return true;
+          }),
+        );
+      })
+      .catch((e: unknown) => {
+        if ((e as Error)?.name !== "AbortError") setPoolError(e instanceof ApiError ? e.message : TEXT.genericError);
+      });
+    return () => ctrl.abort();
+  }, [manual, runId]);
+  const toggle = (id: string) => setChosen((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -363,7 +394,11 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
     rememberName(who.trim());
     setBusy(true);
     try {
-      const sess = await rt.create({ run_id: runId, reviewer_id: who.trim(), format_order: orderV, n_alerts: Number(n), label: lab });
+      const sess = await rt.create(
+        manual
+          ? { run_id: runId, reviewer_id: who.trim(), format_order: orderV, alert_ids: chosen, label: lab }
+          : { run_id: runId, reviewer_id: who.trim(), format_order: orderV, n_alerts: Number(n), label: lab },
+      );
       onCreated(sess.session_id);
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length) setFields(err.fields);
@@ -393,10 +428,11 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
             <SelectField id="rt-run" label="Check to use" value={runId} onChange={(e) => setRunId(e.target.value)} error={fields.run_id} disabled={busy} className="lg:col-span-2">
               {usable.map((r) => (
                 <option key={r.run_id} value={r.run_id}>
-                  {label("dataset", r.dataset ?? "")} · {formatWhen(r.started_at)} · {r.alerts_total} alerts{r.replay_of ? " · run again" : ""}
+                  {runDataLabel(r)} · {formatWhen(r.started_at)} · {r.alerts_total} alerts{r.replay_of ? " · run again" : ""}
                 </option>
               ))}
             </SelectField>
+            {!manual && (
             <TextField
               id="rt-n"
               label="Number of alerts"
@@ -409,7 +445,65 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
               hint={`Between ${settings.min_alerts} and ${settings.max_alerts}.`}
               disabled={busy}
             />
+            )}
           </div>
+          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend className="mb-1 text-sm font-semibold">Which alerts?</legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className={`${radio} ${!manual ? "border-ink" : "border-field"}`}>
+                <input type="radio" name="rt-which" checked={!manual} onChange={() => setManual(false)} className="mt-1 h-4 w-4 accent-ink" disabled={busy} />
+                <span>
+                  AEGIS picks them
+                  <span className="block text-xs text-ink-muted">The same choice every time, one alert per number.</span>
+                </span>
+              </label>
+              <label className={`${radio} ${manual ? "border-ink" : "border-field"}`}>
+                <input type="radio" name="rt-which" checked={manual} onChange={() => setManual(true)} className="mt-1 h-4 w-4 accent-ink" disabled={busy} />
+                <span>
+                  Choose them myself
+                  <span className="block text-xs text-ink-muted">
+                    Tick between {settings.min_alerts} and {settings.max_alerts} alerts.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+          {manual && (
+            <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" aria-describedby="rt-pick-count">
+              <legend className="mb-1 text-sm font-semibold">Alerts to use</legend>
+              <span id="rt-pick-count" className={`text-sm ${chosen.length >= settings.min_alerts && chosen.length <= settings.max_alerts ? "text-done" : "text-ink-muted"}`} aria-live="polite">
+                {chosen.length} chosen (between {settings.min_alerts} and {settings.max_alerts})
+              </span>
+              {poolError && <ErrorBox message={poolError} />}
+              {!pool && !poolError && <Loading text="Loading the alerts…" />}
+              {pool && (
+                <ul className="m-0 flex max-h-[360px] list-none flex-col gap-1 overflow-y-auto rounded-xl border border-line p-2">
+                  {pool.map((r) => {
+                    const on = chosen.includes(r.alert_id);
+                    return (
+                      <li key={r.alert_id}>
+                        <label className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm ${on ? "bg-chip" : "hover:bg-page"}`}>
+                          <input type="checkbox" checked={on} onChange={() => toggle(r.alert_id)} disabled={busy} className="h-5 w-5 shrink-0 accent-ink" />
+                          <ImportanceChip severity={r.severity} />
+                          <span className="min-w-0">
+                            <span className="font-semibold">
+                              {label("country", r.country)} · {label("series", r.series)} · {r.period}
+                            </span>
+                            <span className="block text-xs text-ink-muted">{label("reason", r.reason_code)}</span>
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {(fields.alert_ids || fields.n_alerts) && (
+                <span role="alert" className="text-[13px] font-semibold text-accent">
+                  {fields.alert_ids || fields.n_alerts}
+                </span>
+              )}
+            </fieldset>
+          )}
           <TextField id="rt-who" label="Reviewer name or ID" value={who} onChange={(e) => setWho(e.target.value)} error={fields.reviewer_id} disabled={busy} autoComplete="off" className="max-w-[420px]" />
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
             <legend className="mb-1 text-sm font-semibold">Order of the two formats</legend>
@@ -546,7 +640,7 @@ export default function TimingTest() {
               <p className="m-0 text-[15px] text-ink-muted">No session yet. Set up a test above.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] border-collapse text-sm">
+                <table className="stack-sm w-full min-w-[720px] border-collapse text-sm">
                   <caption className="sr-only">Past timing sessions, oldest first</caption>
                   <thead>
                     <tr className="text-left text-xs text-ink-muted">
@@ -567,15 +661,15 @@ export default function TimingTest() {
                           {formatWhen(x.created_at)}
                           <span className="block font-mono text-[11px] font-normal text-ink-muted">{x.session_id}</span>
                         </th>
-                        <td className="border-b border-chip p-2">{x.reviewer_id}</td>
+                        <td data-label="Reviewer" className="border-b border-chip p-2">{x.reviewer_id}</td>
                         <td className="border-b border-chip p-2">
                           <LabelBadge value={x.label} />
                         </td>
-                        <td className="border-b border-chip p-2">{label("timingOrder", x.format_order)}</td>
-                        <td className="border-b border-chip p-2">
+                        <td data-label="Order" className="border-b border-chip p-2">{label("timingOrder", x.format_order)}</td>
+                        <td data-label="Progress" className="border-b border-chip p-2">
                           A {x.decided_A ?? 0}/{x.n_alerts} · B {x.decided_B ?? 0}/{x.n_alerts}
                         </td>
-                        <td className="border-b border-chip p-2 text-right">
+                        <td className="border-b border-chip p-2 text-right max-sm:pt-2">
                           <button type="button" className="btn-secondary min-h-[44px] whitespace-nowrap px-3 py-2 text-sm" onClick={() => open(x.session_id)}>
                             {x.complete ? "See results" : "Continue"}
                           </button>

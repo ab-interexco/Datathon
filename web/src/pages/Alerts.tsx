@@ -8,7 +8,7 @@ import { RunSwitcher } from "../components/RunSwitcher";
 import { AlertDetail, alertPath } from "../components/AlertDetail";
 import { ApiError, alertsCsvUrl, listAlerts, type AlertFilters, type AlertsAnswer } from "../lib/api";
 import { useRuns } from "../lib/state";
-import { DECISIONS, entries, label, PROFILE_COUNTRIES, TEXT } from "../lib/words";
+import { DECISIONS, entries, label, PROFILE_COUNTRIES, TEXT, runDataLabel } from "../lib/words";
 import { formatNumber } from "../lib/format";
 
 const FILTER_KEYS = ["q", "country", "period_from", "period_to", "severity", "method", "status", "reason", "series"] as const;
@@ -169,7 +169,8 @@ export default function Alerts() {
   const groups = selectedDetail?.counts?.groups_total;
   const bySev = counts?.by_severity ?? selectedDetail?.counts?.alerts_by_severity ?? {};
   const pct = total ? Math.round((decided / total) * 100) : 0;
-  const datasetWords = selected.dataset === "reference" ? "the original data" : selected.dataset === "test" ? "the practice data" : "this check";
+  const datasetWords =
+    selected.dataset === "reference" ? "the original data" : selected.dataset === "test" ? "the practice data" : selected.dataset === "imported" ? `${runDataLabel(selected).replace(/^Your file/, "your file")}` : "this check";
   const methodOptions = strArray(data?.facets?.methods).length
     ? strArray(data?.facets?.methods)
     : Object.keys(selectedDetail?.counts?.alerts_by_method ?? {}).length

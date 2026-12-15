@@ -6,7 +6,7 @@ import { ErrorBox, Loading } from "../components/States";
 import { SelectField } from "../components/Form";
 import { ApiError, getMonitoring, type MonitoringAnswer } from "../lib/api";
 import { LimitsTable } from "../components/LimitsTable";
-import { entries, label, official, TEXT } from "../lib/words";
+import { entries, label, official, TEXT, runDataLabel } from "../lib/words";
 import { formatNumber, formatPct, formatWhen } from "../lib/format";
 
 const COLORS = { High: "#C8102E", Medium: "#F79009", Low: "#98A2B3", decided: "#067647", open: "#CFCFCF", proof: "#111111" };
@@ -195,7 +195,7 @@ export default function Trends() {
           <details className="card px-5 py-2">
             <summary className="min-h-[44px] cursor-pointer py-2.5 text-[15px] font-semibold">See the numbers</summary>
             <div className="overflow-x-auto pb-3">
-              <table className="w-full min-w-[720px] border-collapse text-sm">
+              <table className="stack-sm w-full min-w-[720px] border-collapse text-sm">
                 <caption className="sr-only">Numbers behind the charts, oldest check first</caption>
                 <thead>
                   <tr className="text-left text-xs text-ink-muted">
@@ -217,13 +217,13 @@ export default function Trends() {
                         {r.run.replay_of ? " (run again)" : ""}
                         <span className="block font-mono text-[11px] font-normal text-ink-muted">{r.run.run_id}</span>
                       </th>
-                      <td className="border-b border-chip p-2">{label("dataset", r.run.dataset ?? "")}</td>
-                      <td className="border-b border-chip p-2 text-right">{formatNumber(r.High)}</td>
-                      <td className="border-b border-chip p-2 text-right">{formatNumber(r.Medium)}</td>
-                      <td className="border-b border-chip p-2 text-right">{formatNumber(r.Low)}</td>
-                      <td className="border-b border-chip p-2 text-right">{formatPct(r.proof)}</td>
-                      <td className="border-b border-chip p-2 text-right">{formatNumber(r.decided)}</td>
-                      <td className="border-b border-chip p-2 text-right">{formatNumber(r.open)}</td>
+                      <td data-label="Data" className="border-b border-chip p-2">{runDataLabel(r.run)}</td>
+                      <td data-label={label("importance", "High")} className="border-b border-chip p-2 text-right">{formatNumber(r.High)}</td>
+                      <td data-label={label("importance", "Medium")} className="border-b border-chip p-2 text-right">{formatNumber(r.Medium)}</td>
+                      <td data-label={label("importance", "Low")} className="border-b border-chip p-2 text-right">{formatNumber(r.Low)}</td>
+                      <td data-label="Proof complete" className="border-b border-chip p-2 text-right">{formatPct(r.proof)}</td>
+                      <td data-label="Decided" className="border-b border-chip p-2 text-right">{formatNumber(r.decided)}</td>
+                      <td data-label="Not decided" className="border-b border-chip p-2 text-right">{formatNumber(r.open)}</td>
                     </tr>
                   ))}
                 </tbody>

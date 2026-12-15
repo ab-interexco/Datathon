@@ -79,3 +79,49 @@
     @apply font-mono text-xs;
   }
 }
+
+/* Wide tables on phones (QA D-12): below 640 px each row becomes a small stacked card and each
+   cell shows its column name (data-label) in grey. Add class "stack-sm" to the table. */
+@media (max-width: 639px) {
+  table.stack-sm,
+  table.stack-sm tbody,
+  table.stack-sm tfoot,
+  table.stack-sm tr,
+  table.stack-sm th,
+  table.stack-sm td {
+    display: block;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+  table.stack-sm thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  table.stack-sm caption {
+    display: block;
+  }
+  table.stack-sm tr {
+    border-bottom: 1px solid #ebebeb;
+    padding: 10px 2px;
+  }
+  table.stack-sm th,
+  table.stack-sm td {
+    border: 0 !important;
+    padding: 2px 0 !important;
+    text-align: left !important;
+    word-break: break-word;
+  }
+  table.stack-sm td:empty {
+    display: none;
+  }
+  table.stack-sm [data-label]::before {
+    content: attr(data-label) ": ";
+    color: #5c5c5c;
+    font-size: 12px;
+    font-weight: 600;
+  }
+}

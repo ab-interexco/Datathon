@@ -1,3 +1,5 @@
+import { UploadIcon } from "../components/ImportPanel";
+import { Link } from "react-router-dom";
 import { useCallback, useState } from "react";
 import { PageHeader } from "../components/PageHeader";
 import { ErrorBox, Loading } from "../components/States";
@@ -74,6 +76,12 @@ export default function Home() {
         step={1}
         title="Check a dataset in 3 simple moves"
         purpose="AEGIS finds unusual numbers in bank data, explains each one in plain words, lets you decide what it means, and keeps a proof folder anyone can check later."
+        aside={
+          <Link to="/?import=1" className="btn-secondary">
+            <UploadIcon size={18} />
+            Import new data
+          </Link>
+        }
       />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

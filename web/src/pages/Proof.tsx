@@ -18,7 +18,7 @@ import {
   type VerifyAnswer,
 } from "../lib/api";
 import { useRuns } from "../lib/state";
-import { label, official, TEXT } from "../lib/words";
+import { label, official, TEXT, runDataLabel } from "../lib/words";
 import { formatNumber, formatPct, formatWhen } from "../lib/format";
 
 const NAME_KEY = "aegis.reviewerId";
@@ -319,6 +319,7 @@ export default function Proof() {
   const [params, setParams] = useSearchParams();
   const vParam = Number(params.get("version")) || null;
   const [ev, setEv] = useState<EvidenceAnswer | null>(null);
+  const [fileQ, setFileQ] = useState("");
   const [error, setError] = useState<{ status: number; message: string } | null>(null);
   const [tick, setTick] = useState(0);
   const runId = selected?.run_id;
@@ -353,7 +354,7 @@ export default function Proof() {
           {selected && (
             <>
               {" "}
-              {label("dataset", selected.dataset ?? "")} · {formatWhen(selected.started_at)} ·{" "}
+              {runDataLabel(selected)} · {formatWhen(selected.started_at)} ·{" "}
               <span className="font-mono text-[13px]">{selected.run_id}</span>
             </>
           )}
@@ -458,6 +459,10 @@ export default function Proof() {
   const missing = current.missing ?? [];
   const blockers = current.blockers ?? [];
   const files = current.manifest?.files ?? [];
+  const fq = fileQ.trim().toLowerCase();
+  const shownFiles = fq
+    ? files.filter((f) => `${f.path} ${f.component ?? ""} ${f.sha256 ?? ""}`.toLowerCase().includes(fq))
+    : files;
 
   return (
     <>
@@ -578,7 +583,7 @@ export default function Proof() {
         <summary className="min-h-[44px] py-2.5 text-[15px] font-semibold">For auditors: controls, files and fingerprints</summary>
         <div className="mt-3 flex flex-col gap-5">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse text-sm">
+            <table className="stack-sm w-full min-w-[560px] border-collapse text-sm">
               <caption className="pb-2 text-left text-xs text-ink-muted">Evidence controls of version {current.version}</caption>
               <thead>
                 <tr className="text-left text-xs text-ink-muted">
@@ -592,11 +597,11 @@ export default function Proof() {
                 {Object.entries(current.controls ?? {}).map(([id, c]) => (
                   <tr key={id}>
                     <th scope="row" className="border-b border-chip px-2 py-2 text-left font-mono text-xs">{id}</th>
-                    <td className="border-b border-chip px-2 py-2">{label("control", id)}</td>
-                    <td className={`border-b border-chip px-2 py-2 font-semibold ${c.result === "PASS" ? "text-done" : c.result === "FAIL" ? "text-accent" : "text-info"}`}>
+                    <td data-label="In simple words" className="border-b border-chip px-2 py-2">{label("control", id)}</td>
+                    <td data-label="Result" className={`border-b border-chip px-2 py-2 font-semibold ${c.result === "PASS" ? "text-done" : c.result === "FAIL" ? "text-accent" : "text-info"}`}>
                       {c.plain ?? c.result} <span className="font-mono text-[11px] font-normal text-ink-muted">{c.result}</span>
                     </td>
-                    <td className="border-b border-chip px-2 py-2 text-xs text-ink-muted">{c.detail}</td>
+                    <td data-label="Detail" className="border-b border-chip px-2 py-2 text-xs text-ink-muted">{c.detail}</td>
                   </tr>
                 ))}
               </tbody>
@@ -608,8 +613,24 @@ export default function Proof() {
             {typeof current.excluded_count === "number" ? `, ${formatNumber(current.excluded_count)} not applicable` : ""}. Checklist v
             {String(current.checklist_version ?? "—")} · run {selected.run_id} · evidence v{current.version}.
           </p>
+          <div className="flex flex-col gap-1 sm:max-w-[420px]">
+            <label htmlFor="file-search" className="text-sm font-semibold text-ink">
+              Search a file
+            </label>
+            <input
+              id="file-search"
+              type="search"
+              value={fileQ}
+              onChange={(e) => setFileQ(e.target.value)}
+              placeholder="Name, part or fingerprint"
+              className="min-h-[44px] rounded-[10px] border border-field bg-card px-3 py-2.5 text-base"
+            />
+            <span className="text-xs text-ink-muted" aria-live="polite">
+              {formatNumber(shownFiles.length)} of {formatNumber(files.length)} files
+            </span>
+          </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-xs text-ink-muted">
+            <table className="stack-sm w-full min-w-[640px] border-collapse text-xs text-ink-muted">
               <caption className="pb-2 text-left text-xs">Files listed in the manifest, with their fingerprints (SHA-256)</caption>
               <thead>
                 <tr className="text-left">
@@ -620,12 +641,12 @@ export default function Proof() {
                 </tr>
               </thead>
               <tbody>
-                {files.map((f) => (
+                {shownFiles.map((f) => (
                   <tr key={f.path}>
                     <td className="border-b border-chip px-2 py-1.5 font-mono text-ink">{f.path}</td>
-                    <td className="border-b border-chip px-2 py-1.5">{f.component}</td>
-                    <td className="border-b border-chip px-2 py-1.5 text-right">{formatNumber(f.bytes)}</td>
-                    <td className="break-all border-b border-chip px-2 py-1.5 font-mono">{f.sha256}</td>
+                    <td data-label="Part" className="border-b border-chip px-2 py-1.5">{f.component}</td>
+                    <td data-label="Size (bytes)" className="border-b border-chip px-2 py-1.5 text-right">{formatNumber(f.bytes)}</td>
+                    <td data-label="Fingerprint" className="break-all border-b border-chip px-2 py-1.5 font-mono">{f.sha256}</td>
                   </tr>
                 ))}
               </tbody>

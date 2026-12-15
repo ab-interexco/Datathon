@@ -12,7 +12,7 @@ export function valueText(v: unknown): string {
 export function LimitsTable({ rows, caption }: { rows: ThresholdRow[]; caption: string }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] border-collapse text-sm">
+      <table className="stack-sm w-full min-w-[560px] border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="text-left text-xs text-ink-muted">
@@ -30,8 +30,8 @@ export function LimitsTable({ rows, caption }: { rows: ThresholdRow[]; caption: 
                   {t.setting} · {t.param}
                 </span>
               </th>
-              <td className="border-b border-chip p-3 text-right font-semibold">{valueText(t.value)}</td>
-              <td className="border-b border-chip p-3">
+              <td data-label="Value" className="border-b border-chip p-3 text-right font-semibold">{valueText(t.value)}</td>
+              <td data-label="Used by" className="border-b border-chip p-3">
                 {label("method", t.method)}
                 <span className="block text-xs text-ink-muted">
                   {official("method", t.method)}

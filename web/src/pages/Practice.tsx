@@ -158,7 +158,7 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
         <h2 id="kinds-title" className="m-0 text-[22px] font-extrabold">
           Mistake by mistake
         </h2>
-        <table className="w-full min-w-[520px] border-collapse text-sm">
+        <table className="stack-sm w-full min-w-[520px] border-collapse text-sm">
           <caption className="sr-only">Hidden mistakes by kind: how many were hidden and how many AEGIS found.</caption>
           <thead>
             <tr className="text-left text-xs text-ink-muted">
@@ -175,9 +175,9 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
                   {label("errorType", code)}
                   <span className="block text-xs font-normal text-ink-muted">{officialKind(code)}</span>
                 </th>
-                <td className="border-b border-chip p-3 text-center">{k.errors}</td>
-                <td className="border-b border-chip p-3 text-center">{k.found}</td>
-                <td className="border-b border-chip p-3">
+                <td data-label="Hidden" className="border-b border-chip p-3 text-center">{k.errors}</td>
+                <td data-label="Found" className="border-b border-chip p-3 text-center">{k.found}</td>
+                <td className="border-b border-chip p-3 max-sm:pt-1.5">
                   {k.missed === 0 ? (
                     <span className="rounded-full bg-done-bg px-2.5 py-1 text-xs font-semibold text-done">✓ All found</span>
                   ) : k.found === 0 ? (
@@ -192,8 +192,8 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
           <tfoot>
             <tr>
               <th scope="row" className="p-3 text-left font-bold">Total</th>
-              <td className="p-3 text-center font-bold">{c.errors_total}</td>
-              <td className="p-3 text-center font-bold">{c.errors_found}</td>
+              <td data-label="Hidden" className="p-3 text-center font-bold">{c.errors_total}</td>
+              <td data-label="Found" className="p-3 text-center font-bold">{c.errors_found}</td>
               <td className="p-3" />
             </tr>
           </tfoot>
@@ -261,7 +261,7 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
             <summary className="min-h-[44px] cursor-pointer py-2.5 text-[15px] font-semibold">See the list</summary>
             {showAll && (
               <div className="overflow-x-auto pb-2">
-                <table className="w-full min-w-[520px] border-collapse text-sm">
+                <table className="stack-sm w-full min-w-[520px] border-collapse text-sm">
                   <caption className="sr-only">Alerts that did not point at a hidden mistake</caption>
                   <thead>
                     <tr className="text-left text-xs text-ink-muted">
@@ -274,7 +274,7 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
                   <tbody>
                     {unmatched.map((u) => (
                       <tr key={u.alert_id}>
-                        <td className="border-b border-chip p-2 text-ink-muted">{u.rank ?? "—"}</td>
+                        <td data-label="#" className="border-b border-chip p-2 text-ink-muted">{u.rank ?? "—"}</td>
                         <td className="border-b border-chip p-2">
                           <ImportanceChip severity={u.severity} />
                         </td>
@@ -282,7 +282,7 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
                           <Link to={`/alerts/${encodeURIComponent(u.alert_id)}`}>{where(u.series_id)}</Link>
                           <span className="block text-xs font-normal text-ink-muted">{u.period}</span>
                         </th>
-                        <td className="border-b border-chip p-2">{label("reason", u.reason_code)}</td>
+                        <td data-label="Why it was flagged" className="border-b border-chip p-2">{label("reason", u.reason_code)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -295,8 +295,8 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
 
       <section className="flex flex-col gap-2" aria-label="Downloads and technical detail">
         <div className="flex flex-wrap gap-3">
-          <a className="btn-secondary min-h-[44px] px-4 py-2 text-sm" href={runFileUrl(runId, "evaluation.md")} target="_blank" rel="noreferrer">
-            Open the comparison report
+          <a className="btn-secondary min-h-[44px] px-4 py-2 text-sm" href={runFileUrl(runId, "evaluation.md")} download>
+            Download the comparison report (Markdown)
           </a>
           <a className="btn-secondary min-h-[44px] px-4 py-2 text-sm" href={runFileUrl(runId, "evaluation.json")} download>
             Download the results (JSON)
@@ -445,8 +445,16 @@ export default function Practice() {
       {current && st && !st.is_practice_dataset && (
         <section className="panel flex flex-col items-start gap-3" aria-labelledby="notpractice-title">
           <h2 id="notpractice-title" className="m-0 text-2xl font-extrabold">
-            This check used the {label("dataset", current.dataset ?? "").toLowerCase()}
+            {current.dataset === "imported"
+              ? "This check used your own file"
+              : `This check used the ${label("dataset", current.dataset ?? "").toLowerCase()}`}
           </h2>
+          {current.dataset === "imported" && (
+            <p className="m-0 max-w-[720px] text-[15px] leading-relaxed text-ink-body">
+              Imported files have no answer card: nobody hid mistakes in them on purpose, so there is nothing to compare with.
+              Its alerts are still things to check, and its proof folder works as usual.
+            </p>
+          )}
           <p className="m-0 max-w-[720px] text-[15px] leading-relaxed text-ink-body">
             Practice results need the {label("dataset", st.practice_dataset ?? "test").toLowerCase()}: a copy of the original
             data with mistakes hidden on purpose. Only there can AEGIS be compared with the answer card. Choose a practice check
