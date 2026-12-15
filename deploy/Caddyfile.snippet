@@ -13,8 +13,10 @@
 		# checks the host, because it serves only <your-domain>).
 		# header_up Host localhost
 
-		# The sign-in brake reads the client address from CF-Connecting-IP first. Remove any value a
-		# visitor sends, so nobody can fake it. (If your domain is proxied by Cloudflare, delete this line.)
+		# Client address for the sign-in brake (D-25): with AEGIS_TRUST_PROXY=1 AEGIS takes the address Caddy
+		# appends to X-Forwarded-For (the right-most entry), never the ones a visitor writes. CF-Connecting-IP
+		# is read only with AEGIS_TRUST_CLOUDFLARE=1 (domain proxied by Cloudflare). Without Cloudflare,
+		# also remove any value a visitor sends (extra safety; delete this line if Cloudflare is in front).
 		header_up -CF-Connecting-IP
 	}
 

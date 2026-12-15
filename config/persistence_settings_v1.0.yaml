@@ -1,0 +1,33 @@
+# AEGIS folder persistence settings (V2, decision D-083). Owner: pipeline-engineer. Read by api/persist.py.
+#
+# On a host whose disk is temporary (Render free plan), the files AEGIS writes are copied into ONE
+# Postgres table (e.g. Neon free plan) and put back on disk when the app starts. Switched on ONLY when
+# the environment variable below holds a connection string; without it nothing happens and the app
+# works exactly as on the team PC. The connection string is never written here, in a log or an answer.
+
+persistence_settings:
+  version: "1.0"
+  database_url_env: DATABASE_URL         # postgres:// or postgresql:// ...?sslmode=require (Neon)
+  table: aegis_files                     # path TEXT PRIMARY KEY, content BYTEA, sha256, size, updated_at
+  sync_interval_seconds: 5               # background upload of new or changed files
+  max_file_bytes: 20000000               # larger files are skipped (with a log line)
+  connect_timeout_seconds: 15
+  # Folders kept (logical name = path inside the project; env = override of the real folder).
+  roots:
+    - {name: runs, env: AEGIS_RUNS_DIR}
+    - {name: users, env: AEGIS_USERS_DIR}
+    - {name: governance}
+    - {name: data/imported}
+    - {name: reviewer_time}
+  # Single files kept (shell patterns, relative to the project folder): settings versions created online.
+  files: ["config/profile_*.yaml"]
+  # Never kept, whatever the folder (shell patterns on the logical path, lower case compared).
+  exclude:
+    - "data/sealed/*"                    # the answer key never leaves the team PC
+    - "*sealed*"
+    - "users/session.key"                # cookie signing key: a secret (set AEGIS_SESSION_SECRET instead)
+    - "*secret*"
+    - "*.env"
+    - "*.tmp"
+    - "*/__pycache__/*"
+    - "*.pyc"

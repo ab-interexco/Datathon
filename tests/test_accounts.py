@@ -918,3 +918,35 @@ def test_D25_launchers_do_not_trust_every_proxy() -> None:
     df = (PROJECT_ROOT / "Dockerfile").read_text(encoding="utf-8")
     launcher = (PROJECT_ROOT / "api" / "__main__.py").read_text(encoding="utf-8")
     assert "forwarded-allow-ips='*'" not in df and 'forwarded_allow_ips="*"' not in launcher
+
+
+def test_D25_render_settings_secure_cookie_and_cloudflare_address(env, app, monkeypatch) -> None:
+    """Exactly the render.yaml environment: public mode + AEGIS_TRUST_PROXY=1 + AEGIS_TRUST_CLOUDFLARE=1, HTTPS
+    ending at Render's proxy (the app sees plain http + X-Forwarded-Proto: https)."""
+    from api import accounts, public_mode
+
+    render = yaml.safe_load((PROJECT_ROOT / "render.yaml").read_text(encoding="utf-8"))
+    renv = {e["key"]: e.get("value") for e in render["services"][0]["envVars"]}
+    assert renv["AEGIS_PUBLIC_MODE"] == "1" and renv["AEGIS_TRUST_PROXY"] == "1" and renv["AEGIS_TRUST_CLOUDFLARE"] == "1"
+    assert "FORWARDED_ALLOW_IPS" not in renv
+    for k in ("AEGIS_PUBLIC_MODE", "AEGIS_TRUST_PROXY", "AEGIS_TRUST_CLOUDFLARE"):
+        monkeypatch.setenv(k, renv[k])
+    monkeypatch.setattr(public_mode, "forbidden_folders_present", lambda s: [])
+    c = TestClient(app, base_url="http://aegis-v2.onrender.com", raise_server_exceptions=False)
+    hdr = {"X-Forwarded-Proto": "https", "CF-Connecting-IP": "198.51.100.77",
+           "X-Forwarded-For": "6.6.6.6, 198.51.100.77, 10.1.2.3"}
+    r = c.post("/api/auth/login", json={"email": SUPER}, headers=hdr)
+    sc = _set_cookie(r).lower()
+    assert r.status_code == 200 and "secure" in sc and "httponly" in sc and "samesite=lax" in sc
+    # Secure also from X-Forwarded-Proto alone (trusted proxy), without public mode
+    monkeypatch.delenv("AEGIS_PUBLIC_MODE")
+    r = TestClient(app).post("/api/auth/login", json={"email": SUPER}, headers={"X-Forwarded-Proto": "https"})
+    assert "secure" in _set_cookie(r).lower()
+    monkeypatch.setenv("AEGIS_PUBLIC_MODE", "1")
+    # the brake counts the Cloudflare address, whatever the visitor writes in X-Forwarded-For
+    n = int(accounts.load_settings()["login_max_failures"])
+    codes = [c.post("/api/auth/login", json={"email": f"q{i}@societe-generale.fr"},
+                    headers=dict(hdr, **{"X-Forwarded-For": f"203.0.113.{i}, 10.1.2.3"})).status_code for i in range(n)]
+    assert codes[-1] == 429
+    other = c.post("/api/auth/login", json={"email": SUPER}, headers=dict(hdr, **{"CF-Connecting-IP": "198.51.100.78"}))
+    assert other.status_code == 200

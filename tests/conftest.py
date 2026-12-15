@@ -337,6 +337,8 @@ def pytest_configure(config) -> None:
                        old_env={k: _os.environ.get(k) for k in ("AEGIS_USERS_DIR", "AEGIS_ACCOUNTS_SETTINGS")})
     _os.environ["AEGIS_USERS_DIR"] = str(root / "users")
     _os.environ["AEGIS_ACCOUNTS_SETTINGS"] = str(scratch)
+    # D-083: tests never reach a real storage database
+    QA_ACCOUNTS["old_env"]["DATABASE_URL"] = _os.environ.pop("DATABASE_URL", None)
 
 
 def pytest_unconfigure(config) -> None:

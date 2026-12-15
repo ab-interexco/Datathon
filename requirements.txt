@@ -17,3 +17,4 @@ fastapi==0.168.0
 uvicorn==0.57.0
 httpx==0.29.0          # also the client of the team's model service (api/model_service.py, D-074)
 python-multipart==0.0.34
+pg8000==1.31.8         # pure-Python Postgres driver: optional storage database (api/persist.py, D-083)

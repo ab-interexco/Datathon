@@ -221,6 +221,10 @@ def walk(base: str, sc: dict, fake: FakeModelService, shots: Path | None, log_fi
         access = page.get_by_role("heading", name="Gestion d'accès")
         check(access.count() == 1, "superadmin: no 'Gestion d'accès' section on Settings")
         no_sideways(page, "superadmin /settings")
+        # D-083 Storage card (admin only); DATABASE_URL is not set here -> "kept on this computer only"
+        check(page.get_by_role("heading", name="Stockage").count() == 1, "superadmin: no 'Stockage' card on Settings")
+        st = adm.request.get(base + "/api/persistence/status")
+        check(st.status == 200 and st.json().get("enabled") is False, f"persistence status: {st.status}")
         shot(page, "1_superadmin_settings")
 
         # ---- 2. add people
@@ -260,6 +264,8 @@ def walk(base: str, sc: dict, fake: FakeModelService, shots: Path | None, log_fi
         vpage.goto(base + "/settings", wait_until="networkidle")
         check(vpage.get_by_role("heading", name="Gestion d'accès").count() == 0, "viewer: sees 'Gestion d'accès'")
         check(vpage.get_by_text("Gestion d'accès").count() == 0, "viewer: 'Gestion d'accès' text shown")
+        check(vpage.get_by_role("heading", name="Stockage").count() == 0, "viewer: sees the 'Stockage' card")
+        check(vctx.request.get(base + "/api/persistence/status").status == 403, "viewer: persistence status not 403")
         no_sideways(vpage, "viewer /settings")
         vpage.goto(base + "/decide/" + quote(aid, safe=""), wait_until="networkidle")
         txt = vpage.locator("main").inner_text()

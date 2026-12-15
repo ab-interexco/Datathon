@@ -6,6 +6,7 @@ import { ErrorBox, Loading } from "../components/States";
 import { SelectField, TextArea, TextField, rememberName, rememberedName } from "../components/Form";
 import { LimitsTable, valueText } from "../components/LimitsTable";
 import { ModelServiceCard } from "../components/ModelOpinion";
+import { StorageCard } from "../components/StorageCard";
 import { AccessManagement } from "../components/AccessManagement";
 import type { Permission } from "../lib/words";
 import {
@@ -695,6 +696,8 @@ export default function Settings() {
           {canManageUsers && <AccessManagement />}
 
           <ModelServiceCard />
+
+          <StorageCard />
 
           <details className="card px-5 py-2">
             <summary className="min-h-[44px] cursor-pointer py-2.5 text-[15px] font-semibold">

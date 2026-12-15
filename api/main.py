@@ -41,6 +41,7 @@ from api import API_VERSION
 from api import (alerts_view, evidence_view, identity, imports_view, jobs, model_service, more_view,
                  practice_view, public_mode, review_view, views)
 from api import accounts, accounts_api, approval_api  # V2 accounts and roles (D-076)
+from api import persist, persist_api  # V2 folder persistence (D-083), off without DATABASE_URL
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 WEB_DIST = PROJECT_ROOT / "web" / "dist"
@@ -118,6 +119,18 @@ def _startup_check() -> None:
 _startup_check()
 
 
+@app.on_event("startup")
+def _persist_start() -> None:
+    """D-083: restore the stored files before serving, then keep syncing (only with DATABASE_URL)."""
+    persist.startup()
+
+
+@app.on_event("shutdown")
+def _persist_stop() -> None:
+    """D-083: final sync when the host stops or puts the app to sleep (SIGTERM)."""
+    persist.shutdown()
+
+
 def _public_refusal(request: Request) -> Optional[JSONResponse]:
     """Public mode rules for one request (D-064), or None to let it through."""
     s = public_mode.load_settings()
@@ -177,6 +190,8 @@ async def _guard(request: Request, call_next):
         response = _error(500, GENERIC_ERROR)
     if request.url.path.startswith("/api/"):
         accounts.renew_session(request, response)  # D-078: sliding 30-day session
+        if request.method in ("POST", "PUT", "PATCH", "DELETE") and response.status_code < 400:
+            persist.flush()  # D-083: send the written files to the storage database now (no-op when off)
         response.headers.setdefault("Cache-Control", "no-store")
         if public:
             response = await _masked(request, response)
@@ -1352,6 +1367,7 @@ def post_lock():
 
 # ---- V2 accounts, roles and four-eyes approvals (D-076): mounted before the catch-all below
 app.include_router(accounts_api.router)
+app.include_router(persist_api.router)
 app.include_router(approval_api.router)
 
 

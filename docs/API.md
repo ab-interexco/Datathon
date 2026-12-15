@@ -826,3 +826,19 @@ A deployment (e.g. Docker behind Caddy with HTTPS) must set: `AEGIS_ALLOWED_HOST
 - **Docker behind Caddy (VPS):** Caddy appends the real client address to `X-Forwarded-For` and sends `X-Forwarded-Proto: https`. Set `AEGIS_TRUST_PROXY=1` (and keep `trusted_proxy_hops: 1` if Caddy is the only proxy). The app must be reachable only through Caddy (do not publish its port).
 - **Cloudflare tunnel (`python -m api` on 127.0.0.1):** cloudflared connects from 127.0.0.1, so uvicorn takes the right-most untrusted `X-Forwarded-For` entry; for the Cloudflare address set `AEGIS_TRUST_CLOUDFLARE=1` (Cloudflare writes `CF-Connecting-IP` itself). Never set it on a server reachable without Cloudflare.
 - Without these settings every client behind the proxy counts as one connection: the brake then slows everybody down together (safe, but stricter).
+
+## 16. Storage database – keep files on a host with a temporary disk (V2, D-083)
+
+**Off by default.** Only when the environment variable `DATABASE_URL` holds a Postgres connection string (e.g. Neon free plan: `postgresql://user:password@host/db?sslmode=require`) does AEGIS copy the files it writes into **one table** and put them back on disk when it starts. Without it nothing changes: files stay on the local disk only (the team PC). No endpoint stores anything differently: this layer only copies files. Settings: `config/persistence_settings_v1.0.yaml`. Module: `api/persist.py` (driver `pg8000`, pure Python; SSL is on unless `sslmode=disable`).
+
+- **Table** (created if missing): `aegis_files(path TEXT PRIMARY KEY, content BYTEA, sha256 TEXT, size BIGINT, updated_at TIMESTAMPTZ)`. `path` is the logical path, e.g. `runs/RUN-…/reviews.jsonl`, `users/users.json`, `config/profile_bis_credit_v1.3.yaml`.
+- **Kept:** `runs/` (or `AEGIS_RUNS_DIR`), `users/` (or `AEGIS_USERS_DIR`), `governance/`, `data/imported/`, `reviewer_time/`, and `config/profile_*.yaml` (settings versions created online). **Never kept:** `data/sealed`, secrets (`users/session.key`, `*secret*`, `*.env`), temporary files, files larger than `max_file_bytes` (20 MB; one log line). Rows are never deleted.
+- **Start:** before serving, every stored file is written back where the disk copy is missing or differs (sha256). Nothing is uploaded until this restore has succeeded, so the image's older copies never overwrite stored data. If the database cannot be reached, the app still starts and tries again on the next sync.
+- **Sync:** a background thread sends new or changed files every `sync_interval_seconds` (5 s; size + modification time, then sha256). It is also woken at once after every successful API write (decisions, close review, people added/changed/deleted, change requests and approvals, imports) and when a check, replay or settings change job ends. **Stop/sleep:** a final synchronous sync runs on app shutdown (the host sends SIGTERM).
+- **Secrets:** the connection string never appears in a log, an answer or an error (masked as `postgres://***`). Set `AEGIS_SESSION_SECRET` on the host so sign-ins survive a restart (the cookie key file is not stored).
+
+| Endpoint | Answer |
+|---|---|
+| `GET /api/persistence/status` (permission `storage.status`: administrators) | `{"enabled": bool, "restored": bool, "last_sync_at": "2026-12-15T21:04:05+00:00" or null, "files": rows stored, "bytes": total size stored, "restored_at_start": files written back at start, "uploaded_since_start": int, "last_error": plain message or null, e.g. "The storage database could not be reached (TimeoutError). Files are kept on disk and sent again later."}`. Off: `enabled: false`, zeros. |
+
+Limits: the whole folder set is re-scanned every 5 s (fine for a few thousand files); a file written in the last seconds before a crash (not a normal stop) can be lost; when a NEW image brings changed official run files, the stored copies win.

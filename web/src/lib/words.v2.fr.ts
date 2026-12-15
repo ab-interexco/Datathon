@@ -174,6 +174,23 @@ export const UI_V2_FR = {
   " · answered in {ms} ms": " · réponse en {ms} ms",
   "Model versions ({n})": "Versions des modèles ({n})",
 
+  /* ---------- settings: storage card (D-083) */
+  "Storage": "Stockage",
+  "Saved to the database (Neon)": "Enregistré dans la base de données (Neon)",
+  "Kept on this computer only": "Gardé sur cet ordinateur uniquement",
+  "Where AEGIS keeps its checks, decisions and accounts, so they survive a restart of the server.":
+    "Où AEGIS garde ses vérifications, décisions et comptes, pour qu'ils survivent à un redémarrage du serveur.",
+  "Last saved": "Dernier enregistrement",
+  "Not yet": "Pas encore",
+  "Files saved": "Fichiers enregistrés",
+  "Saved since the server started": "Enregistrés depuis le démarrage du serveur",
+  "Brought back at start": "Récupérés au démarrage",
+  "Last problem:": "Dernier problème :",
+  "Official: folder persistence (D-083)": "Officiel : persistance des dossiers (D-083)",
+  "{n} bytes": "{n} octets",
+  "{n} KB": "{n} Ko",
+  "{n} MB": "{n} Mo",
+
   /* ---------- layout */
   "Online demo – what you can do depends on your roles; changes are temporary.":
     "Démo en ligne – ce que vous pouvez faire dépend de vos rôles ; les modifications sont temporaires.",

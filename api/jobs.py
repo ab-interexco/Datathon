@@ -209,6 +209,7 @@ class JobRegistry:
             job.status = "FAILED"
         finally:
             job.ended_at = datetime.now().astimezone().isoformat(timespec="seconds")
+            _persist_soon()
 
     @staticmethod
     def _replay(job: Job, run_dir: Path) -> None:
@@ -249,6 +250,7 @@ class JobRegistry:
             job.status = "FAILED"
         finally:
             job.ended_at = datetime.now().astimezone().isoformat(timespec="seconds")
+            _persist_soon()
 
     @staticmethod
     def _run(job: Job, request: Any) -> None:
@@ -270,6 +272,17 @@ class JobRegistry:
             job.status = FAILED_START
         finally:
             job.ended_at = datetime.now().astimezone().isoformat(timespec="seconds")
+            _persist_soon()
+
+
+def _persist_soon() -> None:
+    """D-083: a job wrote files (run, replay, settings change): wake the storage sync (no-op when off)."""
+    try:
+        from api import persist
+
+        persist.flush()
+    except Exception:  # noqa: BLE001 - persistence never breaks a job
+        views.log.exception("Persistence could not be woken")
 
 
 registry = JobRegistry()

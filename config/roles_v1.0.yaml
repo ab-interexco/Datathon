@@ -24,6 +24,7 @@ roles_settings:
     settings.request: "request a settings change"
     settings.approve: "approve, reject or roll back a settings change"
     users.manage: "manage people and their roles"
+    storage.status: "see the storage status"        # D-083: administrators only (role admin = "*")
 
   roles:
     viewer:
@@ -69,6 +70,7 @@ roles_settings:
     "GET /api/admin/users": users.manage
     "POST /api/admin/users": users.manage
     "PATCH /api/admin/users/{email}": users.manage
+    "GET /api/persistence/status": storage.status
     "DELETE /api/admin/users/{email}": users.manage   # D-081: real deletion (the change log keeps it)
 
   # Writes any signed-in, active person may do (they change nothing stored).
