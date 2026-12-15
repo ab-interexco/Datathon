@@ -28,6 +28,27 @@ export const API_FR_EXACT: Record<string, string> = {
   "This server is not set up correctly; please contact the team.":
     "Ce serveur n'est pas configuré correctement ; veuillez contacter l'équipe.",
   "File not found.": "Fichier introuvable.",
+
+  /* AI suggestion (api/assist.py, D-070) */
+  "The AI assistant is not set up on this computer.": "L'assistant IA n'est pas configuré sur cet ordinateur.",
+  "The AI assistant is switched off on the online demo.": "L'assistant IA est désactivé sur la démo en ligne.",
+  "The AI assistant is switched off in the settings.": "L'assistant IA est désactivé dans les réglages.",
+  "A local AI model is not available in this version.": "Un modèle d'IA local n'est pas disponible dans cette version.",
+  "The AI assistant is not installed on this computer.": "L'assistant IA n'est pas installé sur cet ordinateur.",
+  "The AI assistant settings could not be read.": "Les réglages de l'assistant IA n'ont pas pu être lus.",
+  "The AI did not make a suggestion for this alert. Please decide yourself.": "L'IA n'a pas fait de suggestion pour cette alerte. Veuillez décider vous-même.",
+  "The AI answer was cut off before it was complete. Please try again or decide yourself.":
+    "La réponse de l'IA a été coupée avant la fin. Veuillez réessayer ou décider vous-même.",
+  "The AI answer could not be used (it did not follow the expected form). Please try again or decide yourself.":
+    "La réponse de l'IA n'a pas pu être utilisée (elle ne suivait pas la forme attendue). Veuillez réessayer ou décider vous-même.",
+  "The AI assistant key was not accepted. Ask the team to check it.": "La clé de l'assistant IA n'a pas été acceptée. Demandez à l'équipe de la vérifier.",
+  "The AI model named in the settings is not available.": "Le modèle d'IA indiqué dans les réglages n'est pas disponible.",
+  "The AI assistant is busy. Please try again in a minute.": "L'assistant IA est occupé. Veuillez réessayer dans une minute.",
+  "The AI assistant took too long to answer. Please try again.": "L'assistant IA a mis trop de temps à répondre. Veuillez réessayer.",
+  "The AI assistant could not be reached. Please check the internet connection.": "L'assistant IA est injoignable. Veuillez vérifier la connexion internet.",
+  "The AI service had a problem. Please try again later.": "Le service d'IA a rencontré un problème. Veuillez réessayer plus tard.",
+  "An outcome is already recorded for this AI suggestion.": "Un résultat est déjà enregistré pour cette suggestion de l'IA.",
+  "Please choose one of: accepted_unchanged, edited, rejected.": "Veuillez choisir parmi : accepted_unchanged, edited, rejected.",
   "matches the recorded hash": "correspond à l'empreinte enregistrée",
   "DOES NOT match the recorded hash": "NE correspond PAS à l'empreinte enregistrée",
 
@@ -163,6 +184,7 @@ export const API_FR_PATTERNS: Rule[] = [
   [/^Too many attempts\. Please wait (\d+) seconds and try again\.$/, (m) => `Trop de tentatives. Veuillez attendre ${m[1]} secondes et réessayer.`],
   /* the address is captured, not written here: the built app must hold no external-looking address */
   [/^This application only answers on this computer: open it at (\S+?)\.$/, (m) => `Cette application ne répond que sur cet ordinateur : ouvrez-la à l'adresse ${m[1]}.`],
+  [/^No AI suggestion with the ID (.+) for this alert\.$/, (m) => `Aucune suggestion de l'IA avec l'identifiant ${m[1]} pour cette alerte.`],
   [/^There is no API address (.+)\.$/, (m) => `Il n'y a pas d'adresse d'API ${m[1]}.`],
   [/^The AEGIS settings could not be read: ([\s\S]*)$/, (m) => `Les réglages d'AEGIS n'ont pas pu être lus : ${m[1]}`],
 

@@ -9,8 +9,21 @@ import { LanguageSwitch } from "../components/LanguageSwitch";
 
 /** Only pages of this app may be returned to after sign-in (no outside address). */
 export function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/sign-in")) return "/";
-  return raw;
+  // Only a same-site path starting with a single "/" (D-22): no backslash,
+  // no control or whitespace character, no "//" anywhere, never the sign-in page.
+  if (!raw || !raw.startsWith("/") || raw.includes("//")) return "/";
+  // eslint-disable-next-line no-control-regex
+  if (/[\\\s\u0000-\u001f\u007f-\u009f]/.test(raw)) return "/";
+  try {
+    const origin = window.location.origin;
+    const u = new URL(raw, origin);
+    if (u.origin !== origin) return "/";
+    const path = u.pathname + u.search + u.hash;
+    if (!path.startsWith("/") || path.startsWith("//") || u.pathname.startsWith("/sign-in")) return "/";
+    return path;
+  } catch {
+    return "/";
+  }
 }
 
 /** Sign-in page: one work email, used to name the person in every record. */

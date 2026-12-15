@@ -1305,6 +1305,50 @@ export const UI_FR = {
 
   /* ---------- M5 movements table 3 */
   "Outside the usual range": "En dehors de la plage habituelle",
+
+  /* ---------- AI suggestion (D-070) */
+  "Confidence: low": "Confiance : faible",
+  "Confidence: medium": "Confiance : moyenne",
+  "Confidence: high": "Confiance : élevée",
+  "AI suggestions are switched off on the online demo.":
+    "Les suggestions de l'IA sont désactivées sur la démo en ligne.",
+  "AI suggestions are not available on this server.":
+    "Les suggestions de l'IA ne sont pas disponibles sur ce serveur.",
+  "The AI could not answer. You can still decide on your own.":
+    "L'IA n'a pas pu répondre. Vous pouvez quand même décider vous-même.",
+  "Ask AI for a suggestion": "Demander une suggestion à l'IA",
+  "Optional. The AI only suggests; you decide and save.":
+    "Facultatif. L'IA ne fait que suggérer ; c'est vous qui décidez et enregistrez.",
+  "The AI is reading this alert…": "L'IA lit cette alerte…",
+  "This can take 10 to 30 seconds ({s} s).": "Cela peut prendre de 10 à 30 secondes ({s} s).",
+  "AI suggestion – you decide": "Suggestion de l'IA – vous décidez",
+  "Suggested decision": "Décision suggérée",
+  "Draft reason": "Brouillon de raison",
+  "What to check": "Ce qu'il faut vérifier",
+  "Copied into the form below. Check it, change what you need, then click “Save my decision”.":
+    "Copié dans le formulaire ci-dessous. Relisez-le, modifiez ce qu'il faut, puis cliquez sur « Enregistrer ma décision ».",
+  "Use this suggestion": "Utiliser cette suggestion",
+  "Ignore": "Ignorer",
+  "This answer cannot be chosen for this alert, so it cannot be copied.":
+    "Cette réponse ne peut pas être choisie pour cette alerte, elle ne peut donc pas être copiée.",
+  "Made by {model}. Nothing is saved until you click “Save my decision”.":
+    "Produit par {model}. Rien n'est enregistré tant que vous ne cliquez pas sur « Enregistrer ma décision ».",
+  "AI suggestions in this check": "Suggestions de l'IA dans cette vérification",
+  "Above the limit": "Au-dessus de la limite",
+  "Within the limit": "Dans la limite",
+  "Nobody has asked the AI for a suggestion in this check yet.":
+    "Personne n'a encore demandé de suggestion à l'IA dans cette vérification.",
+  "AI suggestions accepted without change: {a} of {n} ({pct}) – limit {limit}":
+    "Suggestions de l'IA acceptées sans modification : {a} sur {n} ({pct}) – limite {limit}",
+  "Changed before saving: {e} · Ignored: {r}": "Modifiées avant l'enregistrement : {e} · Ignorées : {r}",
+  "Why we watch this: if almost every AI suggestion is kept as it is, people may be approving it without checking. A person must always look at the alert and decide.":
+    "Pourquoi nous le suivons : si presque toutes les suggestions de l'IA sont gardées telles quelles, les personnes les approuvent peut-être sans vérifier. Une personne doit toujours examiner l'alerte et décider.",
+  "Official: {term} · status {status}": "Officiel : {term} · statut {status}",
+
+  /* ---------- AI suggestion (D-070) 2 */
+  "No decision has been saved after an AI suggestion yet.":
+    "Aucune décision n'a encore été enregistrée après une suggestion de l'IA.",
+  "AI suggestions asked: {n}": "Suggestions de l'IA demandées : {n}",
 } as const satisfies Record<string, string>;
 
 /** Every fixed sentence that t() accepts (the English text). */

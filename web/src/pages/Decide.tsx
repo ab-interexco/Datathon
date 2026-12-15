@@ -26,6 +26,8 @@ import {
 import { useRole, useRuns } from "../lib/state";
 import { useT } from "../lib/i18n";
 import { OriginalText } from "../components/OriginalText";
+import { AiSuggestionBox } from "../components/AiSuggestion";
+import type { AiSuggestion } from "../lib/api";
 
 const REVIEWER_KEY = "aegis.reviewerId";
 
@@ -290,6 +292,10 @@ export default function Decide() {
   const [summary, setSummary] = useState<{ title: string; messages: string[] } | null>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  // AI suggestion (D-070). The decision body carries no AI field: when the decision is saved, the server
+  // links it to the latest suggestion on this alert and works out accepted unchanged / edited / rejected.
+  const [, setAiSuggestion] = useState<AiSuggestion | null>(null);
+  const [aiRound, setAiRound] = useState(0);
   const summaryRef = useRef<HTMLDivElement>(null);
 
   /* list (order, progress, next) + rules */
@@ -340,6 +346,7 @@ export default function Decide() {
     setValues({});
     setFieldErrors({});
     setSummary(null);
+    setAiSuggestion(null);
   }, [alertId, runId]);
 
   const rows = list?.alerts ?? [];
@@ -395,6 +402,8 @@ export default function Decide() {
       setToast(t("Saved as version {v}", { v: out.decision.version }));
       setStatus("");
       setValues({});
+      setAiSuggestion(null);
+      setAiRound((n) => n + 1);
       afterChange();
     } catch (err) {
       if (err instanceof ApiError) {
@@ -651,6 +660,26 @@ export default function Decide() {
                 </ul>
               )}
             </div>
+          )}
+
+          {canDecide && runId && alertId && (
+            <AiSuggestionBox
+              key={`${runId}|${alertId}|${aiRound}`}
+              runId={runId}
+              alertId={alertId}
+              choosable={choosable}
+              onSuggestion={setAiSuggestion}
+              onUse={(s) => {
+                if (choosable.includes(s.suggested_status)) setStatus(s.suggested_status);
+                setValues((old) => ({
+                  ...old,
+                  ...(s.reason_draft ? { reason: s.reason_draft } : {}),
+                  ...(s.feedback_label ? { feedback_label: s.feedback_label } : {}),
+                }));
+                setFieldErrors({});
+                window.setTimeout(() => document.querySelector<HTMLElement>('[name="status"]:checked')?.focus(), 0);
+              }}
+            />
           )}
 
           <form onSubmit={submit} noValidate className="flex flex-col gap-[18px]">

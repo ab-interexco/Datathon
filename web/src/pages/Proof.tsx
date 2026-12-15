@@ -22,6 +22,7 @@ import {
 import { useRuns } from "../lib/state";
 import { useT, type UiKey } from "../lib/i18n";
 import { OriginalText, OriginalTextTag } from "../components/OriginalText";
+import { AiReviewPanel } from "../components/AiReviewPanel";
 
 const PLAIN_RESULT: Record<string, UiKey> = { Passed: "Passed", Failed: "Failed", Warning: "Warning", "Not run yet": "Not run yet" };
 
@@ -619,6 +620,8 @@ export default function Proof() {
           }}
         />
       </div>
+
+      <AiReviewPanel runId={selected.run_id} />
 
       <div className="flex flex-wrap gap-3">
         {current.report_path && (

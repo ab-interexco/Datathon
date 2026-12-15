@@ -132,7 +132,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
 
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>("GET", path, undefined, signal),
-  post: <T>(path: string, body?: unknown) => request<T>("POST", path, body ?? {}),
+  post: <T>(path: string, body?: unknown, signal?: AbortSignal) => request<T>("POST", path, body ?? {}, signal),
 };
 
 /* ------------------------------------------------------------------ types */
@@ -480,6 +480,49 @@ export function saveDecision(
 ): Promise<{ decision: Decision; progress: ReviewProgress }> {
   return api.post(`/api/runs/${encodeURIComponent(runId)}/reviews`, body);
 }
+
+/* ------------------------------------------------------------------ AI suggestion (D-070) */
+/** GET /api/assist/status: is the AI reviewer assistant usable here (off in public mode). */
+export interface AssistStatus {
+  available: boolean;
+  provider?: string | null;
+  model?: string | null;
+  reason_if_not?: string | null;
+}
+/** POST …/suggest: a suggestion only; a person always saves the decision. */
+export interface AiSuggestion {
+  suggestion_id: string;
+  suggested_status: string;
+  reason_draft?: string | null;
+  feedback_label?: string | null;
+  confidence?: "low" | "medium" | "high" | string | null;
+  what_to_check?: string[] | null;
+  model?: string | null;
+}
+/** GET /api/runs/{id}/assist/summary: RV-03 (share of AI suggestions accepted unchanged). */
+export interface AssistSummary {
+  suggestions: number;
+  decided_after_suggestion?: number;
+  failed_calls?: number;
+  accepted_unchanged: number;
+  edited: number;
+  rejected: number;
+  accepted_unchanged_pct: number | null;
+  threshold_pct: number | null;
+  status: "OK" | "ALERT" | string;
+}
+export const assist = {
+  status: (signal?: AbortSignal) => api.get<AssistStatus>("/api/assist/status", signal),
+  suggest: (runId: string, alertId: string, signal?: AbortSignal) =>
+    api.post<AiSuggestion>(`/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}/suggest`, {}, signal),
+  reject: (runId: string, alertId: string, suggestionId: string) =>
+    api.post<unknown>(
+      `/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}/suggest/${encodeURIComponent(suggestionId)}/outcome`,
+      { outcome: "rejected" },
+    ),
+  summary: (runId: string, signal?: AbortSignal) =>
+    api.get<AssistSummary>(`/api/runs/${encodeURIComponent(runId)}/assist/summary`, signal),
+};
 
 export interface CloseReviewAnswer {
   run_id?: string;
