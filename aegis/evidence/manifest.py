@@ -47,6 +47,7 @@ _COMPONENTS = [
     ("stage4_alerts.json", "Alerts"),
     ("stage4_alerts.csv", "Alerts"),
     ("reviews.jsonl", "Review"),
+    ("ai_suggestions.jsonl", "Review"),  # AI reviewer assistant log (D-070, D-071)
     ("frozen.json", "Evaluation"),
     ("evaluation.", "Evaluation"),
     ("replay_", "Reproducibility"),

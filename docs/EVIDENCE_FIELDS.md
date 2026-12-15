@@ -1,7 +1,7 @@
 # AEGIS – Evidence fields
 
 What every evidence file contains, in plain words, and where each item of brief Appendix B is found.
-Implements SRS FR-EVD-01…12 and FR-EVAL-01…03. Owner: evidence-engineer. Checklist: `config/evidence_checklist_v1.0.yaml`.
+Implements SRS FR-EVD-01…12 and FR-EVAL-01…03. Owner: evidence-engineer. Checklist: `config/evidence_checklist_v1.1.yaml` for new runs (v1.1 = v1.0 + the AI log as an append-only file, D-071); runs made before keep their saved v1.0 copy.
 
 An **alert** is a possible issue that a person must review. It is never a confirmed error.
 A **hash** (SHA-256) is a 64-character fingerprint of a file: if one byte of the file changes, the fingerprint changes.
@@ -52,7 +52,8 @@ Test runs only (evaluation): `frozen.json`, `evaluation.json`, `evaluation.md`.
 | `hash_algorithm` | Always `sha256`. |
 | `checklist_version`, `completion_pct`, `evidence_status` | Copy of the completeness result. |
 | `file_count`, `missing_count` | Files listed as OK / expected files not found. Zeros are written. |
-| `append_only_files` | Logs that may grow later (`execution_log.jsonl`, `reviews.jsonl`); verify accepts growth if the recorded bytes are unchanged. |
+| `append_only_files` | Logs that may grow later (`execution_log.jsonl`, `reviews.jsonl`, and `ai_suggestions.jsonl` from checklist v1.1 / D-071); verify accepts growth if the recorded bytes are unchanged. |
+| `append_only_sources` | Where that list comes from: the run's saved checklist, plus the active checklist when it names more logs (e.g. `ai_suggestions.jsonl` for a run saved with checklist v1.0, D-071). Absent in manifests built before 2026-12-15. |
 | `files[]` | One entry per file of the run (earlier evidence versions included) and per file of this version except `manifest.json` itself. |
 | `files[].path` | Path relative to the run folder (forward slashes). |
 | `files[].format` | json, jsonl, csv, yaml, html, markdown, sha256, … |

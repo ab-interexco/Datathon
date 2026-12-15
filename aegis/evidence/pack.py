@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from aegis import io_utils
-from aegis.config import PROJECT_ROOT, Catalogue, ConfigError, Profile
+from aegis.config import PROJECT_ROOT, Catalogue, ConfigError, Profile, load_app_settings
 from aegis.evidence import manifest as mf
 from aegis.evidence.checklist import (
     PACK_COMPLETE,
@@ -39,7 +39,13 @@ from aegis.evidence.checklist import (
     word_count,
 )
 from aegis.evidence.report import render_report
-from aegis.evidence.runstate import EVIDENCE_PREFIX, RunState, evidence_versions, load_run_state
+from aegis.evidence.runstate import (
+    EVIDENCE_PREFIX,
+    RunState,
+    evidence_versions,
+    load_run_state,
+    read_yaml_file,
+)
 from aegis.models import (
     ANOMALY_CODES,
     METHOD_CODES,
@@ -673,6 +679,50 @@ def _ev04_latest_replay(state: RunState) -> dict:
             "max_score_diff": rec.get("max_score_diff"), "ids_identical": rec.get("ids_identical")}
 
 
+def _shown_path(path: Optional[Path], run_dir: Path) -> str:
+    if path is None:
+        return "none"
+    for base in (run_dir, PROJECT_ROOT):
+        try:
+            return Path(path).resolve().relative_to(Path(base).resolve()).as_posix()
+        except ValueError:
+            continue
+    return str(path)
+
+
+def append_only_rule(state: RunState, checklist: dict) -> tuple[list[str], list[str]]:
+    """Append-only log files for a NEW evidence version (NFR-06, FR-EVD-10, decision D-071).
+
+    The run's own checklist (its config_snapshot/ copy) gives the list. The active checklist named in
+    the app settings may add file names (e.g. v1.1 adds ``ai_suggestions.jsonl``, the AI reviewer
+    log of D-070): which files the application only ever appends to is a property of the software
+    writing them, not an assessment setting, and a run started before v1.1 must not report its AI
+    log as "changed" when it grows. Nothing is removed from the run's list, no checklist item is
+    added, and growth is still accepted only when the recorded bytes are unchanged (prefix hash).
+    Existing manifests keep their own list (verify reads the manifest), so earlier evidence
+    versions verify exactly as before. Returns (file names, sources of the list).
+    """
+    names = [str(n) for n in (checklist.get("append_only_files") or [])]
+    sources = [_shown_path(state.checklist_path, state.run_dir)]
+    try:
+        active = load_app_settings().checklist_path
+    except ConfigError:
+        return names, sources
+    same = (state.checklist_path is not None and active.is_file()
+            and active.resolve() == Path(state.checklist_path).resolve())
+    if same or not active.is_file():
+        return names, sources
+    try:
+        extra = [str(n) for n in (read_yaml_file(active).get("append_only_files") or [])
+                 if str(n) not in names]
+    except ConfigError:
+        return names, sources
+    if extra:
+        names += extra
+        sources.append(_shown_path(active, state.run_dir))
+    return names, sources
+
+
 def build_evidence(
     run_dir: str | Path,
     *,
@@ -695,6 +745,8 @@ def build_evidence(
         raise ConfigError(
             f"No evidence checklist could be read for {state.run_id} (config_snapshot/ or default)")
     checklist = validate_checklist(state.checklist, str(state.checklist_path))
+    append_only, append_only_sources = append_only_rule(state, checklist)
+    checklist = {**checklist, "append_only_files": append_only}
     prof = state.profile
     # EV-01 threshold from the profile (NFR-01). Without any readable profile the strictest value
     # (100%) is used and this is written in completeness.json (threshold_source).
@@ -825,6 +877,7 @@ def build_evidence(
         "file_count": sum(1 for e in entries if e["status"] == mf.STATUS_OK),
         "missing_count": sum(1 for e in entries if e["status"] == mf.STATUS_MISSING),
         "append_only_files": list(checklist.get("append_only_files") or []),
+        "append_only_sources": append_only_sources,
         "note": "manifest.json itself is not listed; the next evidence version records its hash.",
         "files": entries,
     }
@@ -856,5 +909,5 @@ def build_evidence(
     }
 
 
-__all__ = ["build_evidence", "build_environment", "build_summary_metrics", "build_alert_rows",
+__all__ = ["build_evidence", "append_only_rule", "build_environment", "build_summary_metrics", "build_alert_rows",
            "make_an08_alert", "git_commit", "installed_packages", "PACK_COMPLETE", "PACK_INCOMPLETE"]
