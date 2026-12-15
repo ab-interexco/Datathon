@@ -4,10 +4,13 @@ import { PageHeader } from "../components/PageHeader";
 import { ErrorBox, Loading } from "../components/States";
 import { DecisionChip, ImportanceChip } from "../components/Chips";
 import { alertPath, decidePath } from "../components/AlertDetail";
+import { Reminders } from "../components/Reminders";
 import { useAlertIdParam } from "./Alerts";
 import {
   ApiError,
   closeReview,
+  getEvidence,
+  getReviews,
   getAlert,
   getReviewRules,
   listAlerts,
@@ -63,7 +66,7 @@ function Toast({ text, onDone }: { text: string; onDone: () => void }) {
 }
 
 /* --------------------------------------------------------- close the review */
-function CloseReviewCard({ runId, defaultName, onClosed }: { runId: string; defaultName: string; onClosed: () => void }) {
+function CloseReviewCard({ runId, defaultName, onClosed, open = 0 }: { runId: string; defaultName: string; onClosed: () => void; open?: number }) {
   const { role, canDecide } = useRole();
   const [name, setName] = useState(defaultName);
   const [busy, setBusy] = useState(false);
@@ -71,6 +74,23 @@ function CloseReviewCard({ runId, defaultName, onClosed }: { runId: string; defa
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [result, setResult] = useState<CloseReviewAnswer | null>(null);
   useEffect(() => setName((n) => n || defaultName), [defaultName]);
+
+  // D-052: does the latest proof folder already hold every decision saved so far? (API data only:
+  // the newest decision time versus the time the latest proof folder version was made.)
+  const [already, setAlready] = useState<{ version: number; at: string; decisions: number } | null>(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    Promise.all([getReviews(runId, ctrl.signal), getEvidence(runId, null, ctrl.signal)])
+      .then(([rv, ev]) => {
+        const times = rv.decisions.map((d) => Date.parse(d.decided_at)).filter((t) => !Number.isNaN(t));
+        const made = Date.parse(ev.created_at ?? "");
+        if (times.length && !Number.isNaN(made) && ev.trigger === "review" && Math.max(...times) <= made)
+          setAlready({ version: ev.version, at: ev.created_at ?? "", decisions: rv.counts?.decisions_recorded ?? rv.decisions.length });
+        else setAlready(null);
+      })
+      .catch(() => setAlready(null));
+    return () => ctrl.abort();
+  }, [runId]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -120,16 +140,29 @@ function CloseReviewCard({ runId, defaultName, onClosed }: { runId: string; defa
   }
 
   return (
-    <section className="panel flex flex-col gap-4 border-l-4 border-l-done" aria-labelledby="close-title">
+    <section className={`panel flex flex-col gap-4 border-l-4 ${open > 0 ? "border-l-line" : "border-l-done"}`} aria-labelledby="close-title">
       <div className="flex flex-col gap-1">
         <h2 id="close-title" className="m-0 text-2xl font-extrabold">
-          Every alert has a decision
+          {open > 0 ? "Close the review" : "Every alert has a decision"}
         </h2>
         <p className="m-0 text-[15px] text-ink-muted">
           Close the review to add your decisions to the proof folder. AEGIS makes a new version of the folder; the earlier
           one is kept.
         </p>
+        {open > 0 && (
+          <p className="m-0 text-[15px] font-semibold text-soon">
+            {formatNumber(open)} {open === 1 ? "alert is" : "alerts are"} still not decided: {open === 1 ? "it" : "they"} will stay
+            &lsquo;not decided&rsquo; in the new proof folder version.
+          </p>
+        )}
       </div>
+      {already && (
+        <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]" role="note">
+          Version {already.version} of the proof folder (made {formatWhen(already.at)}) already contains these{" "}
+          {formatNumber(already.decisions)} {already.decisions === 1 ? "decision" : "decisions"}: nothing has changed since. Closing
+          again makes a new version with the same decisions. <Link to="/proof">Open the proof folder</Link>
+        </p>
+      )}
       <form onSubmit={submit} className="flex flex-wrap items-start gap-3.5" noValidate>
         <fieldset disabled={!canDecide || busy} className="m-0 flex min-w-0 flex-[1_1_260px] flex-col gap-1.5 border-0 p-0">
           <label htmlFor="closed-by" className="text-sm font-semibold">
@@ -361,6 +394,7 @@ export default function Decide() {
       step={3}
       title="You decide"
       purpose="Look at the alert, choose what it means, and say why. Your decision is saved in the proof folder and never erased."
+      note={TEXT.alertNote}
       aside={
         alertId ? (
           <div className="flex flex-wrap gap-2">
@@ -420,12 +454,24 @@ export default function Decide() {
       </>
     );
 
-  const closeCard = allDecided ? (
-    <CloseReviewCard runId={selected.run_id} defaultName={reviewer} onClosed={() => {
-      afterChange();
-      reload();
-    }} />
-  ) : null;
+  // D-058: closing is possible at any time (aegis allows it). All decided: shown at the top;
+  // otherwise at the bottom of the page, saying how many alerts stay not decided.
+  const openCount = list?.counts?.open ?? 0;
+  const closeCardAny =
+    list && list.total > 0 ? (
+      <CloseReviewCard
+        key={`${selected.run_id}-${allDecided}`}
+        runId={selected.run_id}
+        defaultName={reviewer}
+        open={allDecided ? 0 : openCount}
+        onClosed={() => {
+          afterChange();
+          reload();
+        }}
+      />
+    ) : null;
+  const closeCard = allDecided ? closeCardAny : null;
+  const closeCardLater = allDecided ? null : closeCardAny;
 
   if (!alertId) {
     if (!list)
@@ -440,6 +486,7 @@ export default function Decide() {
     return (
       <>
         {header}
+        <Reminders runId={selected.run_id} rows={list.alerts} refreshKey={tick} />
         {list.total === 0 ? (
           <section className="panel flex flex-col gap-2">
             <h2 className="m-0 text-2xl font-extrabold">Nothing to decide</h2>
@@ -486,6 +533,7 @@ export default function Decide() {
   return (
     <>
       {header}
+      <Reminders runId={selected.run_id} rows={list?.alerts} refreshKey={tick} />
       {closeCard}
 
       <div className="flex flex-wrap items-start gap-5">
@@ -690,6 +738,7 @@ export default function Decide() {
       </div>
 
       <History history={history} />
+      {closeCardLater}
       {toast && <Toast text={toast} onDone={() => setToast(null)} />}
     </>
   );

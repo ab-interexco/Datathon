@@ -12,7 +12,7 @@ SRS FR-EVAL-04 · brief §3.2 step 6 · owner: tech-writer · 14 December 2026
 ## 1. Read this first
 
 - The reference data is **untouched** BIS data. "Untouched" does not mean "free of unusual movements". 2010–2026 contains the COVID shock and a period of high inflation.
-- **An alert is a possible issue, never a confirmed error.** None of the alerts below is assumed to be a false positive. Each note gives *possible* genuine causes for a business reviewer to check. Only a reviewer, with the 5 statuses of the Review page, decides.
+- **An alert is a possible issue, never a confirmed error.** None of the alerts below is assumed to be a false positive. Each note gives *possible* genuine causes for a business reviewer to check. Only a reviewer decides, on the **You decide** page (classic app: Review page), with one of the review statuses: Real problem (Confirmed anomaly), Normal movement (Expected movement), False alarm (False positive) or Decide later (Deferred); every alert starts as Not decided yet (New).
 - The causes below are **hypotheses** written by the team from general economic knowledge and the numbers in the alerts. They were **not** checked against BIS release notes or national sources. 11 alert groups remain open questions (section 5).
 - No review decision was recorded on the official reference run. The "possible outcome" column only suggests what a reviewer may conclude after checking.
 
@@ -139,7 +139,7 @@ These 11 groups have no clear explanation in the team's view. A reviewer should 
 3. **United Kingdom 2025-Q1** (rank 19): credit −2.26%. Revision or real repayment?
 4. **United States 2021-Q2** (rank 29): credit +2.73%.
 5. **Italy 2021-Q4** (rank 25): credit growth above peers.
-6. **Small moves after long trends** (ranks 41, 42, 43): genuine, but may be of low business importance. If a reviewer judges them not worth action, the right status is **False positive** with feedback label `method_limitation` or `threshold_too_low`, so the feedback can inform a later governed threshold change ([README.md](../README.md) §8).
+6. **Small moves after long trends** (ranks 41, 42, 43): genuine, but may be of low business importance. If a reviewer judges them not worth action, the right status is **False positive** with feedback label `method_limitation` or `threshold_too_low`, so the feedback can inform a later governed threshold change ([README.md](../README.md) §9; in the app: Settings & changes).
 
 The other 33 groups (episodes A, B, C except ranks 25 and 29) have a plausible economic explanation. A reviewer may record them as **Expected movement**, with the reason, after checking the explanation.
 

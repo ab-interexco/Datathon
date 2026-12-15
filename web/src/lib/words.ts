@@ -373,6 +373,8 @@ export type RoleCode = (typeof ROLES)[number]["code"];
 /** Fixed sentences used on several screens. */
 export const TEXT = {
   tagline: "Find it · Explain it · Prove it",
+  /** FR-UI-12 (D-057): shown under the purpose sentence of Things to check and You decide. */
+  alertNote: "Each alert is a possible issue, not a proven mistake – you decide.",
   auditorPrefix: "Technical detail for auditors:",
   genericError: "Something went wrong. Please try again in a moment.",
   serverDown: "AEGIS is not answering. Make sure the app was started with run_app.bat, then refresh this page.",

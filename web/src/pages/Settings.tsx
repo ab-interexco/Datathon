@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { PageHeader } from "../components/PageHeader";
 import { ErrorBox, Loading } from "../components/States";
 import { SelectField, TextArea, TextField, rememberName, rememberedName } from "../components/Form";
-import { LimitsTable, valueText } from "./Trends";
+import { LimitsTable, valueText } from "../components/LimitsTable";
 import {
   ApiError,
   getJob,

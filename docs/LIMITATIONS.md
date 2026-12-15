@@ -1,12 +1,12 @@
 # AEGIS MVP – Scope, assumptions, limitations and open decisions
 
-Brief §6.3 and §7.2 ("disclose limitations") · SRS NFR-09 · owner: tech-writer · 14 December 2026
+Brief §6.3 and §7.2 ("disclose limitations") · SRS NFR-09 · owner: tech-writer · 14 December 2026, updated 15 December 2026 for the new interface (§7.1)
 
 This page says plainly what AEGIS does, what it assumes, what it does not do, and what is still open. Decisions are numbered as in [DECISIONS.md](DECISIONS.md) (D-xxx). Terms: [GLOSSARY.md](GLOSSARY.md).
 
 ## 1. Scope
 
-**In scope (built and tested):** the six processing stages (load, quality, detect, explain, review, evidence) for the BIS credit use case; a Streamlit web interface with 9 pages; a command line; evidence packs with file index and SHA-256 fingerprints; integrity check; replay; freeze and evaluation against a sealed error register; a reviewer-time test tool; governed profile changes; automated tests; documentation.
+**In scope (built and tested):** the six processing stages (load, quality, detect, explain, review, evidence) for the BIS credit use case; a web interface with 9 pages (the new React app served by a thin local web API, plus the classic Streamlit app kept as a fallback); a command line; evidence packs with file index and SHA-256 fingerprints; integrity check; replay; freeze and evaluation against a sealed error register; a reviewer-time test tool; governed profile changes; automated tests; documentation.
 
 **Data:** public BIS data only. 6 countries (France, Germany, Italy, Spain, United Kingdom, United States) × 3 series (CREDIT, RATIO, GAP) × 66 quarters (2010-Q1 to 2026-Q2) = 1,188 values ([DATA_DICTIONARY.md](DATA_DICTIONARY.md)).
 
@@ -17,9 +17,9 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 | ID | Assumption | Where it shows | Status |
 |---|---|---|---|
 | A1 | Evidence is kept for **5 years**. | `evidence.retention_years: 5` in [the profile](../config/profile_bis_credit_v1.0.yaml); written in every `run.json` (`retention_years`, `retention_until`). Never in code (SRS FR-EVD-11). | To confirm with SG GSC. Changing it = new profile version. AEGIS records the period; it does **not** delete anything automatically. |
-| A2 | Reviewer identity is a **typed ID**; roles are chosen in the sidebar. | Review page, `reviews.jsonl` (`reviewer_id`). | No authentication: anyone can type any ID or pick any role. |
+| A2 | Reviewer identity is a **typed ID**; roles are chosen in a selector (top bar "You are:" in the new app, sidebar in the classic app). | You decide page, `reviews.jsonl` (`reviewer_id`). | No authentication: anyone can type any ID or pick any role (§7.1). |
 | A3 | Local file storage is enough for the MVP (no database). | `runs/`, `governance/`, `reviewer_time/` folders. | Accepted for the datathon. |
-| A4 | "Scheduling a run" = a scheduled CLI command. | Windows Task Scheduler example in [README.md](../README.md) §7. | Documented, not tested as a live scheduled task. |
+| A4 | "Scheduling a run" = a scheduled CLI command. | Windows Task Scheduler example in [README.md](../README.md) §8. | Documented, not tested as a live scheduled task. |
 | A5 | Control IDs (LD, DQ, DT, EX, RV, EV) follow the Executive MBA catalogue; they are a team design, not an SG standard. | [config/control_catalogue_v1.1.yaml](../config/control_catalogue_v1.1.yaml). | Accepted. |
 
 ## 3. Public-data restriction
@@ -27,22 +27,23 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 - Only public BIS bulk downloads are used ([data/raw/SOURCE_RECORD.md](../data/raw/SOURCE_RECORD.md)). No SG data, logs, credentials or systems.
 - No data is sent to an external service. The app makes no calls to AI models or web APIs at run time (SRS NFR-07).
 - Streamlit usage statistics are switched off (`.streamlit/config.toml`, D-032). The first-launch email question can be skipped with Enter.
+- The new interface loads nothing from the internet: fonts are stored locally and the built bundle contains no external address (tests `test_web_static.py::test_FR_UI_dist_css_fonts_are_local`, `test_FR_UI_dist_bundle_has_no_external_calls`).
 - The raw downloads are never modified; datasets are built by scripts and versioned.
 
 ## 4. What is implemented and tested vs only proposed
 
 | Item | Status | Evidence |
 |---|---|---|
-| Six stages, CLI, 9 UI pages | Implemented and tested | [TRACEABILITY.md](TRACEABILITY.md), [qa/TEST_REPORT.md](../qa/TEST_REPORT.md) |
+| Six stages, CLI, 9 UI pages (new React app + classic Streamlit app) | Implemented and tested (React pages Practice results, All past checks, Reviewer timing test, Trends over time, Settings & changes: finished in batch B6/B7; their browser walk is part of the final UI QA) | [TRACEABILITY.md](TRACEABILITY.md), [qa/TEST_REPORT.md](../qa/TEST_REPORT.md) |
 | Methods M0 (data-quality rules), M1 (stale, cross-series), M2 (robust z-score), M3 (change-point, PELT), M4 (peer divergence) | Implemented and tested | [METHODS.md](METHODS.md), `tests/test_detection.py` |
 | **M5 Isolation Forest** (optional, SRS FR-DET-06, priority S) | **Not built.** The profile has it switched off (`iforest.enabled: false`). Windows on the build PC blocks a scikit-learn file; scikit-learn is imported only if M5 is switched on (D-014, D-028). If someone switches it on, the method is logged as skipped. | `aegis/detection/__init__.py` |
 | **CUSUM** change-point (named as an alternative in SRS FR-DET-04) | **Not implemented.** Only PELT works. Selecting `algorithm: cusum` logs the method as skipped with a reason (D-028). | [METHODS.md](METHODS.md) §4 |
 | Readable report | **HTML only** (`report.html`, works offline). No PDF: no PDF library installed; the checklist records the PDF item as an exclusion with that reason. A PDF can be made with the browser's "Print → Save as PDF" (D-020). | [EVIDENCE_FIELDS.md](EVIDENCE_FIELDS.md) §3.8 |
-| Authentication, access control | **Not implemented** (out of scope). Typed reviewer ID, role chosen in the sidebar (A2). Only the "Business reviewer" role can save decisions, but anyone can choose that role. | – |
+| Authentication, access control | **Not implemented** (out of scope). Typed reviewer ID, role chosen in a selector (A2). Only the Reviewer role ("Business reviewer" in the classic app) can save decisions and only the Control owner can change settings, but anyone can choose any role (§7.1). | `tests/test_api_b4.py::test_FR_UI_11_only_a_reviewer_saves` |
 | RV-03 second review of accepted app proposals (SRS FR-REV-07, C) | **Not applicable / not implemented**: AEGIS never proposes a status, so there is nothing to second-review. | – |
-| Deferred reminders and escalation (RV-02, FR-REV-05) | Implemented: overdue Deferred alerts shown on the Review page; flagged for escalation after 14 days (profile). No e-mail or automatic notification. | `tests/test_pipeline_review.py` |
+| Deferred reminders and escalation (RV-02, FR-REV-05) | Implemented: overdue Deferred ("Decide later") alerts shown on the You decide page (classic: Review page); flagged for escalation after 14 days (profile). No e-mail or automatic notification. | `tests/test_pipeline_review.py` |
 | Governed threshold change (FR-GOV-03) | Implemented and tested: new profile version, non-regression run, change log, activation. Approval is recorded as a requester ID and reason; there is no separate approver sign-off step with authentication. | `tests/test_e2e.py` |
-| Scheduled runs (§4.11) | Documented command only (A4). | [README.md](../README.md) §7 |
+| Scheduled runs (§4.11) | Documented command only (A4). | [README.md](../README.md) §8 |
 | Reviewer-time test | Tool implemented and tested; **only an automated tool rehearsal was run; no human timings yet** (D-035). | [REVIEWER_TIME_TEST.md](REVIEWER_TIME_TEST.md) |
 | Hash chain between evidence versions | Partial: each new evidence version records the hashes of the earlier versions' files (including the earlier manifest), so versions form a chain. Not signed. | [EVIDENCE_FIELDS.md](EVIDENCE_FIELDS.md) §3.1 |
 | Per-country thresholds, recalibration from feedback (brief App. D.3) | Proposed only. Feedback is exported (`feedback.csv`) for a future governed change. | – |
@@ -76,10 +77,25 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 - **Data age:** the load check LD-05 warns when the BIS download is older than 400 days (profile). The run continues.
 - **Fixed series grid:** the profile expects quarterly data (`YYYY-Qn`). Monthly or daily data would need code changes.
 - **Integrity, not protection:** SHA-256 fingerprints detect changes to evidence files; they do not prevent them. There is no digital signature or write-protected storage.
-- **No authentication, local-only access:** the app listens only on this PC (`localhost`, `.streamlit/config.toml`), so nobody on the network can open it; this compensates for the missing login, but also means it cannot be shared as a team service without adding authentication first.
+- **No authentication, local-only access:** both apps listen only on this PC (new app: `127.0.0.1`, foreign host names refused, D-043; classic app: `localhost`, `.streamlit/config.toml`), so nobody on the network can open them; this compensates for the missing login, but also means it cannot be shared as a team service without adding authentication first.
 - **Single user, local:** no multi-user locking. Two people saving decisions on the same run at the same time from two app windows is not tested.
 - **Retention is recorded, not enforced:** AEGIS writes `retention_until` but never deletes or archives runs.
 - **`run.json`** is written twice (RUNNING at start, final status at the end) so a crash leaves a visible status; afterwards it is never changed (D-013).
+
+### 7.1 New interface (React app) – limits
+
+The new app (`run_app.bat`, <http://localhost:8501>) changes the screens only; the business logic in `aegis/` is unchanged ([05_UI_REDESIGN.md](05_UI_REDESIGN.md) §2). Its own limits:
+
+- **No login.** The role is chosen in the "You are:" selector in the top bar and remembered by the browser. The web API checks the role it receives: only **Reviewer** may save decisions or close the review (D-051), only **Control owner** may ask for a settings change or go back to an older version (D-055); other roles get a refusal (403) and see read-only forms. Because anyone can pick any role, this check prevents mistakes; it is not security.
+- **Who closed the review and who asked for the comparison are in the server log only.** The person's name typed for "Close the review and update the proof folder" and for "Open the answer card and compare" is written to the server window (log), not to the proof folder, because the `aegis` functions have no parameter for it and `aegis/` is frozen (D-049, D-053). Each decision in the proof folder still keeps its own reviewer ID; "Lock the answers" keeps its name in `frozen.json`.
+- **Background work is kept in memory.** Starting a check, running it again and a settings change run as background jobs held in the server's memory, one at a time ([API.md](API.md) §3). If the server is stopped (black window closed, Ctrl+C, PC restart) during a check, that check stays **RUNNING** in its `run.json` for ever and the page says AEGIS lost track of it. Nothing is lost or overwritten: the steps done so far are saved; start a new check. A RUNNING folder is never reused or repaired.
+- **This PC only.** The app answers only on `127.0.0.1`; requests addressed to another host name are refused (D-043). It cannot be shared on a network without adding a login first.
+- **Prebuilt interface.** `web/dist` is committed, so no Node.js is needed to use the app. Any change to `web/src/` needs a rebuild with Node.js (`cd web`, `npm ci`, `npm run build`). Nothing checks automatically that `web/dist` matches the latest `web/src/` (a test only checks that the build contains the menu labels and logo, `test_web_static.py::test_FR_UI_dist_bundle_is_current`): whoever changes `web/src/` must rebuild and commit `web/dist`.
+- **Decision time from the server.** Decisions made in the app are always time-stamped by the server; a date sent by the browser is ignored (D-050). Back-dating is only possible from the command line option, as before.
+- **Closing a review with open alerts.** "Close the review and update the proof folder" can be used before every alert is decided; the page shows how many are still undecided, and those alerts stay "Not decided yet" in the new version (D-058, same as the classic app).
+- **"Lock the answers" only on practice data.** The app offers freeze only for checks on the practice dataset (D-053); `aegis freeze` on the command line still accepts any completed check, as before.
+- **Small screens.** The app is designed for 1280 px and wider. On a phone-size window the menu becomes one scrolling row and the alerts table scrolls sideways inside its card (open Minor defects in [qa/DEFECTS.md](../qa/DEFECTS.md) at the time of writing).
+- **One app at a time for decisions.** The new and the classic app share the same `runs\` folder. Decisions are appended, never overwritten, but two people deciding on the same check at the same time from two windows is not tested.
 
 ## 8. Unresolved decisions and open questions
 
@@ -88,7 +104,7 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 | 1 | Is 5 years the right evidence retention period? | 5 years in the profile (A1) | SG GSC |
 | 2 | HTML or PDF readable report? | HTML only; PDF via the browser (D-020) | SG GSC |
 | 3 | May jury members or classmates act as reviewers in the reviewer-time test? | Not decided; no real session yet | SG GSC / team |
-| 4 | Is a local Streamlit app acceptable for the MPIT rollout, or is an API needed? | Local app + CLI; the stages are separate Python functions an API could call | SG GSC / MPIT |
+| 4 | Is a local app acceptable for the MPIT rollout, or is a shared service needed? | Local app + CLI. A thin web API now exists (`api/`, [API.md](API.md)), but only for this PC: a shared service would need a login, a job store that survives restarts and multi-user locking first (§7.1) | SG GSC / MPIT |
 | 5 | Should M5 (Isolation Forest) be added? | Not built (D-014) | Model/data specialist |
 | 6 | Should thresholds differ per country? | One threshold per method; proposal only | Control owner |
 | 7 | The 11 open-question alert groups of the reference run (e.g. Germany 2014-Q4, UK 2025-Q1) | Not reviewed | Business reviewer ([REFERENCE_RUN_NOTES.md](REFERENCE_RUN_NOTES.md) §5) |
@@ -99,7 +115,8 @@ This page says plainly what AEGIS does, what it assumes, what it does not do, an
 **Responsibilities.** Roles and what they do in AEGIS: [01_ANALYSIS.md](01_ANALYSIS.md) §3 (Production analyst, Business reviewer, Control owner, Internal reviewer/auditor, Model/data specialist). Each control has an owner and a reviewer role in [config/control_catalogue_v1.1.yaml](../config/control_catalogue_v1.1.yaml). The profile owner is the Control owner (`profile.owner_role`); the matching rule owner is the Model/data specialist.
 
 **Dependencies.**
-- Python 3.11+ (tested 3.12.10) and the pinned libraries in [requirements.txt](../requirements.txt): pandas, numpy, scipy, ruptures (change-point), PyYAML, pydantic (settings validation), Jinja2 (HTML report), streamlit and plotly (interface), pytest (tests), tzdata (Paris time zone on Windows). scikit-learn is listed only for the optional M5 and is never imported unless M5 is switched on.
+- Python 3.11+ (tested 3.12.10) and the pinned libraries in [requirements.txt](../requirements.txt): pandas, numpy, scipy, ruptures (change-point), PyYAML, pydantic (settings validation), Jinja2 (HTML report), streamlit and plotly (classic interface), fastapi, uvicorn and httpx (web API of the new interface and its tests, D-041), pytest (tests), tzdata (Paris time zone on Windows). scikit-learn is listed only for the optional M5 and is never imported unless M5 is switched on.
+- Node.js: **not** needed to use AEGIS (the interface is prebuilt in `web/dist`); only to rebuild it after a change in `web/src/` (`npm ci`, `npm run build`).
 - Data: the two BIS bulk downloads of 14 December 2026 in `data/raw/`. No network access is needed at run time.
 - Internal: stages exchange data through defined contracts ([INTERFACES.md](INTERFACES.md)); the interface and the CLI call the same pipeline.
 

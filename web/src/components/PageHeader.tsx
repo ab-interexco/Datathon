@@ -6,11 +6,13 @@ interface Props {
   title: string;
   /** One plain sentence saying what the page is for. */
   purpose: ReactNode;
+  /** Optional short grey line under the purpose sentence. */
+  note?: ReactNode;
   /** Optional right-hand content (buttons, progress). */
   aside?: ReactNode;
 }
 
-export function PageHeader({ step, title, purpose, aside }: Props) {
+export function PageHeader({ step, title, purpose, note, aside }: Props) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex max-w-[760px] flex-col gap-2">
@@ -19,6 +21,7 @@ export function PageHeader({ step, title, purpose, aside }: Props) {
         )}
         <h1 className="m-0 font-title text-title font-extrabold text-ink">{title}</h1>
         <p className="m-0 text-[17px] leading-normal text-ink-muted">{purpose}</p>
+        {note && <p className="m-0 text-sm text-ink-muted">{note}</p>}
       </div>
       {aside}
     </div>

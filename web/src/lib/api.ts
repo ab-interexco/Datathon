@@ -906,3 +906,24 @@ export const gov = {
   activate: (body: { version: string; by: string; reason: string; role: string }) =>
     api.post<ActiveProfile & { message?: string }>("/api/profiles/activate", body),
 };
+
+/* ------------------------------------------------------------- B7: reminders */
+export interface Reminder {
+  alert_id: string;
+  target_review_date?: string | null;
+  days_overdue?: number | null;
+  follow_up_owner?: string | null;
+  escalate?: boolean;
+}
+export interface ReviewsAnswer {
+  run_id: string;
+  decisions: Decision[];
+  latest?: Record<string, Decision>;
+  current_status?: Record<string, string>;
+  counts?: { decided?: number; open?: number; total?: number; decisions_recorded?: number };
+  reminders?: Reminder[];
+  evidence_versions?: number[];
+}
+export function getReviews(runId: string, signal?: AbortSignal): Promise<ReviewsAnswer> {
+  return api.get<ReviewsAnswer>(`/api/runs/${encodeURIComponent(runId)}/reviews`, signal);
+}

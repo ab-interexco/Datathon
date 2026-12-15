@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { RoleProvider, RunsProvider } from "./lib/state";
@@ -10,9 +10,12 @@ import Proof from "./pages/Proof";
 import Practice from "./pages/Practice";
 import Checks from "./pages/Checks";
 import TimingTest from "./pages/TimingTest";
-import Trends from "./pages/Trends";
 import Settings from "./pages/Settings";
 import { NotFound } from "./pages/Placeholders";
+import { Loading } from "./components/States";
+
+// The charts library is only downloaded when Trends is opened (keeps the first download small).
+const Trends = lazy(() => import("./pages/Trends"));
 
 /** Browser tab title per page; move focus to the content after navigation (screen readers). */
 function RouteEffects() {
@@ -45,7 +48,14 @@ export default function App() {
             <Route path="practice" element={<Practice />} />
             <Route path="checks" element={<Checks />} />
             <Route path="timing-test" element={<TimingTest />} />
-            <Route path="trends" element={<Trends />} />
+            <Route
+              path="trends"
+              element={
+                <Suspense fallback={<div className="panel"><Loading text="Loading the trends…" /></div>}>
+                  <Trends />
+                </Suspense>
+              }
+            />
             <Route path="settings" element={<Settings />} />
             <Route path="*" element={<NotFound />} />
           </Route>

@@ -25,6 +25,12 @@
   h1, h2, h3 {
     @apply font-title;
   }
+  /* placeholder hints stay readable (contrast 5.3:1 on white) */
+  input::placeholder,
+  textarea::placeholder {
+    color: #6b6b6b;
+    opacity: 1;
+  }
   a {
     @apply text-ink underline underline-offset-[3px];
   }

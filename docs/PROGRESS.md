@@ -56,6 +56,6 @@ Plan: docs/05_UI_REDESIGN.md. Chosen design: docs/design/D_*.dc.html. Business l
 | B4 | You decide (forms, API errors, history, close review → v2) | pipeline-engineer, ui-ux-designer | Done | GATE PASSED (470) | 2026-12-14 |
 | B5 | Proof folder (verify, replay, report, downloads) | pipeline-engineer, ui-ux-designer | Done (+ user nav fix D-054; Minor D-09/D-10 open) | GATE PASSED (471) | 2026-12-14 |
 | B6 | Practice, past checks, timing test, trends, settings | pipeline-engineer, ui-ux-designer | Delivered (5 screens, D-08/09/10 fixed) – QA in progress | – | 2026-12-15 |
-| B7 | Polish + QA + screenshots + docs | ui-ux-designer, tech-writer, qa-tester | In progress (docs started) | – | 2026-12-15 |
+| B7 | Polish + QA + screenshots + docs | ui-ux-designer, tech-writer, qa-tester | Polish + docs + 13 screenshots delivered (D-057..D-059) – final QA next | – | 2026-12-15 |
 
 **Paused 2026-12-14 at the user's request.** To resume: finish B6 screens (web/src/pages/{Practice,Checks,TimingTest,Trends,Settings}.tsx, D-08/D-09/D-10), QA B6, then B7 (polish, B7 list of D-052, screenshots, README/DEMO_SCRIPT/TRACEABILITY, qa/UI_QA_REPORT.md, final Lead run of evaluate on a new practice check).

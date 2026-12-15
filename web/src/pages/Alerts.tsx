@@ -3,11 +3,12 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { PageHeader } from "../components/PageHeader";
 import { ErrorBox, Loading } from "../components/States";
 import { CountChip, DecisionChip, ImportanceChip } from "../components/Chips";
+import { Reminders } from "../components/Reminders";
 import { RunSwitcher } from "../components/RunSwitcher";
 import { AlertDetail, alertPath } from "../components/AlertDetail";
 import { ApiError, alertsCsvUrl, listAlerts, type AlertFilters, type AlertsAnswer } from "../lib/api";
 import { useRuns } from "../lib/state";
-import { DECISIONS, entries, label, PROFILE_COUNTRIES } from "../lib/words";
+import { DECISIONS, entries, label, PROFILE_COUNTRIES, TEXT } from "../lib/words";
 import { formatNumber } from "../lib/format";
 
 const FILTER_KEYS = ["q", "country", "period_from", "period_to", "severity", "method", "status", "reason", "series"] as const;
@@ -219,6 +220,8 @@ export default function Alerts() {
           <RunSwitcher />
         </div>
       </div>
+
+      <Reminders runId={selected.run_id} rows={data?.alerts} refreshKey={data?.counts?.decided ?? 0} />
 
       {/* filter bar (synced with the page address) */}
       <form
@@ -440,6 +443,7 @@ function Header({ purpose, aside }: { purpose?: string; aside?: ReactNode }) {
       step={2}
       title="Things to check"
       purpose={purpose ?? "The unusual numbers AEGIS found, with the most important at the top. Pick one to see why it was flagged."}
+      note={TEXT.alertNote}
       aside={aside}
     />
   );

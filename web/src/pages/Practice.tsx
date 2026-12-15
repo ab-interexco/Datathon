@@ -18,8 +18,9 @@ import { useRole, useRuns } from "../lib/state";
 import { entries, label, official, TEXT } from "../lib/words";
 import { formatNumber, formatWhen } from "../lib/format";
 
-const pctText = (v: number | null | undefined) =>
-  typeof v === "number" ? `${Math.round(v * 1000) / 10}%` : "—";
+/** D-059: whole percent for people (matches evaluation.md, e.g. 28%); exact stored value for auditors. */
+const pctWhole = (v: number | null | undefined) => (typeof v === "number" ? `${Math.round(v * 100)}%` : "—");
+const exact = (v: number | null | undefined) => (typeof v === "number" ? String(v) : "—");
 
 function LockIcon() {
   return (
@@ -127,28 +128,28 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
         <section className="panel flex flex-col gap-2 p-6" aria-label="Hidden mistakes found">
           <span className="text-sm text-ink-muted">{label("term", "recall")}</span>
           <span className={`font-title text-[56px] font-extrabold leading-tight ${c.errors_missed === 0 ? "text-done" : "text-ink"}`}>
-            {c.errors_found} <span className="text-[28px] text-ink-muted">of {c.errors_total}</span>
+            {c.errors_found} <span className="text-[28px] text-ink-muted">of {c.errors_total} ({pctWhole(ev.recall)})</span>
           </span>
           <span className="text-sm leading-normal">
             {c.errors_missed === 0
               ? "None missed."
               : `${c.errors_missed} missed. The table below shows which kind.`}
           </span>
-          <span className="auditor">Official measure: recall {pctText(ev.recall)}</span>
+          <span className="auditor">Official measure: recall {pctWhole(ev.recall)} · stored value {exact(ev.recall)}</span>
         </section>
         <section className="panel flex flex-col gap-2 p-6" aria-label="Alerts that pointed at a hidden mistake">
           <span className="text-sm text-ink-muted">{label("term", "precision")}</span>
           <span className="font-title text-[56px] font-extrabold leading-tight text-ink">
-            {c.alerts_matching} <span className="text-[28px] text-ink-muted">of {c.alerts_total}</span>
+            {c.alerts_matching} <span className="text-[28px] text-ink-muted">of {c.alerts_total} ({pctWhole(ev.precision)})</span>
           </span>
           <span className="text-sm leading-normal">
             The other {formatNumber(c.alerts_unmatched)} did not point at a hidden mistake.{" "}
             {unmatched.length > 0 && <a href="#unmatched-title">See what they are below.</a>}
           </span>
           <span className="auditor">
-            Official measure: precision {pctText(ev.precision)}
+            Official measure: precision {pctWhole(ev.precision)} · stored value {exact(ev.precision)}
             {typeof ev.group_precision === "number" &&
-              ` · counted by number instead of by alert (${c.groups_matching ?? "—"} of ${c.groups_total ?? "—"}): ${pctText(ev.group_precision)}`}
+              ` · counted by number instead of by alert: ${c.groups_matching ?? "—"} of ${c.groups_total ?? "—"} (stored value ${exact(ev.group_precision)})`}
           </span>
         </section>
       </div>

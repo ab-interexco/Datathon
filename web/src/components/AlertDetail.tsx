@@ -1,10 +1,21 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, getAlert, type AlertDetailAnswer, type AlertRow } from "../lib/api";
 import { label, official, SERIES_UNIT } from "../lib/words";
 import { DecisionChip, ImportanceChip } from "./Chips";
 import { ErrorBox, Loading } from "./States";
-import { parseLevels, parseOther, parsePeerChanges, parsePeers, parsePoints, parseRange, PeerChangeChart, SeriesChart } from "./AlertChart";
+import { parseLevels, parseOther, parsePeerChanges, parsePeers, parsePoints, parseRange } from "./chartData";
+// Recharts lives in its own file, loaded only when a chart is shown (keeps the first download small).
+const SeriesChart = lazy(() => import("./AlertChart").then((m) => ({ default: m.SeriesChart })));
+const PeerChangeChart = lazy(() => import("./AlertChart").then((m) => ({ default: m.PeerChangeChart })));
+
+function ChartLoading({ height = 220 }: { height?: number }) {
+  return (
+    <div style={{ height }} className="flex items-center justify-center rounded-xl bg-page text-[13px] text-ink-muted" role="status">
+      Drawing the chart…
+    </div>
+  );
+}
 
 const nf = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 
@@ -171,6 +182,7 @@ export function AlertDetail({ runId, alertId, search }: Props) {
             {peers.length ? "The number over time, next to other countries" : "The number over time"}
           </span>
           {points.length ? (
+            <Suspense fallback={<ChartLoading />}>
             <SeriesChart
               points={points}
               alertPeriod={a.period}
@@ -183,6 +195,7 @@ export function AlertDetail({ runId, alertId, search }: Props) {
               yLabel={label("unit", unit)}
               ariaLabel={`${where} over time; the alert quarter ${a.period} is shown in red${range ? " with the usual range in grey" : ""}.`}
             />
+            </Suspense>
           ) : (
             <span className="text-[13px] text-ink-muted">No values to draw for this alert.</span>
           )}
@@ -193,13 +206,16 @@ export function AlertDetail({ runId, alertId, search }: Props) {
       {peerChanges && (
         <div className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold">Change this quarter, next to other countries</span>
-          <PeerChangeChart data={peerChanges} />
+          <Suspense fallback={<ChartLoading />}>
+            <PeerChangeChart data={peerChanges} />
+          </Suspense>
         </div>
       )}
 
       {other && (
         <div className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold">{other.name} over the same quarters</span>
+          <Suspense fallback={<ChartLoading height={180} />}>
           <SeriesChart
             points={other.points}
             alertPeriod={a.period}
@@ -208,6 +224,7 @@ export function AlertDetail({ runId, alertId, search }: Props) {
             ariaLabel={`${other.name} for ${label("country", a.country)} over time, to compare with ${label("series", a.series)}.`}
             height={180}
           />
+          </Suspense>
         </div>
       )}
 

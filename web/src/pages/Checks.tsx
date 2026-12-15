@@ -117,7 +117,7 @@ export default function Checks() {
           </SelectField>
           <SelectField
             id="checks-replays"
-            label="Runs again"
+            label="Checks run again"
             value={filters.replays ?? ""}
             onChange={(e) => setFilter("replays", e.target.value)}
             error={fieldErrors.replays}

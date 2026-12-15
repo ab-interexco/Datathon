@@ -27,28 +27,28 @@ Statuses (brief §5.3): Confirmed anomaly, Expected movement, False positive, De
 | Display order | Format A sorted by series and quarter; format B in AEGIS rank order | [aegis/evaluation/reviewer_time.py](../aegis/evaluation/reviewer_time.py) `session_alerts` |
 | Timer | Starts when the alert appears, stops at "Record and next". Seconds are saved per decision | Decision `seconds`, `started_at`, `ended_at` |
 | Skip | "Skip (cannot decide)" records nothing; the alert counts as unresolved | – |
-| Label | Every session is labelled **REAL** (a real reviewer) or **REHEARSAL** (a try-out). Results are always shown per label | Session and decision `label` |
+| Label | Every session is labelled **REAL** (a real reviewer; "Real test" in the app) or **REHEARSAL** (a try-out; "Rehearsal" in the app). Results are always shown per label | Session and decision `label` |
 | Storage | `reviewer_time/sessions/<session_id>.json` (written once) and `reviewer_time/decisions/<session_id>.jsonl` (append-only; a repeated decision gets a new version, the latest counts) | [docs/DECISIONS.md](DECISIONS.md) D-030 |
 
 Reviewers: at least 2 people, ideally 4 or more, not involved in building the detection. They should know the review statuses (one-minute briefing with [GLOSSARY.md](GLOSSARY.md)) but should not see the error register or the evaluation results.
 
-## 3. How to run the real session (app, page 6)
+## 3. How to run the real session (app, page "Reviewer timing test")
 
-1. Start the app (`run_app.bat`) and open <http://localhost:8501>.
-2. In the sidebar, choose the role **Business reviewer** and select the run **`RUN-20261214-152922-test-592b`** (official test run).
-3. Open page **6 Reviewer time test**.
-4. In "1. Set up a test session":
-   - **Reviewer ID**: the reviewer's own ID (e.g. `reviewer.1`).
-   - **Order of the formats**: reviewer 1 → **A then B**, reviewer 2 → **B then A**, and so on (alternate).
-   - **Kind of session**: **REAL** (the default is REHEARSAL – change it).
-   - **Number of alerts**: 12 (keep the same number for every reviewer).
-   - **Which alerts**: **Automatic** (same alerts for everyone).
-5. Click **Start the test**. For each alert: read it, choose **Your decision**, click **Record and next**. Do not discuss alerts with other reviewers during the test.
-6. After both parts, the page shows the session results. Click **Download the results (Markdown)** and keep the file.
-7. When all reviewers are done, in "All sessions" choose **all REAL sessions** and download the combined results.
+1. Start the app: double-click `run_app.bat`; the browser opens <http://localhost:8501>.
+2. In the top bar ("You are:"), choose the role **Reviewer**.
+3. In the menu, under "More", open **Reviewer timing test** (classic app: page 6 Reviewer time test).
+4. In "Set up a test":
+   - **Check to use**: the official practice check **`RUN-20261214-152922-test-592b`** ("Practice data · … · by lead-official").
+   - **Number of alerts**: 12 (keep the same number for every reviewer). AEGIS picks the alerts, one per number, the same way for everyone.
+   - **Reviewer name or ID**: the reviewer's own ID (e.g. `reviewer.1`).
+   - **Order of the two formats**: reviewer 1 → **A first, then B**, reviewer 2 → **B first, then A**, and so on (alternate).
+   - **Is this a real test or a rehearsal?**: **Real test** (not Rehearsal).
+5. Click **Set up and begin →**, then **Start Format A** (or B, per the order). The clock starts when an alert appears and stops when the reviewer chooses one of the 4 answers under "What do you think it is?" (Real problem, Normal movement, False alarm, Decide later). The next alert follows. Do not discuss alerts with other reviewers during the test.
+6. After both formats, the page shows the results of the session. Click **Download the results (Markdown)** and keep the file.
+7. When all reviewers are done, in "All sessions together" choose **Real test** and download the combined results.
 8. Or from the command line: `.venv\Scripts\python -m aegis reviewer-time` (all sessions) or `--session <session_id>`. Copy the numbers into section 6.
 
-Tip: do a one-alert practice in a **REHEARSAL** session first so reviewers know the buttons; only REAL sessions count.
+Tip: do a short try-out in a **Rehearsal** session first so reviewers know the buttons; only Real test sessions count.
 
 ## 4. How the results are computed
 
