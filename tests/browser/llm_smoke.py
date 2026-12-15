@@ -253,7 +253,7 @@ def walk(base: str, sc: dict, fake: FakeOllama, shots: Path | None) -> tuple[lis
         if f.is_file():
             check(b"aegis_sk" not in f.read_bytes().lower(), f"run file contains a key: {f.name}")
     chats = [c for c in fake.calls if c["path"].endswith("/api/chat")]
-    check(len(chats) == 1, f"/api/chat called {len(chats)} times (expected 1)")
+    check(len(chats) == 2, f"/api/chat called {len(chats)} times (expected 2: reference + practice, D-085)")
     check(all(c["key"] == LLM_KEY for c in chats), "chat: not the language-model key")
     check(all(c["body"].get("keep_alive") for c in chats), "chat: keep_alive not sent")
     check(all(c["body"].get("stream") is False for c in chats), "chat: stream not false")
