@@ -13,7 +13,8 @@ V2 builds on v1 (the datathon submission, branch `v1`). Everything below this se
 - **Experimental model opinion – for information only.** On an alert, **Ask the models** asks the team's own model service, which runs on the team's OVH server and is used as an API (a web service that programs call). One XGBoost model (a decision-tree method) says whether the movement is **Plausible / Doubtful / Implausible**. A language model, XLM-RoBERTa, sorts the alert text over 31 controls; under 50 % it says "the model is unsure". On **Start a check**, a second XGBoost model says whether the amount of data is **Stable / Drifting / Broken**. The models are called only on a click, never by the browser. Every call is logged in `model_opinions.jsonl` (append-only) in the proof folder. The opinion **changes no score, importance, alert ID or evaluation**. It stays experimental because the models' training data is not yet documented. Measured on 15 December: plausibility 77 ms, volume 15 ms, controls 185 ms. Tested live on the #1 alert of the official practice run (`AN07-FR-CREDIT-2016Q1-M1`): Implausible 99.6 %; control sorter DT-01 27.8 %, so "the model is unsure" (on another alert it was 19 %). Details: [docs/API.md](docs/API.md) §14.
 - **No external AI provider.** The Anthropic AI assistant of v1 is removed (D-075). RV-03 is "Not active" again.
 - **Accounts and roles.** The superadmin is `admin@societe-generale.fr`. An admin adds `@societe-generale.fr` people with roles (viewer, reviewer, analyst, approver, admin) in **Settings → Access management** ("Gestion d'accès" in French), and can deactivate or delete them (D-081); the record of who did what is kept for audit. People sign in by typing their email; there is no password. Settings changes need **four eyes**: the person who asks cannot approve. **Known risk:** this is identification, not proof of identity. Anyone who types an allowed email, the superadmin's included, is signed in as that person ([docs/LIMITATIONS.md](docs/LIMITATIONS.md) §0, [docs/API.md](docs/API.md) §15).
-- **Runs on the team's own server.** Deployed with Docker and Caddy on the team's OVH VPS, next to the model service, so the app runs without a laptop: [docs/DEPLOY_V2.md](docs/DEPLOY_V2.md).
+- **Online, at no cost.** Live at <https://aegis-v2-vys8.onrender.com>, on the Render free plan, with its data in a Neon free database (both in Frankfurt, D-082, D-083), so the app runs without a laptop. The free plan sleeps after 15 minutes without visits; the first visit then takes about 1 minute. The models stay on the team's own server and are called as an API. Setup: [render.yaml](render.yaml). Another option, never run: Docker + Caddy on the team's VPS ([docs/DEPLOY_V2.md](docs/DEPLOY_V2.md)).
+- **Scaling up: cost and risks.** What AEGIS would cost for 20 or 200 production lines, and the risk register, updated for V2: [docs/SCALABILITY_FINANCE_RISKS.md](docs/SCALABILITY_FINANCE_RISKS.md) (by Ann Yebe Ollomo; settings `config/scalability_cost_model_v1.1.yaml`).
 - **Presentation:** [docs/DEMO_SCRIPT_V2.md](docs/DEMO_SCRIPT_V2.md) (about 10 minutes). Screenshots: [docs/screenshots/react/v2/](docs/screenshots/react/v2/). What is done and what is next: [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md).
 
 On the team PC, V2 starts the same way as v1 (`run_app.bat`). Sign in as `admin@societe-generale.fr` the first time, then add people in Access management. The model opinion needs the line `AEGIS_MODEL_API_KEY=…` in the git-ignored file `secrets.local.env`.
@@ -324,7 +325,7 @@ Datathon/
 ├─ requirements.txt          pinned library versions
 ├─ secrets.local.env         YOUR AI key, if you created it (§1.3) – git-ignored, never submit it
 ├─ Dockerfile, render.yaml   online image (V2: built on the team's VPS, docs/DEPLOY_V2.md); render.yaml = v1 only (Render, §1.5)
-├─ deploy/                   V2 server files: docker-compose.aegis.yaml, Caddyfile.snippet, .env.example
+├─ deploy/                   V2 option not used (D-082): Docker + Caddy on a VPS (docker-compose.aegis.yaml, Caddyfile.snippet, .env.example)
 ├─ config/                   all settings (profile, control catalogue, checklist, matching rule, app settings)
 ├─ data/
 │  ├─ raw/                   the two BIS downloads, never modified (+ SOURCE_RECORD.md with URL, date, SHA-256)
@@ -467,7 +468,8 @@ Official runs since 15 December 2026 (profile **v1.1**, with M5; catalogue v1.1;
 | [docs/REVIEWER_TIME_TEST.md](docs/REVIEWER_TIME_TEST.md) | Reviewer-time test protocol and results |
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Live demo, minute by minute, with backup plan (v1) |
 | [docs/DEMO_SCRIPT_V2.md](docs/DEMO_SCRIPT_V2.md) | V2 presentation (about 10 minutes), backup plan, jury questions |
-| [docs/DEPLOY_V2.md](docs/DEPLOY_V2.md) | V2 on the team's OVH server: Docker, Caddy, settings, volumes, update, backups |
+| [docs/DEPLOY_V2.md](docs/DEPLOY_V2.md) | V2 option not used (the live app is on Render + Neon, D-082/D-083): Docker + Caddy on the team's VPS |
+| [docs/SCALABILITY_FINANCE_RISKS.md](docs/SCALABILITY_FINANCE_RISKS.md) | Scaling up: cost model, pay-back, risk register (by Ann Yebe Ollomo; V2 update at the top) |
 | [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md) | Every deliverable and acceptance threshold with its proof |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions taken during the build |
 | [docs/ROADMAP_V2.md](docs/ROADMAP_V2.md) | What V2 built and what comes next (control classifier, HR/FIN/REG controls, real sign-in) |

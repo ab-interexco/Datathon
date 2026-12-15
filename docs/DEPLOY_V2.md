@@ -2,6 +2,8 @@
 
 Owner: tech-writer · 15 December 2026 · Branch `v2` · Decisions [D-074 … D-080](DECISIONS.md)
 
+> **Not the chosen hosting (D-082, D-083).** The live V2 app runs on the **Render free plan + a Neon free database** (Frankfurt), at <https://aegis-v2-vys8.onrender.com>, set up with [render.yaml](../render.yaml). The models stay on the team's server and are called as an API. This page is kept as an **option, never run**: hosting AEGIS on the team's own VPS with Docker.
+
 This page explains how the team puts AEGIS V2 on its own OVH VPS. A VPS (virtual private server) is a rented server that the team runs itself. AEGIS runs there next to the team's model service, so the app works without a laptop.
 
 **What runs where.**

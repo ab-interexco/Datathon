@@ -1,0 +1,123 @@
+# AEGIS – cost model for scaling up, V2 (docs/SCALABILITY_FINANCE_RISKS.md, section "V2 update").
+# Read by scripts/scalability_cost_model.py:  .venv\Scripts\python scripts\scalability_cost_model.py --config config\scalability_cost_model_v1.1.yaml
+#
+# v1.1 (15 December 2026, tech-writer for the Lead) = v1.0 (written by Ann Yebe Ollomo, QA and automation, person 5;
+# kept unchanged) + the V2 changes below. Config only: the script is unchanged.
+#   1. No external AI cost: the Anthropic assistant was removed in V2 (D-075). ai_share = 0 and ai_model = none
+#      (a zero-price entry), so the "AI suggestion" line of the tables is 0 €.
+#   2. The team's own model service (experimental model opinion, D-074): ONE GPU server, the team's OVH VPS
+#      with an NVIDIA Tesla T4. Its monthly price is an ASSUMPTION (placeholder, to confirm with the team).
+#      The script has no separate line for it, so it is ADDED INTO hosting_eur_per_month of each scenario
+#      (breakdown in the comments of each scenario).
+#   3. Pilot hosting of the app: Render free + Neon free = 0 € (measured: today's deployment, D-082/D-083).
+#   4. Run time on Render free: 23.6 s per check (measured live, qa/live_render_run1.txt). The model keeps the
+#      PC value of 2 s for computer time (seconds_per_run); the Render value is recorded next to it.
+#   5. Storage: Neon free = 1 GB (price/limit).
+#   6. Sensitivity: the "AI on every alert with Opus 5.5" line is replaced by "hosting incl. GPU server doubled".
+#
+# Every number is tagged:
+#   measured   = taken from the v1 official runs or from a file in this repository (source given)
+#   price      = public list price on the date below (source given)
+#   assumption = a team estimate, NOT measured; to confirm with SG GSC before any decision
+# Change a value here, never in the script. Amounts in EUR unless the name says usd.
+
+cost_model:
+  version: "1.1"
+  previous_version: "1.0"
+  effective_date: "2026-12-15"
+  currency: EUR
+  fx_eur_per_usd: 0.90                    # assumption – exchange rate (kept from v1.0; no AI price is used in V2)
+
+  # ---------------------------------------------------------------- facts from the v1 runs
+  measured:
+    seconds_per_run: 2                    # measured – run.json of RUN-20261215-145947-reference-0bb2 (14:59:47 -> 14:59:49), 1,188 rows
+    evidence_mb_per_run: 1.2              # measured – run folders of the 2 official runs: 1.09 MB and 1.36 MB
+    alerts_per_run_reference: 65          # measured – reference run 0bb2
+    alerts_per_run_test: 85               # measured – practice run 4bf3
+    precision_test: 0.29                  # measured – evaluation.json of 4bf3: 25 of 85 alerts match a planted error
+    rows_per_run: 1188                    # measured – 6 countries x 3 series x 66 quarters
+    # V2, recorded for the doc; not read by the script (computer time above uses the PC value):
+    seconds_per_run_render_free: 23.6     # measured – live check on Render free, 15 Dec 2026 (qa/live_render_run1.txt, run_seconds; includes the app's progress polling)
+    seconds_per_replay_render_free: 14.1  # measured – same file, replay_seconds
+    seconds_per_model_opinion_render: 1.6 # measured – same file, alert_opinion_s (round trip Render -> model service on the VPS)
+    model_service_ms: {plausibility: 77, volume_stability: 15, controls: 185}   # measured – service-side time per call, 15 Dec 2026 (docs/API.md section 14)
+
+  # ---------------------------------------------------------------- unit prices
+  prices:
+    ai_models_usd_per_million_tokens:     # V2: no external AI provider (D-075). v1.0 keeps the Anthropic list prices.
+      none: {input: 0, output: 0}         # zero-price entry so the script's "AI suggestion" line is 0 €
+    ai_batch_discount_pct: 0              # not used in V2
+    # V2 hosting (D-082/D-083). Not read by the script: summed into hosting_eur_per_month of each scenario.
+    render_free_eur_per_month: 0          # price – Render free web service (Frankfurt), the live V2 app
+    neon_free_eur_per_month: 0            # price – Neon free Postgres (Frankfurt), the V2 app's data
+    neon_free_storage_gb: 1               # price/limit – Neon free plan storage; pilot evidence at steady state = 0.28 GB (see the tables)
+    gpu_server_eur_per_month: 400         # ASSUMPTION – placeholder of the order of a public list price for a cloud GPU server with one NVIDIA T4; the team's real OVH VPS price is TO CONFIRM WITH THE TEAM
+    storage_eur_per_gb_month: 0.05        # assumption – company storage with backup (beyond the 1 GB of Neon free)
+    reviewer_eur_per_hour: 45             # assumption – loaded hourly cost of a business reviewer (GSC)
+    fte_eur_per_year: 90000               # assumption – loaded yearly cost of one developer / operator
+    day_rate_eur: 650                     # assumption – loaded cost of one person-day for project work
+
+  # ---------------------------------------------------------------- per-alert and per-run effort
+  effort:
+    ai_input_tokens_per_call: 3000        # assumption – system + 4 statuses + 1 alert (<= 24 observations) + <= 5 earlier decisions; measure with the `usage` field of ai_suggestions.jsonl
+    ai_output_tokens_per_call: 1000       # assumption – thinking at effort "low" + JSON answer
+    review_minutes_per_alert: 4           # assumption – NOT measured; the reviewer-time test (docs/REVIEWER_TIME_TEST.md) must replace it
+    manual_evidence_minutes_per_run: 45   # assumption – time today to collect screenshots, files and sign-offs for one run by hand (brief §1.2)
+    work_hours_per_fte_month: 140         # assumption – productive hours of one full-time person per month
+
+  # ---------------------------------------------------------------- one-off costs (person-days)
+  one_off_person_days:
+    industrialise_shared_service: 60      # assumption – company sign-on, database instead of files, job store that survives restarts, multi-user locking, packaging (LIMITATIONS §7.1, §7.3)
+    security_and_compliance_review: 15    # assumption – security review, data-protection review, model-risk review of M5 and the AI suggestion
+    onboard_one_new_use_case: 10          # assumption – the ~20 % use-case-specific work: dataset mapping, profile, catalogue rows, tests (Project Management brief §2.3)
+
+  # ---------------------------------------------------------------- scenarios
+  # production_lines = number of data production lines (one dataset each) checked by AEGIS
+  # alerts_per_run   = expected after tuning; the pilot keeps today's measured level
+  # ai_share         = share of alerts on which a reviewer asks for the AI suggestion (0 in V2: no external AI)
+  scenarios:
+    pilot:
+      label: "Pilot – 1 production line (BIS credit, today's scope)"
+      production_lines: 1
+      runs_per_line_per_month: 4
+      alerts_per_run: 65
+      new_use_cases: 0
+      shared_service: false
+      hosting_eur_per_month: 400          # V2 = 0 (Render free + Neon free, measured) + 400 (GPU server, assumption)
+      run_and_maintain_fte: 0.1
+      ai_share: 0                         # V2: no external AI (D-075)
+      ai_model: none
+      retention_years: 5                  # from the profile (evidence.retention_years, assumption A1)
+    department:
+      label: "Department – 20 production lines"
+      production_lines: 20
+      runs_per_line_per_month: 20
+      alerts_per_run: 30
+      new_use_cases: 19
+      shared_service: true
+      hosting_eur_per_month: 800          # V2 = 400 (1 application server + managed database + backup, assumption, as v1.0) + 400 (GPU server, assumption)
+      run_and_maintain_fte: 0.5
+      ai_share: 0                         # V2: no external AI (D-075)
+      ai_model: none
+      retention_years: 5
+    group:
+      label: "Group – 200 production lines"
+      production_lines: 200
+      runs_per_line_per_month: 20
+      alerts_per_run: 15
+      new_use_cases: 199
+      shared_service: true
+      hosting_eur_per_month: 2900         # V2 = 2500 (several servers, high availability, monitoring, assumption, as v1.0) + 400 (one GPU server, assumption)
+      run_and_maintain_fte: 2.0
+      ai_share: 0                         # V2: no external AI (D-075)
+      ai_model: none
+      retention_years: 5
+
+  # ---------------------------------------------------------------- sensitivity
+  # Each line re-runs every scenario with one value changed, to show which numbers drive the result.
+  sensitivity:
+    - {name: "Review takes 2 min per alert instead of 4", path: effort.review_minutes_per_alert, value: 2}
+    - {name: "Review takes 8 min per alert", path: effort.review_minutes_per_alert, value: 8}
+    - {name: "Alerts per run doubled (no tuning)", scenario_factor: alerts_per_run, value: 2.0}
+    - {name: "Hosting doubled (app hosting + GPU server, e.g. a second server for availability)", scenario_factor: hosting_eur_per_month, value: 2.0}
+    - {name: "Manual evidence takes 15 min per run, not 45", path: effort.manual_evidence_minutes_per_run, value: 15}

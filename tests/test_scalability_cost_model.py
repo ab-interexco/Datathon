@@ -104,3 +104,21 @@ def test_markdown_and_json_outputs(model, tmp_path, capsys) -> None:
     out = json.loads(capsys.readouterr().out)
     assert set(out["scenarios"]) == {"pilot", "department", "group"}
     assert len(out["sensitivity"]) == len(model["sensitivity"])
+
+
+# --------------------------------------------------------------------------- V2 settings (v1.1)
+# Added by the tech-writer for V2 (config/scalability_cost_model_v1.1.yaml); the tests above are unchanged.
+CONFIG_V11 = PROJECT_ROOT / "config" / "scalability_cost_model_v1.1.yaml"
+
+
+def test_v11_no_external_ai_and_hosting_includes_the_gpu_server() -> None:
+    m = cm.load_model(CONFIG_V11)
+    p = m["prices"]
+    assert m["version"] == "1.1" and list(m["scenarios"]) == ["pilot", "department", "group"]
+    pilot = m["scenarios"]["pilot"]
+    assert pilot["hosting_eur_per_month"] == p["render_free_eur_per_month"] + p["neon_free_eur_per_month"] + p["gpu_server_eur_per_month"]
+    for r in cm.run_all(m).values():
+        assert r["ai_cost"] == 0  # the Anthropic assistant is removed in V2 (D-075)
+        assert r["hosting"] >= p["gpu_server_eur_per_month"]
+    assert cm.scenario_result(m, pilot)["storage_gb"] <= p["neon_free_storage_gb"]  # pilot fits Neon free
+    assert cm.load_model(CONFIG)["version"] == "1.0"  # v1.0 is kept

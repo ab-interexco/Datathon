@@ -13,7 +13,7 @@ v1 is the datathon submission (branch `v1`, official runs of profile v1.1). V2 (
 | The model pack is **not inside AEGIS**. The `.joblib` / `.safetensors` files of D-072 stay on the model server, so AEGIS never loads them, and scikit-learn is still not needed on the team PC. | Done | D-072, D-074 |
 | **Accounts and roles** (D-076, D-078). Superadmin `admin@societe-generale.fr`; an admin adds `@societe-generale.fr` people with roles (viewer, reviewer, analyst, approver, admin) in Settings → Access management. Sign-in by typing the email, no password. Every account change is logged. | Done. **Known risk:** identification, not proof of identity | [API.md](API.md) §15 |
 | **Real four-eyes approval of settings changes** (requester ≠ approver), also online (D-076, D-080). | Done | `governance/change_approvals.jsonl` |
-| **Permanent online service on the team's own server**: Docker + Caddy on the OVH VPS, next to the model service, with volumes for checks, decisions and accounts. | Files ready; set up by the team on the VPS | [DEPLOY_V2.md](DEPLOY_V2.md) |
+| **Permanent online service at no cost**: Render free + Neon free (Frankfurt), live at <https://aegis-v2-vys8.onrender.com>; data copied to Neon and restored at each start (D-082, D-083). The models stay on the team's server, called as an API. | Done, tested live on 15 December ([qa/live_render_run1.txt](../qa/live_render_run1.txt)) | [render.yaml](../render.yaml); option not used: [DEPLOY_V2.md](DEPLOY_V2.md) |
 
 ## Still to do
 

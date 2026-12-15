@@ -1,6 +1,6 @@
 # AEGIS – Scaling up: cost and risks
 
-Owner: QA and automation (person 5) · 15 December 2026 · Branch `scalabilite-financiere-et-risques` · Status: **analysis and proposal. Nothing on this page is built or tested in v1, apart from the measured facts it quotes.**
+Owner: QA and automation (person 5) · 15 December 2026 · Branch `scalabilite-financiere-et-risques` · Status: **analysis and proposal. Nothing on this page is built or tested in v1, apart from the measured facts it quotes.** · **V2 update added on 15 December 2026: see [V2 update](#v2-update-15-december-2026); the original sections 1–9 are unchanged.**
 
 This page answers one question: **what would it cost, and what could go wrong, if AEGIS grew from today's single dataset to many production lines?** It is mostly about money, because that is what decides whether a rollout goes ahead.
 
@@ -10,6 +10,94 @@ How to read the numbers. Each one has one of three tags:
 - **assumption**: a team estimate, not measured, to confirm with SG GSC before any decision.
 
 All of them are in one file, [config/scalability_cost_model_v1.0.yaml](../config/scalability_cost_model_v1.0.yaml). The tables below are produced by [scripts/scalability_cost_model.py](../scripts/scalability_cost_model.py) from that file (section 9). The brief asks teams to "distinguish a tested result from a proposed benefit" (§8). Here, every benefit is a **proposed** benefit.
+
+## V2 update (15 December 2026)
+
+> **Credit.** Sections 1 to 9 below are the original analysis by **Ann Yebe Ollomo** (QA and automation, person 5), written from v1 and merged into branch `v2` as commit `40c7f53`. They are **kept unchanged**. This section only adds what V2 changes. It was written by the tech-writer at the Lead's request. The cost model, the formulas and the method are Ann's. V2 only changes the input values: a new settings file, [config/scalability_cost_model_v1.1.yaml](../config/scalability_cost_model_v1.1.yaml). Version 1.0 is kept, and the script is unchanged.
+
+### V2.1 What changed in the inputs
+
+| Input | v1.0 (sections 1–9) | V2 (settings v1.1) | Tag |
+|---|---|---|---|
+| AI suggestion (Claude through the Anthropic API) | 4 € / 86 € / 13 € a month | **0 €**: the assistant is removed, and AEGIS calls no external AI provider (D-075) | measured (code) |
+| Team's own model service (experimental model opinion, D-074) | – | **One GPU server**: the team's OVH VPS with one NVIDIA Tesla T4. **400 € a month, a placeholder** of the order of a public list price for a cloud GPU server with one T4. **The real price is to confirm with the team.** It is added to "Hosting" in every scenario | **assumption** |
+| Hosting of the app, pilot | 0 € (an existing PC) | **0 €**: Render free (Frankfurt) + Neon free Postgres (Frankfurt), live at <https://aegis-v2-vys8.onrender.com> (D-082, D-083) | measured (today's deployment) + price |
+| Hosting, department / group | 400 € / 2,500 € | 800 € / 2,900 € (the same assumptions + the GPU server) | assumption |
+| Time per check | 2 s on the team PC | 2 s kept for the model. **23.6 s on Render free**, measured live (replay 14.1 s; one model opinion 1.6 s round trip) | measured ([qa/live_render_run1.txt](../qa/live_render_run1.txt)) |
+| Model service time per call | – | plausibility 77 ms, volume 15 ms, controls 185 ms | measured ([API.md](API.md) §14) |
+| Free storage | – | **Neon free = 1 GB** | price / limit |
+
+Why "Hosting" holds the GPU server: the script has one hosting line per scenario and no separate line for a model service. Rather than change the teammate's script, v1.1 adds the GPU server into `hosting_eur_per_month` and shows the breakdown in the settings comments. A test checks that the pilot hosting equals Render + Neon + GPU server (`tests/test_scalability_cost_model.py::test_v11_no_external_ai_and_hosting_includes_the_gpu_server`).
+
+### V2.2 Results with the V2 settings
+
+Produced by `.venv\Scripts\python scripts\scalability_cost_model.py --config config\scalability_cost_model_v1.1.yaml`. Amounts are per month in EUR. The v1.0 figure is in brackets where it changed.
+
+| | Pilot | Department | Group |
+|---|---|---|---|
+| Checks (runs) | 4 | 400 | 4 000 |
+| Alerts to review | 260 | 12 000 | 60 000 |
+| Computer time, team PC speed (hours) | 0.00 | 0.22 | 2.22 |
+| Computer time, Render free speed (23.6 s per check) | 94 s | 2.6 h | 26 h |
+| Review time (hours) | 17 | 800 | 4 000 |
+| Reviewers needed (full-time) | 0.1 | 5.7 | 28.6 |
+| Evidence kept after 5 years (GB) | 0.3 (fits Neon free, 1 GB) | 28.1 (paid storage needed) | 281.2 |
+| Hosting (incl. GPU server) | 400 € (0 €) | 800 € (400 €) | 2 900 € (2 500 €) |
+| Evidence storage | 0 € | 1 € | 14 € |
+| AI suggestion | **0 €** (4 €) | **0 €** (86 €) | **0 €** (13 €) |
+| Run and maintain (people) | 750 € | 3 750 € | 15 000 € |
+| **Total running cost of AEGIS** | **1 150 €** (754 €) | **4 551 €** (4 238 €) | **17 914 €** (17 527 €) |
+| Running cost per check | 287.50 € (188 €) | 11.38 € (10.59 €) | 4.48 € (4.38 €) |
+| Review cost (people) | 780 € | 36 000 € | 180 000 € |
+| One-off cost | 0 € | 172 250 € | 1 342 250 € |
+| Manual evidence work avoided (**proposed**, assumption) | 135 € | 13 500 € | 135 000 € |
+| Net effect per month | –1 015 € (–619 €) | 8 949 € (9 262 €) | 117 086 € (117 473 €) |
+| Pay-back (months) | never | **19.2** (18.6) | **11.5** (11.4) |
+
+Sensitivity (total running cost / review cost / pay-back in months):
+
+| Change | Pilot | Department | Group |
+|---|---|---|---|
+| Base case | 1 150 € / 780 € / never | 4 551 € / 36 000 € / 19.2 | 17 914 € / 180 000 € / 11.5 |
+| Review takes 2 min per alert instead of 4 | 1 150 € / 390 € / never | 4 551 € / 18 000 € / 19.2 | 17 914 € / 90 000 € / 11.5 |
+| Review takes 8 min per alert | 1 150 € / 1 560 € / never | 4 551 € / 72 000 € / 19.2 | 17 914 € / 360 000 € / 11.5 |
+| Alerts per check doubled (no tuning) | 1 150 € / 1 560 € / never | 4 551 € / 72 000 € / 19.2 | 17 914 € / 360 000 € / 11.5 |
+| Hosting doubled (app hosting + GPU server, e.g. a second server for availability) – *new in V2* | 1 550 € / 780 € / never | 5 351 € / 36 000 € / 21.1 | 20 814 € / 180 000 € / 11.8 |
+| Manual evidence takes 15 min per check, not 45 | 1 150 € / 780 € / never | 4 551 € / 36 000 € / **never** | 17 914 € / 180 000 € / 49.6 |
+
+(The v1.0 line "AI on every alert with Opus 5.5" is dropped: V2 has no AI cost per alert.)
+
+### V2.3 What this means (Ann's five findings still hold)
+
+1. **The machine is still not the cost.** With no external AI, the only new technology cost is the GPU server for the experimental model opinion. That cost is an assumption, to confirm. Even at Render free speed (23.6 s per check), the group scenario needs about 26 hours of computer time a month.
+2. **People are still the cost.** Review cost is unchanged: 36,000 € a month for a department and 180,000 € for the group, at 4 minutes per alert (assumption).
+3. **Precision is still the lever.** 25 of 85 alerts (29 %) match a planted error (measured). Halving alerts per check halves review cost.
+4. **The GPU server makes the pilot dearer: 1,150 € instead of 754 € a month.** The model opinion is experimental and changes nothing (D-074, D-079). So the pilot could switch it off and save this cost, unless the team already pays for the server for other work (to confirm).
+5. **The pay-back still rests on one unmeasured number.** With 45 minutes of manual evidence work per check (assumption), a department pays back in 19.2 months and the group in 11.5. With 15 minutes, **a department never pays back** in V2: the running cost (4,551 €) is higher than the saving (4,500 €). In v1.0 it took 657 months. **Measure it before promising any saving.**
+
+### V2.4 Risk register re-scored for V2
+
+Same scales and owners as section 6. The v1 score is kept in brackets. Risks not listed here (R-01, R-02, R-03, R-06, R-07, R-10, R-13, R-14) are unchanged.
+
+| ID | Risk (V2 wording) | L | I | Score (v1) | What changed in V2 | Still to do | Owner | Early warning |
+|---|---|---|---|---|---|---|---|---|
+| R-11 | Weak sign-in on a public address | 2 | 3 | **6** (9) | Accounts added by an admin, roles and permissions checked by the server, four-eyes on settings changes, deactivate or delete at once (D-076, D-078, D-081) | **Still email-only identification**: anyone who types an allowed email, the superadmin's too, gets in (D-078). Company sign-on before any real data | IT security | Shared use with non-public data requested before sign-on |
+| R-05 | Shared use: lost work after a restart, parallel use | 2 | 3 | **6** (9) | Data now survives restarts: runs, accounts, governance, imports, timing and profiles are copied to Neon and restored at start (D-083, QA live restore test) | **Still one check at a time**, and background jobs are held in memory: a restart during a check loses that check. No multi-user locking | IT / MPIT | Checks left RUNNING; restarts per week |
+| R-09 | Internal data sent to an outside AI service | 1 | 3 | 3 (6) | No external AI provider (D-075). The only outside call is the team's own model service, on a click: public BIS-derived numbers and AEGIS's alert text | The model server is the team's, not the bank's. A data-protection review is needed before any internal data | Data protection officer | A non-public dataset with the model opinion switched on |
+| R-04 | AI price or exchange rate changes | 1 | 1 | 1 (2) | No AI bill any more. The cost risk moves to the GPU server price (assumption, sensitivity row "Hosting doubled") | Confirm the GPU server price | IT / MPIT | Server invoice vs budget |
+| R-08 | Reviewers follow the machine without thinking (automation bias) | 1 | 2 | 2 (4) | The model opinion proposes no status and no reason. It is labelled "experimental – for information only" and changes no score, importance or evaluation (D-074, D-079). Every call is logged | A strong percentage (e.g. "Implausible 99.6 %") can still sway a person. RV-03 is not active in V2, so nothing measures it. Train reviewers | Control owner | Decisions that copy the model label, sampled by the internal reviewer |
+| R-15 | Dependence on one AI provider | 1 | 1 | 1 (2) | No AI provider. Libraries still pinned | Dependence on free hosting plans: see R-16 | IT / MPIT | – |
+| R-12 | Model files run code when loaded (`.joblib`) | 1 | 2 | 2 (3) | AEGIS does not load the model files. The models run behind an API on the team's own server, and AEGIS only sends numbers and text (D-072, D-074) | The risk now sits on the model server: its owner must check the files | IT security / model service owner | A new model file deployed on the server |
+| **R-16** *(new)* | Free plans: the app sleeps after 15 minutes without visits, so the first visit takes about 1 minute; free-plan limits (Neon 1 GB) | 3 | 1 | 3 (–) | – | Open the site 2 minutes before a demo. A paid plan before any real use | IT / MPIT | First-page time; Neon storage used vs 1 GB |
+| **R-17** *(new)* | A single GPU server for the model service (single point of failure) | 2 | 1 | 2 (–) | Low impact by design: AEGIS works the same without it, shows a plain message, and logs the failed call (tested with a mocked service) | A restart procedure, or a second server if the opinion ever becomes part of the process (sensitivity row "Hosting doubled") | Model or data specialist | Failed model calls in `model_opinions.jsonl` |
+| **R-18** *(new)* | The public GitHub repository exposes the answer key (`data/sealed/`): any new comparison on the practice data is no longer blind, and the 11-of-11 result can be questioned | 3 | 2 | **6** (–) | The official comparison was made after freezing, with thresholds set on the original data only (D-034). The answer key is never copied to the server | **Make the repository private** (or remove the answer key from it and rewrite history), and create a new sealed practice set for any future evaluation | **Project sponsor** | Repository visibility; any new evaluation on the old practice set |
+
+**Top risks in V2 (score 6 or more):** R-01 too many alerts (9, unchanged), R-05 shared use (6), R-11 sign-in (6), R-18 public answer key (6), and the unchanged R-02, R-03, R-06, R-07 and R-13 (6). **The first action is quick and free:** make the repository private (R-18).
+
+### V2.5 Numbers to watch, V2 changes to section 7
+
+- The lines "Share of AI suggestions accepted unchanged" and "AI cost per month" no longer apply (no AI provider).
+- New: **failed model calls** and **model service time** (`model_opinions.jsonl`), **GPU server cost** (invoice vs budget), **first-visit time** of the free plan, and **Neon storage used** (limit 1 GB).
 
 ## 1. Key findings
 

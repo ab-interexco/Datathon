@@ -1,6 +1,6 @@
 # AEGIS V2 – Presentation script (about 10 minutes)
 
-Owner: tech-writer · 15 December 2026 · Branch `v2` · Decisions [D-074 … D-080](DECISIONS.md) · Deployment: [DEPLOY_V2.md](DEPLOY_V2.md)
+Owner: tech-writer · 15 December 2026 · Branch `v2` · Decisions [D-074 … D-080](DECISIONS.md) · Hosting: Render free + Neon free, Frankfurt (D-082, D-083), live at <https://aegis-v2-vys8.onrender.com> · Cost and risks: [SCALABILITY_FINANCE_RISKS.md](SCALABILITY_FINANCE_RISKS.md)
 
 **Three messages to repeat:**
 1. *An alert is a possible issue, never a confirmed error. AEGIS flags and records; a person decides.*
@@ -17,7 +17,7 @@ Owner: tech-writer · 15 December 2026 · Branch `v2` · Decisions [D-074 … D-
 
 | Check | How |
 |---|---|
-| Site up | Open `https://<your-domain>/api/health`. It must answer `{"ok": true, ...}` |
+| Site up (wake it early) | Open <https://aegis-v2-vys8.onrender.com/api/health> **at least 5 minutes before**. The free plan sleeps after 15 minutes without visits, and the first visit takes about 1 minute. It must answer `{"ok": true, ...}`. Keep a tab open and click in it every 10 minutes until you start |
 | Model service up | Sign in as `admin@societe-generale.fr` → **Settings → Model service → Check connection** → **Reachable** |
 | Accounts ready | In **Settings → Access management** these exist and are active: `analyst.demo@societe-generale.fr` (analyst **and** approver, so the four-eyes refusal shows on its own request), `approver.demo@societe-generale.fr` (approver), `viewer.demo@societe-generale.fr` (viewer). `reviewer.demo@societe-generale.fr` must **not** exist yet: you add it live. If a rehearsal created it, use another address, e.g. `reviewer.live@societe-generale.fr` |
 | Demo check ready | As `analyst.demo`, start a check of **Practice data** on the server. Note its run ID. Use this check for the model opinion, the live decision and the proof folder, so the official runs stay as they are. Alert IDs do not depend on the check, so it has the same 85 alerts as the official practice run `RUN-20261215-145950-test-4bf3` |
@@ -44,6 +44,25 @@ Owner: tech-writer · 15 December 2026 · Branch `v2` · Decisions [D-074 … D-
 | **9:00 – 9:45** | **Settings & changes** → change log (on the server) | As `analyst.demo` (the requester, who also holds the approver role): the **Approve** button is disabled, with "You asked for this change, so another approver must decide on it (four-eyes rule)." Sign out, sign in as `approver.demo` → **Approve** → **Approve and put in use** → "Change approved: version … is now active." | "Settings now need two people: the one who asks cannot approve, and the server refuses it, not only the screen. Every approval is logged in the change log." |
 | **9:45 – 10:00** | Any screen | – | "V2: our own models as an experimental second opinion, real accounts and roles, true four-eyes approval, running on our own server. An alert is still a possible issue, and a person still decides." |
 
+### 1b. Optional slide: "Scaling up – cost and risks" (60–90 s)
+
+Put it just before the closing line (9:45). To stay near 10 minutes, skip the volume opinion (6:45) when you show it. Source: [SCALABILITY_FINANCE_RISKS.md](SCALABILITY_FINANCE_RISKS.md), "V2 update". The cost model and risk register are by Ann Yebe Ollomo (QA and automation). Read the tag with each number.
+
+**On the slide:**
+
+| | Pilot (1 line) | Department (20 lines) | Group (200 lines) |
+|---|---|---|---|
+| AEGIS running cost / month | 1 150 € | 4 551 € | 17 914 € |
+| Reviewing alerts / month (people) | 780 € | 36 000 € | 180 000 € |
+| Pay-back | never (proves the method) | 19.2 months | 11.5 months |
+
+- **People are the cost.** Reviewing alerts costs about 8 to 10 times AEGIS itself at department and group scale. That figure rests on 4 minutes per alert, an **assumption**. AEGIS running costs include 400 € a month for the GPU server, an **assumption** to confirm. Today's hosting is 0 € (Render free + Neon free, **measured**). No AI bill.
+- **Precision is the lever.** 25 of 85 alerts point at a planted error (**measured**). Half the alerts means half the review cost.
+- **The pay-back depends on one unmeasured number:** the time spent today collecting evidence by hand. At 45 minutes per check (**assumption**) a department pays back in 19 months. At 15 minutes it never does. We will measure it before promising a saving.
+- **Top risks:** too many alerts on new data; sign-in by email only; one check at a time, with jobs held in memory; and the answer key visible in our public repository. Action: make the repository private.
+
+**Say:** "Scaling is not a computing problem: a check takes seconds and a megabyte. The cost is people reviewing alerts, so precision is what we tune. And we will not claim a pay-back until the one number it depends on is measured."
+
 ---
 
 ## 2. Backup plan
@@ -51,8 +70,8 @@ Owner: tech-writer · 15 December 2026 · Branch `v2` · Decisions [D-074 … D-
 | Problem | What to do | What to say |
 |---|---|---|
 | The model service does not answer (the card shows "The model service could not be reached …" or "took too long") | Show the message, then [v2_opinion_answer_1280](screenshots/react/v2/v2_opinion_answer_1280.png) and the error screen [v2_opinion_error_1280](screenshots/react/v2/v2_opinion_error_1280.png). Carry on with the decision: nothing depends on the model | "This is the design: if the model is down, AEGIS works the same. The opinion is extra information, and the failed call is logged." |
-| The VPS or the site is down | Switch to the **team PC**: `run_app.bat`, <http://localhost:8501>. The v2 local app has the same accounts and screens. It calls the model service at its public address if that is up | "Same app, running on the laptop." |
-| Model service and VPS both down | Team PC, local v2 app without the model part, then the screenshots in [screenshots/react/v2/](screenshots/react/v2/) for the model screens | – |
+| The site (Render) is down or does not wake up | Switch to the **team PC**: `run_app.bat`, <http://localhost:8501>. The v2 local app has the same accounts and screens. It calls the model service at its public address if that is up | "Same app, running on the laptop." |
+| Model service and site both down | Team PC, local v2 app without the model part, then the screenshots in [screenshots/react/v2/](screenshots/react/v2/) for the model screens | – |
 | The v2 local app fails | The **v1** copy (`..\Datathon-v1`, `run_app.bat`): sign in with any email, show the proof folder, Verify, Practice results 11/11. Then the v2 screenshots | "Version 1 is our submission. V2 adds accounts and the model opinion; here are the screens." |
 | Sign-in refused ("This email has no access to AEGIS") | Check the spelling. As admin, add the person again in Access management, or reactivate them | – |
 | "Too many sign-in attempts from this connection" | Wait the minutes shown, or use the other prepared account | – |
@@ -69,7 +88,7 @@ Owner: tech-writer · 15 December 2026 · Branch `v2` · Decisions [D-074 … D-
 | What do "F1 0.90" and "accuracy 93.2 %" in the footer mean? | They are the model team's own validation scores, reported by the model service with the model versions. F1 is a score from 0 to 1 that balances missed cases and false alarms; accuracy is the share of correct answers. They were measured on the team's validation data, **not on AEGIS alerts**, so they do not prove the models are right here. |
 | Does the model opinion change the results? | No. Scores, importance, alert IDs, replay and the evaluation never read it. A test checks this: `tests/test_model_service.py::test_opinions_change_nothing_and_log_is_append_only`. |
 | What exactly is sent to the models? | For one alert: seven numbers computed by AEGIS (credit and ratio changes, implied GDP change, two robust z-scores, two gaps to the peer countries) and the AEGIS alert summary. For the volume: four numbers about rows, missing values, duplicates and drift. All public BIS data. The screen shows it under "What was sent" ([API.md](API.md) §14). |
-| Where is the data? | On our own OVH server. The app and the model service run there, side by side. No external AI provider: the Anthropic assistant of v1 was removed in V2 (D-075). |
+| Where is the data? | The app runs on Render and keeps its data in a Neon database, both in Frankfurt (EU), on free plans (D-082, D-083). The models run on our own OVH server and are called as an API. Only public BIS data is used. No external AI provider: the Anthropic assistant of v1 was removed in V2 (D-075). |
 | Why no passwords? | It was the user's decision for this demo (D-078). Only people an admin added can sign in, and accounts can be deactivated or deleted at once. But it is identification, not proof of identity: anyone who types an allowed email gets in. Production needs the company single sign-on. That is on the roadmap. |
 | Can you delete someone? | Yes. An admin can deactivate an account (a pause) or delete it, and the person is signed out at once. The record of who did what is kept for audit: the users log keeps a "deleted" entry with who and when, and past decisions and runs keep the email. The superadmin cannot be deleted, nobody can delete themselves, and only the superadmin can delete an admin (D-081). |
 | What does an alert mean? | A possible issue that a person should look at. It is never a confirmed error. Most alerts on the original data are real events such as COVID in 2020 or inflation in 2021–23. |
@@ -77,12 +96,16 @@ Owner: tech-writer · 15 December 2026 · Branch `v2` · Decisions [D-074 … D-
 | What is four-eyes? | Two different people: one asks for a settings change, another approves it. AEGIS refuses an approval by the person who asked. |
 | What happens if the model service is down? | AEGIS works the same. The card shows a plain message and the failed call is logged. |
 | Can someone change the proof afterwards? | They can change a file, but Verify will show it: each file has a SHA-256 fingerprint in the manifest. The logs are append-only. Fingerprints detect changes; they do not prevent them. |
-| What does it cost to run? | One VPS that the team already runs for the model service. No paid AI API. |
+| What does it cost to run? | Today the hosting costs 0 €: Render free and Neon free (measured, today's deployment). The model service needs one GPU server; we use 400 € a month as a placeholder (assumption, price to confirm). No paid AI API. Scaling figures: [SCALABILITY_FINANCE_RISKS.md](SCALABILITY_FINANCE_RISKS.md). |
+| What would it cost to scale AEGIS up? | Mostly people, not machines. For 20 production lines, AEGIS itself costs about 4,600 € a month, but reviewing its alerts costs about 36,000 € a month. Both rest on **assumptions**: 4 minutes per alert, and staff and hosting costs. One check takes 2 s on our PC and 23.6 s on the free host, and leaves 1.2 MB of evidence (**measured**). |
+| When does it pay for itself? | It depends on one number we have **not measured yet**: how long a team spends today collecting evidence by hand for one check. At 45 minutes (**assumption**), a department pays back in about 19 months and the group in about 11. At 15 minutes, a department never pays back. The first step is to measure it on 3 real production lines. |
+| How do you bring the cost down? | Precision. Today 25 of 85 alerts point at a planted error (**measured**, 29 %). The others are mostly real events such as COVID. Every extra alert costs reviewer time, so fewer, better alerts is the lever: thresholds per country, tuned from reviewer feedback through governed changes. |
+| What are the biggest risks before a rollout? | Too many alerts on new datasets (score 9). Sign-in by email only (6). One check at a time, with jobs held in memory (6). And our public GitHub repository shows the answer key of the practice test (6). Our 11-of-11 comparison was frozen first and the thresholds were set on the original data only, but any new comparison on that practice set is no longer blind. Action for the project sponsor: make the repository private. |
 
 ---
 
 ## 4. After the presentation
 
 - Deactivate or delete the demo accounts in **Access management** (the users log and the past decisions keep the history).
-- Back up the volumes ([DEPLOY_V2.md](DEPLOY_V2.md) §11).
+- Nothing to back up by hand: the live app keeps its data in the Neon database (D-083).
 - Do not present timing results as measured savings. The real reviewer-time test with humans is still to do ([REVIEWER_TIME_TEST.md](REVIEWER_TIME_TEST.md)).
