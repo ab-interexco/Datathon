@@ -210,6 +210,36 @@ Words used below:
   is 0.69, below the limit. With seeds 7 and 123 the same 4 country-quarters are the only ones above
   0.70, so the result does not depend on a lucky seed. Profile v1.1 on the test dataset: 3 M5 alerts
   (count only). The M0–M4 alerts are unchanged on both datasets.
+- **Why the score limit is 0.70 (for the jury):**
+  1. *What the score means.* s = 2^(−h̄ ÷ c(256)), where h̄ is the average number of cuts needed to
+     isolate the quarter over the 200 trees and c(256) ≈ **10.2** is the average number of cuts expected for
+     an ordinary point in a sample of 256. The formula maps the number of cuts to a score between 0 and 1:
+
+     | Score | Average cuts to isolate | Reading |
+     |---|---|---|
+     | 0.50 | ≈ 10.2 (the norm) | ordinary quarter |
+     | 0.60 | ≈ 7.5 | somewhat apart |
+     | **0.70** | **≈ 5.3** | **isolated about twice as fast as an ordinary quarter** |
+     | 0.80 | ≈ 3.3 | very isolated |
+     | → 1 | → 0 | isolated almost at once |
+
+     The authors of the method read the score the same way: close to 1 means anomaly, clearly below 0.5
+     means normal, and all scores near 0.5 means no clear anomaly. In practice limits between 0.6 and
+     0.7 are common.
+  2. *Why 0.70 here.*
+     - **Clear meaning:** "isolated in half the usual number of cuts" is easy to explain and defend.
+     - **Few alerts:** about 1% of quarters on the reference data (4 of 390). M5 is extra evidence next
+       to M1–M4, not the main method, so it must not flood the reviewer.
+     - **Stable:** the same 4 quarters stay above the limit with seeds 42, 7 and 123.
+     - **Fair:** calibrated on the reference data only, never on the positions of the hidden test errors
+       (CLAUDE.md rule 3).
+     - **Meaningful:** the flagged quarters make economic sense (COVID 2020-Q2 for France and Spain; the
+       2012-Q4 Spanish credit fall).
+  3. *What 0.70 is not.* The next score on the reference data is 0.69, so there is no natural gap in the
+     scores at 0.70. The limit is a reasoned choice (the "twice as fast" rule, about 1% of alerts,
+     stable across seeds), not a statistical guarantee. On other data it must be checked again. It is a
+     profile setting (`detection.iforest.score_threshold`), changed only through a new profile version;
+     if left empty, the top 2% of scores (`contamination`) are flagged instead.
 - **Limits:** M5 does not say which number is off. It only says that the combination is rare. The
   usual ranges use the whole history, so one very large movement (COVID) widens them a little for every
   quarter. A one-off value can make two quarters unusual (the move and the move back); M5 does not
