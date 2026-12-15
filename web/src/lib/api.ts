@@ -1009,7 +1009,26 @@ export const importTemplateUrl = "/api/imports/template.csv";
 
 /* ------------------------------------------------- D-074: experimental model opinion (information only) */
 /** GET /api/model-service/status (no network call); with ?check=true the server calls the service now. */
+/** D-084: the language-model part of GET /api/model-service/status (no network call). */
+export interface LlmStatus {
+  available: boolean;
+  reason_if_not?: string | null;
+  model?: string | null;
+  label?: string | null;
+  note?: string | null;
+  allowed_datasets?: string[] | null;
+  busy?: boolean | null;
+}
+/** D-084: the language-model part of ?check=true (server reachable, model present; no chat). */
+export interface LlmCheck {
+  reachable: boolean;
+  model?: string | null;
+  model_present?: boolean | null;
+  digest?: string | null;
+  error?: string | null;
+}
 export interface ModelServiceCheck {
+  llm?: LlmCheck | null;
   reachable: boolean;
   health?: unknown;
   model_versions?: Record<string, unknown> | null;
@@ -1026,6 +1045,7 @@ export interface ModelServiceStatus {
   service_host?: string | null;
   settings_version?: string | null;
   check?: ModelServiceCheck | null;
+  llm?: LlmStatus | null;
 }
 export interface NotComputed {
   feature: string;
@@ -1091,7 +1111,50 @@ interface OpinionBase {
   model_versions?: Record<string, unknown> | null;
   messages?: string[] | null;
 }
-export interface AlertOpinion extends OpinionBase {
+/** D-084: the language model's answer on one alert (experimental, information only). */
+export interface LlmOpinion {
+  model?: string | null;
+  control_id?: string | null;
+  control_name?: string | null;
+  stage?: string | null;
+  nature?: string | null;
+  explanation?: string | null;
+  recommended_action?: string | null;
+  explanation_words?: number | null;
+  flags?: string[] | null;
+  agrees_with_aegis?: boolean | null;
+  aegis_control_id?: string | null;
+  latency_ms?: number | null;
+  asked_by?: string | null;
+  asked_at?: string | null;
+  digest?: string | null;
+  in_catalogue?: boolean | null;
+  opinion_id?: string | null;
+  job_id?: string | null;
+  label?: string | null;
+  note?: string | null;
+}
+/** D-084: GET …/alerts/{id}/model-opinion/llm (no model call); the full alert opinion has the same keys. */
+export interface LlmLatest {
+  llm_latest?: LlmOpinion | null;
+  llm_available?: boolean | null;
+  llm_unavailable_reason?: string | null;
+  llm_running_job_id?: string | null;
+}
+/** D-084: GET /api/model-opinion/llm/jobs/{job_id}. */
+export interface LlmJob {
+  job_id: string;
+  kind?: string;
+  status: "RUNNING" | "DONE" | "FAILED" | string;
+  run_id?: string;
+  alert_id?: string;
+  asked_by?: string | null;
+  created_at?: string | null;
+  ended_at?: string | null;
+  llm?: LlmOpinion | null;
+  detail?: string | null;
+}
+export interface AlertOpinion extends OpinionBase, LlmLatest {
   alert_id: string;
   plausibility?: OpinionPart | null;
   controls?: ControlsPart | null;
@@ -1104,6 +1167,13 @@ export const modelService = {
     api.get<ModelServiceStatus>(`/api/model-service/status${check ? "?check=true" : ""}`, signal),
   alertOpinion: (runId: string, alertId: string, signal?: AbortSignal) =>
     api.get<AlertOpinion>(`/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}/model-opinion`, signal),
+  /** D-084: start the language-model opinion (background job, about 40 s) -> 202 {job_id}. */
+  askLlm: (runId: string, alertId: string) =>
+    api.post<{ job_id: string }>(`/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}/model-opinion/llm`, {}),
+  llmLatest: (runId: string, alertId: string, signal?: AbortSignal) =>
+    api.get<LlmLatest>(`/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}/model-opinion/llm`, signal),
+  llmJob: (jobId: string, signal?: AbortSignal) =>
+    api.get<LlmJob>(`/api/model-opinion/llm/jobs/${encodeURIComponent(jobId)}`, signal),
   qualityOpinion: (runId: string, signal?: AbortSignal) =>
     api.get<QualityOpinion>(`/api/runs/${encodeURIComponent(runId)}/quality/model-opinion`, signal),
 };

@@ -60,6 +60,7 @@ roles_settings:
     "POST /api/runs/{run_id}/close-review": reviews.close
     "GET /api/runs/{run_id}/quality/model-opinion": model_opinion.ask
     "GET /api/runs/{run_id}/alerts/{alert_id:path}/model-opinion": model_opinion.ask
+    "POST /api/runs/{run_id}/alerts/{alert_id:path}/model-opinion/llm": model_opinion.ask   # D-084 language model
     "GET /api/model-service/status?check=true": model_opinion.ask   # check=true calls the model service
     "POST /api/reviewer-time/sessions": timing.run
     "POST /api/reviewer-time/sessions/{session_id}/decisions": timing.run

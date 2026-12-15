@@ -26,6 +26,7 @@ import {
 import { useRole, useRuns } from "../lib/state";
 import { useT } from "../lib/i18n";
 import { OriginalText } from "../components/OriginalText";
+import { AlertModelOpinion } from "../components/ModelOpinion";
 
 const REVIEWER_KEY = "aegis.reviewerId";
 
@@ -602,6 +603,7 @@ export default function Decide() {
             {text("auditorPrefix")} {a.anomaly_code ?? ""} · {a.control_id ?? ""} · {t("alert")}{" "}
             <span className="mono break-all">{a.alert_id}</span>
           </span>
+          <AlertModelOpinion runId={selected.run_id} alertId={a.alert_id} />
         </section>
 
         {/* decision form */}

@@ -42,6 +42,24 @@ export const API_FR_EXACT: Record<string, string> = {
     "Le service de modèles est injoignable. Vérifiez la connexion internet ou réessayez plus tard.",
   "The model service did not accept the access key. Ask the team to check it.":
     "Le service de modèles n'a pas accepté la clé d'accès. Demandez à l'équipe de la vérifier.",
+  /* language-model opinion (D-084) */
+  "The language model is not used on the practice data, so the practice result stays independent.":
+    "Le modèle de langage n'est pas utilisé sur les données d'entraînement, pour que le résultat d'entraînement reste indépendant.",
+  "The language model is already answering a question. Please wait.":
+    "Le modèle de langage répond déjà à une question. Veuillez patienter.",
+  "The language model key is not set on this server.": "La clé du modèle de langage n'est pas configurée sur ce serveur.",
+  "The model's answer could not be read.": "La réponse du modèle n'a pas pu être lue.",
+  "The language model is not used on this kind of data.": "Le modèle de langage n'est pas utilisé sur ce type de données.",
+  "The language model is switched off in the settings.": "Le modèle de langage est désactivé dans les réglages.",
+  "The language model is not set up in the settings.": "Le modèle de langage n'est pas configuré dans les réglages.",
+  "The language model took too long to answer. Please try again.": "Le modèle de langage a mis trop de temps à répondre. Veuillez réessayer.",
+  "The language model could not be reached. Please try again later.": "Le modèle de langage n'a pas pu être joint. Veuillez réessayer plus tard.",
+  "The language model server did not accept the access key. Ask the team to check it.":
+    "Le serveur du modèle de langage n'a pas accepté la clé d'accès. Demandez à l'équipe de la vérifier.",
+  "The language model named in the settings is not on the server.": "Le modèle de langage indiqué dans les réglages n'est pas sur le serveur.",
+  "Language model opinion (experimental) – for information only": "Avis du modèle de langage (expérimental) – pour information seulement",
+  "This answer comes from the team's own fine-tuned language model (in French). It can be wrong; it does not change the alert, its score, the review or the evidence. A person decides.":
+    "Cette réponse vient du modèle de langage affiné par l'équipe (en français). Elle peut être fausse ; elle ne change ni l'alerte, ni son score, ni la revue, ni les preuves. Une personne décide.",
   "The model service took too long to answer. Please try again.": "Le service de modèles a mis trop de temps à répondre. Veuillez réessayer.",
   "The model service answer could not be used (it was not in the expected form).":
     "La réponse du service de modèles n'a pas pu être utilisée (elle n'avait pas la forme attendue).",
@@ -336,6 +354,8 @@ export const API_FR_PATTERNS: Rule[] = [
 
   /* V2: model service, accounts, approvals */
   [/^The model service did not accept the values sent \(HTTP (\d+)\)\.$/, (m) => `Le service de modèles n'a pas accepté les valeurs envoyées (HTTP ${m[1]}).`],
+  [/^The language model server had a problem \(HTTP (\d+)\)\. Please try again later\.$/, (m) => `Le serveur du modèle de langage a rencontré un problème (HTTP ${m[1]}). Veuillez réessayer plus tard.`],
+  [/^No language model question with the ID (.+) \(the server may have restarted\)\.$/, (m) => `Aucune question au modèle de langage avec l'identifiant ${m[1]} (le serveur a peut-être redémarré).`],
   [/^The model service had a problem \(HTTP (\d+)\)\. Please try again later\.$/, (m) => `Le service de modèles a rencontré un problème (HTTP ${m[1]}). Veuillez réessayer plus tard.`],
   [/^Too many sign-in attempts from this connection\. Please wait (\d+) minutes and try again\.$/, (m) => `Trop de tentatives de connexion depuis cette connexion. Veuillez attendre ${m[1]} minutes et réessayer.`],
   [/^(\S+) already has an account\.$/, (m) => `${m[1]} a déjà un compte.`],

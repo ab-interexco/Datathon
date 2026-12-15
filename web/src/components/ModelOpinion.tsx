@@ -12,6 +12,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ApiError,
   modelService,
+  type LlmLatest,
+  type LlmOpinion,
   type AlertOpinion,
   type ControlMatch,
   type ModelServiceStatus,
@@ -380,7 +382,7 @@ function Frame({
   idBase: string;
   intro: string;
 }) {
-  const { t } = useT();
+  const { t, apiMsg } = useT();
   const { can, why } = useAccess();
   const allowed = can("model_opinion.ask");
   const [secs, setSecs] = useState(0);
@@ -422,7 +424,7 @@ function Frame({
       </div>
       {error && (
         <p role="alert" className="m-0 rounded-xl border border-[#F5C2C7] bg-accent-soft px-4 py-3 text-[15px]">
-          {error}
+          {apiMsg(error)}
         </p>
       )}
       {children}
@@ -477,6 +479,300 @@ function useAsk<T>(call: (signal: AbortSignal) => Promise<T>, resetKey: string) 
   return { ...state, ask };
 }
 
+/* ------------------------------------------------------------------ language model (D-084) */
+const LLM_POLL_MS = 2000;
+const LLM_GIVE_UP_S = 240;
+/** Known flag codes -> plain words; other flags are shown as sent (underscores as spaces). */
+const FLAG_WORD: Record<string, UiKey> = {
+  over_80_words: "longer than 80 words",
+  too_long: "longer than 80 words",
+  explanation_too_long: "longer than 80 words",
+  unknown_control: "unknown control",
+  control_not_checked: "the list of controls could not be read, so the control was not checked",
+  not_in_aegis_catalogue: "not an AEGIS control",
+  invalid_json: "answer not in the expected form",
+  missing_fields: "some parts of the answer are missing",
+};
+
+type LlmState =
+  | { kind: "idle" }
+  | { kind: "running"; startedAt: number }
+  | { kind: "done"; llm: LlmOpinion }
+  | { kind: "error"; message: string };
+
+/** Display only: the model ends its explanation with an invented example ("Exemple : …"), not about the alert.
+ *  Split at the first marker so it can be shown apart; the log keeps the full raw text. */
+const EXAMPLE_MARK = /(^|[\s.;,()])(exemple|example)[\s\u00a0\u202f]*:/i;
+function splitExample(text: string): { main: string; example: string | null } {
+  const m = EXAMPLE_MARK.exec(text);
+  if (!m) return { main: text, example: null };
+  const main = text.slice(0, m.index + m[1].length).replace(/[\s–—-]+$/, "").trim();
+  const example = text.slice(m.index + m[0].length).trim();
+  if (!main || !example) return { main: text, example: null };
+  return { main, example };
+}
+
+/** The answer of the language model: control, AEGIS comparison, its text in a disclosure, small print. */
+function LlmAnswer({ llm }: { llm: LlmOpinion }) {
+  const { t, fmt, apiMsg } = useT();
+  const flags = (llm.flags ?? []).filter(Boolean);
+  const said = llm.explanation ? splitExample(llm.explanation) : null;
+  const flagText = (f: string) => (FLAG_WORD[f] ? t(FLAG_WORD[f]!) : apiMsg(f.replace(/_/g, " ")));
+  return (
+    <div className="flex flex-col gap-2" aria-live="polite">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-lg border border-line px-3 py-2 text-[13px]">
+        <span className="mono font-semibold">{llm.control_id ?? "—"}</span>
+        <span className="min-w-0 flex-1 break-words" lang="fr">
+          {llm.control_name ?? "—"}
+          {llm.stage ? <span className="text-ink-muted"> · {llm.stage}</span> : null}
+        </span>
+      </div>
+      {llm.agrees_with_aegis === true && (
+        <span className="self-start rounded-full bg-done-bg px-2.5 py-1 text-xs font-semibold text-done">{t("Same control as AEGIS")}</span>
+      )}
+      {llm.agrees_with_aegis === false && (
+        <span className="self-start rounded-full bg-soon-bg px-2.5 py-1 text-xs font-semibold text-soon">
+          {llm.aegis_control_id
+            ? t("Different control from AEGIS (AEGIS: {id})", { id: llm.aegis_control_id })
+            : t("Different control from AEGIS")}
+        </span>
+      )}
+      {(llm.explanation || llm.recommended_action) && (
+        <details className="rounded-xl border border-line px-3.5">
+          <summary className="min-h-[44px] cursor-pointer py-3 text-[13px] font-semibold">{t("What the model says and suggests")}</summary>
+          <div className="flex flex-col gap-2.5 pb-3">
+            {llm.explanation && (
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-semibold">{t("What the model says")}</span>
+                <span className="text-xs text-ink-muted">{t("The model's own description of the control – not a proof.")}</span>
+                <p lang="fr" className="m-0 whitespace-pre-line rounded-lg bg-page p-2.5 text-[13px] leading-relaxed">
+                  {said?.main}
+                </p>
+                {said?.example && (
+                  <p className="m-0 text-xs leading-relaxed text-ink-muted">
+                    <span className="font-semibold">{t("Example given by the model (invented, not about this alert)")}</span>
+                    {" – "}
+                    <span lang="fr">{said.example}</span>
+                  </p>
+                )}
+              </div>
+            )}
+            {llm.recommended_action && (
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-semibold">{t("Suggested next step")}</span>
+                <p lang="fr" className="m-0 whitespace-pre-line rounded-lg bg-page p-2.5 text-[13px] leading-relaxed">
+                  {llm.recommended_action}
+                </p>
+              </div>
+            )}
+            {llm.nature && <span className="text-xs text-ink-muted">{t("Nature: {v}", { v: llm.nature })}</span>}
+            {llm.note && <span className="text-xs text-ink-muted">{apiMsg(llm.note)}</span>}
+          </div>
+        </details>
+      )}
+      {flags.length > 0 && (
+        <span className="flex flex-wrap gap-1.5">
+          {flags.map((f) => (
+            <span key={f} className="rounded-full bg-chip px-2 py-0.5 text-xs text-ink-muted">
+              {flagText(f)}
+            </span>
+          ))}
+        </span>
+      )}
+      <p className="auditor m-0 break-words">
+        {[
+          typeof llm.latency_ms === "number" ? t("answered in {s} s", { s: fmt.number(Math.round(llm.latency_ms / 100) / 10, 1) }) : null,
+          llm.model ? t("model {m}", { m: llm.model }) : null,
+          llm.asked_by ? t("asked by {name}", { name: llm.asked_by }) : null,
+          llm.asked_at ? fmt.when(llm.asked_at) : null,
+          typeof llm.explanation_words === "number" ? t("{n} words", { n: llm.explanation_words }) : null,
+          llm.opinion_id ? t("opinion {id}", { id: llm.opinion_id }) : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+    </div>
+  );
+}
+
+/** Third experimental opinion (D-084): the team's language model, run as a background job on click.
+ *  On load it reads the cheap GET …/model-opinion/llm (no model call) and resumes a running question. */
+function LlmRow({ runId, alertId, fromOpinion }: { runId: string; alertId: string; fromOpinion?: LlmLatest | null }) {
+  const { t, text, apiMsg } = useT();
+  const { can, why } = useAccess();
+  const allowed = can("model_opinion.ask");
+  const [st, setSt] = useState<LlmState>({ kind: "idle" });
+  const [info, setInfo] = useState<LlmLatest | null>(null);
+  const [blocked, setBlocked] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const timer = useRef<number | null>(null);
+  const alive = useRef(true);
+  const polling = useRef<string | null>(null);
+
+  const poll = (jobId: string, startedAt: number) => {
+    polling.current = jobId;
+    modelService
+      .llmJob(jobId)
+      .then((j) => {
+        if (!alive.current || polling.current !== jobId) return;
+        if (j.status === "DONE") {
+          polling.current = null;
+          setSt(j.llm ? { kind: "done", llm: j.llm } : { kind: "error", message: text("genericError") });
+          return;
+        }
+        if (j.status === "FAILED") {
+          polling.current = null;
+          setSt({ kind: "error", message: j.detail ? apiMsg(j.detail) : text("genericError") });
+          return;
+        }
+        if ((Date.now() - startedAt) / 1000 > LLM_GIVE_UP_S) {
+          polling.current = null;
+          setSt({ kind: "error", message: t("The language model took too long to answer. Please try again later.") });
+          return;
+        }
+        timer.current = window.setTimeout(() => poll(jobId, startedAt), LLM_POLL_MS);
+      })
+      .catch((e: unknown) => {
+        if (!alive.current || polling.current !== jobId) return;
+        polling.current = null;
+        setSt({ kind: "error", message: e instanceof ApiError ? apiMsg(e.message) : text("genericError") });
+      });
+  };
+
+  /** Resume a question that is still running (page reload, or a 409 for this same alert). */
+  const resume = (jobId: string) => {
+    if (polling.current === jobId) return;
+    const startedAt = Date.now();
+    setNow(startedAt);
+    setSt({ kind: "running", startedAt });
+    modelService
+      .llmJob(jobId)
+      .then((j) => {
+        const c = j.created_at ? Date.parse(j.created_at) : NaN;
+        const from = Number.isFinite(c) && c <= Date.now() ? c : startedAt;
+        if (alive.current) setSt((s) => (s.kind === "running" ? { kind: "running", startedAt: from } : s));
+        poll(jobId, from);
+      })
+      .catch(() => poll(jobId, startedAt));
+  };
+
+  useEffect(() => {
+    alive.current = true;
+    polling.current = null;
+    setSt({ kind: "idle" });
+    setBlocked(null);
+    setInfo(null);
+    const ctrl = new AbortController();
+    modelService
+      .llmLatest(runId, alertId, ctrl.signal)
+      .then((d) => {
+        if (!alive.current) return;
+        setInfo(d);
+        if (d.llm_running_job_id) resume(d.llm_running_job_id);
+      })
+      .catch(() => undefined); // not there (older server): the button still works, the POST answers
+    return () => {
+      alive.current = false;
+      polling.current = null;
+      ctrl.abort();
+      if (timer.current) window.clearTimeout(timer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runId, alertId]);
+
+  /* the full opinion (after "Ask the models") carries the same four keys: keep the newest view */
+  useEffect(() => {
+    if (fromOpinion && ("llm_available" in fromOpinion || "llm_latest" in fromOpinion)) setInfo((i) => ({ ...i, ...fromOpinion }));
+  }, [fromOpinion]);
+
+  useEffect(() => {
+    if (st.kind !== "running") return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [st.kind]);
+
+  const ask = async () => {
+    if (!allowed || st.kind === "running") return;
+    const startedAt = Date.now();
+    setNow(startedAt);
+    setSt({ kind: "running", startedAt });
+    try {
+      const { job_id } = await modelService.askLlm(runId, alertId);
+      poll(job_id, startedAt);
+    } catch (e) {
+      if (!alive.current) return;
+      const msg = e instanceof ApiError ? apiMsg(e.message) : text("genericError");
+      if (e instanceof ApiError && e.status === 403) {
+        setBlocked(msg);
+        setSt({ kind: "idle" });
+        return;
+      }
+      if (e instanceof ApiError && e.status === 409) {
+        /* busy: if it is busy with THIS alert, show that question instead of an error */
+        try {
+          const d = await modelService.llmLatest(runId, alertId);
+          if (alive.current && d.llm_running_job_id) {
+            resume(d.llm_running_job_id);
+            return;
+          }
+        } catch {
+          /* fall through to the message */
+        }
+      }
+      if (alive.current) setSt({ kind: "error", message: msg });
+    }
+  };
+
+  const available = info?.llm_available;
+  const off = available === false || !!blocked;
+  const offReason = blocked ?? (info?.llm_unavailable_reason ? apiMsg(info.llm_unavailable_reason) : t("The language model is not used for this check."));
+  const shown = st.kind === "done" ? st.llm : info?.llm_latest ?? null;
+  const secs = st.kind === "running" ? Math.max(0, Math.round((now - st.startedAt) / 1000)) : 0;
+
+  return (
+    <div className="flex flex-col gap-2.5 border-t border-line pt-3" aria-labelledby={`llm-${alertId}-title`} role="group">
+      <span id={`llm-${alertId}-title`} className="text-[13px] font-semibold">
+        {t("Language model (Ministral 8B) – experimental")}
+      </span>
+      <span className="text-[13px] text-ink-muted">
+        {t("The team's language model reads the alert and names the control it thinks fits, with a short explanation.")}
+      </span>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className="btn-secondary min-h-[44px] px-4 py-2 text-[15px] disabled:cursor-not-allowed disabled:opacity-60"
+          onClick={() => void ask()}
+          disabled={!allowed || off || st.kind === "running"}
+          title={!allowed ? why("model_opinion.ask") : off ? offReason : undefined}
+        >
+          <LockMark perm="model_opinion.ask" />
+          {st.kind === "running" ? t("Asking the language model…") : shown ? t("Ask the language model again (about 40 s)") : t("Ask the language model (about 40 s)")}
+        </button>
+        {!allowed && <span className="text-[13px] text-ink-muted">{why("model_opinion.ask")}</span>}
+      </div>
+      {off && allowed && <p className="m-0 rounded-xl bg-chip px-3.5 py-2.5 text-[13px]">{offReason}</p>}
+      {st.kind === "running" && (
+        <p role="status" className="m-0 flex items-center gap-2.5 text-[13px] text-ink-muted">
+          <svg className="motion-safe:animate-spin shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="#EBEBEB" strokeWidth="3" />
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="#111111" strokeWidth="3" strokeLinecap="round" />
+          </svg>
+          <span>
+            {t("{s} s", { s: secs })} · {t("You can keep working; the answer will appear here.")}
+          </span>
+        </p>
+      )}
+      {st.kind === "error" && (
+        <p role="alert" className="m-0 rounded-xl border border-[#F5C2C7] bg-accent-soft px-4 py-3 text-[15px]">
+          {st.message}
+        </p>
+      )}
+      {shown && <LlmAnswer llm={shown} />}
+      <p className="m-0 text-xs font-semibold text-ink-body">{t("An opinion for information only. It changes nothing; you decide.")}</p>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ alert opinion */
 export function AlertModelOpinion({ runId, alertId }: { runId: string; alertId: string }) {
   const { show, status, adminLine } = useGate();
@@ -510,6 +806,7 @@ export function AlertModelOpinion({ runId, alertId }: { runId: string; alertId: 
           <SmallPrint opinion={data} kinds={["plausibility", "controls"]} extra={[p?.model_version ? t("plausibility model {v}", { v: p.model_version }) : null]} />
         </div>
       )}
+      <LlmRow runId={runId} alertId={alertId} fromOpinion={data} />
     </Frame>
   );
 }
@@ -588,6 +885,24 @@ export function ModelServiceCard() {
           <dd className="m-0">{status.engine ?? "—"}{status.top_k ? t(" · top {n}", { n: status.top_k }) : ""}</dd>
           <dt className="text-ink-muted">{t("Settings version")}</dt>
           <dd className="m-0">{status.settings_version ?? "—"}</dd>
+          {status.llm && (
+            <>
+              <dt className="text-ink-muted">{t("Language model")}</dt>
+              <dd className="m-0 break-words">
+                <span className="mono">{status.llm.model ?? "—"}</span>
+                {" · "}
+                {status.llm.available ? (
+                  <span className="font-semibold text-done">{t("available")}</span>
+                ) : (
+                  <span className="font-semibold">{t("not available")}</span>
+                )}
+                {status.llm.busy ? ` · ${t("answering a question now")}` : ""}
+                {!status.llm.available && status.llm.reason_if_not ? (
+                  <span className="block text-ink-muted">{apiMsg(status.llm.reason_if_not)}</span>
+                ) : null}
+              </dd>
+            </>
+          )}
         </dl>
       )}
       <div className="flex flex-wrap items-center gap-3">
@@ -620,6 +935,21 @@ export function ModelServiceCard() {
             {typeof c.latency_ms === "number" ? t(" · answered in {ms} ms", { ms: fmt.number(Math.round(c.latency_ms)) }) : ""}
           </span>
           {c.error && <span className="text-sm text-ink">{apiMsg(c.error)}</span>}
+          {c.llm && (
+            <span className="text-sm text-ink">
+              <span className="font-semibold">{t("Language model")}</span>{" "}
+              <span className="mono">{c.llm.model ?? "—"}</span>
+              {" · "}
+              {c.llm.reachable ? t("server reachable") : t("server not reachable")}
+              {" · "}
+              {c.llm.model_present === true
+                ? t("model present: yes")
+                : c.llm.model_present === false
+                  ? t("model present: no")
+                  : t("model present: not checked")}
+              {c.llm.error ? <span className="block text-ink-muted">{apiMsg(c.llm.error)}</span> : null}
+            </span>
+          )}
           {versions.length > 0 && (
             <details className="text-sm">
               <summary className="min-h-[44px] cursor-pointer py-2.5 font-semibold">{t("Model versions ({n})", { n: versions.length })}</summary>

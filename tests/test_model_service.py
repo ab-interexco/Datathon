@@ -29,7 +29,9 @@ TestClient = fastapi_testclient.TestClient
 RUNS = PROJECT_ROOT / "runs"
 REF_ID = "RUN-20261215-145947-reference-0bb2"          # official reference run, profile v1.1
 FAKE_KEY = "sk-model-FAKE-test-key-0123456789abcdef"
-SETTINGS = PROJECT_ROOT / "config" / "model_service_settings_v1.1.yaml"      # active (on in public mode)
+FAKE_LLM_KEY = "sk-llm-FAKE-test-key-fedcba9876543210"   # MINISTRAL_MODEL_API_KEY (D-084), a different key
+SETTINGS = PROJECT_ROOT / "config" / "model_service_settings_v1.2.yaml"      # active (v1.1 + llm, D-084)
+SETTINGS_V11 = PROJECT_ROOT / "config" / "model_service_settings_v1.1.yaml"  # on in public mode (D-079)
 SETTINGS_V10 = PROJECT_ROOT / "config" / "model_service_settings_v1.0.yaml"
 LOG = "model_opinions.jsonl"
 
@@ -82,6 +84,9 @@ MODELS = {"service": "aegis-models-api", "runtime_device": "cpu",
                                               "stage_en": "Detect", "definition_en": "…", "status_v18": "kept"},
                                     "GV-07": {"control_en": "Model governance sign-off", "control_fr": "Validation du modèle",
                                               "stage_en": "Govern"}}}}
+# Ollama GET /api/tags (D-084)
+TAGS = {"models": [{"name": "aegis-ministral:v2", "model": "aegis-ministral:v2", "digest": "sha256:fake0123456789",
+                    "size": 5400000000, "details": {"family": "mistral", "quantization_level": "Q4_K_M"}}]}
 HEALTH = {"status": "ok", "service": "aegis-models-api", "models_loaded": True, "startup_load_ms": 9045.5,
           "endpoints": ["/health", "/models", "/predict/controls", "/predict/plausibility",
                         "/predict/volume-stability", "/predict/all"]}
@@ -118,7 +123,7 @@ class FakeService:
         self.calls: list[dict] = []
         self.answers: dict[str, object] = {"/aegis/health": HEALTH, "/aegis/models": MODELS,
                                            "/aegis/predict/plausibility": PLAUS, "/aegis/predict/controls": CONTROLS,
-                                           "/aegis/predict/volume-stability": VOLUME}
+                                           "/aegis/predict/volume-stability": VOLUME, "/api/tags": TAGS}
 
     def handler(self, request):
         body = json.loads(request.content) if request.content else None
@@ -159,9 +164,10 @@ def env(tmp_path, monkeypatch, real_before):
     runs.mkdir()
     shutil.copytree(RUNS / REF_ID, runs / REF_ID)
     for k in ("AEGIS_APP_SETTINGS", "AEGIS_PUBLIC_MODE", "AEGIS_MODEL_API_KEY", "AEGIS_MODEL_SERVICE_URL",
-              "AEGIS_MODEL_SERVICE_PREFIX"):
+              "AEGIS_MODEL_SERVICE_PREFIX", "MINISTRAL_MODEL_API_KEY", "AEGIS_LLM_URL"):
         monkeypatch.delenv(k, raising=False)
-    (tmp_path / "fake_secrets.env").write_text(f"# fake\nAEGIS_MODEL_API_KEY={FAKE_KEY}\n", encoding="utf-8")
+    (tmp_path / "fake_secrets.env").write_text(f"# fake\nAEGIS_MODEL_API_KEY={FAKE_KEY}\n"
+                                               f"MINISTRAL_MODEL_API_KEY={FAKE_LLM_KEY}\n", encoding="utf-8")
     monkeypatch.setenv("AEGIS_MODEL_SERVICE_SETTINGS", str(_settings_file(tmp_path)))
     monkeypatch.setenv("AEGIS_RUNS_DIR", str(runs))
     fake = FakeService()
@@ -205,16 +211,19 @@ def test_settings_file_is_complete_and_has_no_key() -> None:
     assert s["enabled_in_public_mode"] is True and s["api_key_env"] == "AEGIS_MODEL_API_KEY"
     assert s["controls"]["unsure_below_pct"] == 50 and "unsure" in s["controls"]["unsure_hint"].lower()
     v10 = yaml.safe_load(SETTINGS_V10.read_text(encoding="utf-8"))["model_service_settings"]
+    v11 = yaml.safe_load(SETTINGS_V11.read_text(encoding="utf-8"))["model_service_settings"]
     assert v10["version"] == "1.0" and v10["enabled_in_public_mode"] is False          # v1.0 kept unchanged
-    assert {k for k in set(s) | set(v10) if s.get(k) != v10.get(k)} == {"version", "enabled_in_public_mode", "controls"}
+    assert v11["version"] == "1.1" and "llm" not in v11                                 # v1.1 kept unchanged
+    assert {k for k in set(s) | set(v11) if s.get(k) != v11.get(k)} == {"version", "llm"}
+    assert {k for k in set(v11) | set(v10) if v11.get(k) != v10.get(k)} == {"version", "enabled_in_public_mode", "controls"}
     assert {k: v for k, v in s["controls"].items() if k not in ("unsure_below_pct", "unsure_hint")} == v10["controls"]
     assert s["controls"]["engine"] == "xlmr" and s["controls"]["top_k"] == 3
     assert s["base_url"] == "https://ia.blueseatra.com" and s["path_prefix"] == "/aegis" and s["log_file"] == LOG
     assert s["base_url_env"] == "AEGIS_MODEL_SERVICE_URL" and s["path_prefix_env"] == "AEGIS_MODEL_SERVICE_PREFIX"
     assert "sk-" not in text
     assert "secrets.local.env" in (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8")
-    assert model_service.load_settings()["version"] == "1.1"
-    assert model_service.DEFAULT_SETTINGS.endswith("model_service_settings_v1.1.yaml")
+    assert model_service.load_settings()["version"] == "1.2"
+    assert model_service.DEFAULT_SETTINGS.endswith("model_service_settings_v1.2.yaml")
 
 
 @pytest.mark.parametrize("bad", [{"features": {"z_kind": "both"}}, {"controls": {"engine": "gpt"}}])
@@ -232,7 +241,11 @@ def test_status_available_with_key_from_secrets_file(env) -> None:
     assert r.json() == {"available": True, "reason_if_not": None,
                         "label": "Experimental model opinion – for information only",
                         "note": yaml.safe_load(SETTINGS.read_text(encoding="utf-8"))["model_service_settings"]["note"],
-                        "engine": "xlmr", "top_k": 3, "service_host": "ia.blueseatra.com", "settings_version": "1.1"}
+                        "engine": "xlmr", "top_k": 3, "service_host": "ia.blueseatra.com", "settings_version": "1.2",
+                        "llm": {"available": True, "reason_if_not": None, "model": "aegis-ministral:v2",
+                                "label": "Language model opinion (experimental) – for information only",
+                                "note": yaml.safe_load(SETTINGS.read_text(encoding="utf-8"))["model_service_settings"]["llm"]["note"],
+                                "allowed_datasets": ["reference", "imported"], "busy": False}}
     assert env.fake.calls == []                       # status alone never calls the service
 
 
@@ -267,7 +280,9 @@ def test_status_check_calls_health_and_models(env) -> None:
     mv = body["check"]["model_versions"]
     assert mv["service"] == "aegis-models-api" and mv["registry_created_at"] == "2026-12-15T13:13:23Z"
     assert mv["models"]["controls_xlmr_gpu"]["top3"] == 0.9948
-    assert env.fake.paths() == ["/aegis/health", "/aegis/models"]
+    assert env.fake.paths() == ["/aegis/health", "/aegis/models", "/api/tags"]
+    assert body["check"]["llm"] == {"reachable": True, "model": "aegis-ministral:v2", "model_present": True,
+                                    "digest": TAGS["models"][0]["digest"], "error": None}
     assert env.fake.calls[0]["host"] == "ia.blueseatra.com" and env.fake.calls[0]["key"] == FAKE_KEY
     assert _log(env) == []                            # a live check is not about a run
 
@@ -362,7 +377,9 @@ def test_alert_opinion_shape_and_requests(env) -> None:
     assert r.status_code == 200, r.text
     body = r.json()
     assert set(body) == {"opinion_id", "run_id", "alert_id", "at", "label", "note", "experimental",
-                         "changes_nothing", "plausibility", "controls", "model_versions", "messages"}
+                         "changes_nothing", "plausibility", "controls", "model_versions", "messages",
+                         "llm_latest", "llm_available", "llm_unavailable_reason", "llm_running_job_id"}
+    assert body["llm_latest"] is None and body["llm_available"] is True and body["llm_unavailable_reason"] is None
     assert body["experimental"] is True and body["changes_nothing"] is True and body["alert_id"] == a["alert_id"]
     assert body["opinion_id"].startswith("MO-")
     p = body["plausibility"]
@@ -689,13 +706,15 @@ def test_key_never_in_answers_logs_or_run_files(env, caplog) -> None:
     env.fake.answers["/aegis/models"] = httpx.Response(401)
     env.ms._models_cache.clear()
     texts.append(_opinion(env, _alerts(env)[0]["alert_id"]).text)
-    assert all(FAKE_KEY not in t for t in texts)
+    assert all(FAKE_KEY not in t and FAKE_LLM_KEY not in t for t in texts)
     assert "[removed]" in texts[2]                    # the echoed key was scrubbed
     run_text = "".join(p.read_text(encoding="utf-8", errors="replace") for p in env.run.rglob("*") if p.is_file()
                        and p.suffix in (".json", ".jsonl", ".csv", ".md", ".html", ".yaml"))
-    assert FAKE_KEY not in run_text and "sk-model" not in run_text
-    assert FAKE_KEY not in caplog.text and "sk-model" not in caplog.text
-    assert all(c["key"] == FAKE_KEY for c in env.fake.calls)   # it was sent, only in the header
+    assert FAKE_KEY not in run_text and "sk-model" not in run_text and "sk-llm" not in run_text
+    assert FAKE_KEY not in caplog.text and "sk-model" not in caplog.text and "sk-llm" not in caplog.text
+    # each key was sent, only in the header, and only to its own server (D-084: separate LLM key)
+    assert all(c["key"] == (FAKE_LLM_KEY if c["path"].startswith("/api/") else FAKE_KEY) for c in env.fake.calls)
+    assert any(c["path"] == "/api/tags" for c in env.fake.calls)
 
 
 # --------------------------------------------------------------------------- log: append-only, Verify intact
@@ -705,7 +724,7 @@ def test_log_record_content(env) -> None:
     rec = _log(env)[-1]
     assert rec["type"] == "model_opinion" and rec["by"] == QA_EMAIL and rec["run_id"] == REF_ID
     assert rec["target"]["kind"] == "alert" and rec["target"]["alert_id"] == a["alert_id"]
-    assert rec["service"] == {"url": "https://ia.blueseatra.com/aegis", "settings_version": "1.1"}
+    assert rec["service"] == {"url": "https://ia.blueseatra.com/aegis", "settings_version": "1.2"}
     mv = rec["model_versions"]
     assert mv == {"service": "aegis-models-api", "runtime_device": "cpu", "registry_created_at": "2026-12-15T13:13:23Z",
                   "registry_gpu_device": "Tesla T4", "registry_random_seed": 42,

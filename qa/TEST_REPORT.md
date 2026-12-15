@@ -270,3 +270,18 @@ Results
   - change `CHG-20261215-191519-275a` (profile v1.3 saved, never active, rejected);
   - accounts qa.live.viewer@ and qa.live.reviewer@, both deleted at the end.
 - Official runs: read-only; verify v1 intact on all three.
+
+## Run 21 – D-084 language-model opinion gate (15 December 2026, v2 working tree)
+- The model was **always a fake**: a local Ollama + model-service stand-in started by the smoke, plus the pipeline-engineer's MockTransport tests. The real model was never called.
+- Full suite: **864 passed** (4 FastAPI `on_event` deprecation warnings).
+- New `tests/browser/llm_smoke.py`: **PASS**.
+  - Reviewer, English, 1280 px: "Ask the language model" → a second question answers 409 with the exact busy text → after a reload the spinner is still there → the answer DT-04 appears with "Different control from AEGIS (AEGIS: DT-01)", and the invented example is shown apart under "Example given by the model".
+  - French at 390 px: "Exemple donné par le modèle", "Interroger à nouveau…", no sideways scroll.
+  - Practice (test) run: 403 with the exact text, the screen shows it, and the model is not called.
+  - Viewer: the button is disabled and the API answers 403.
+  - `/api/chat` was called exactly once (no retry on success), with the **language-model key** (not the model-service key), `keep_alive` and `stream: false`.
+  - Only `model_opinions.jsonl` changed in the run (kind `llm`); every other run file has the same hash; Verify is intact.
+  - No "aegis_sk" in 58 API answers, the run files, the full ZIP or the server log.
+- `config/model_service_settings_v1.1.yaml` is unchanged (no git diff). The pipeline-engineer's `tests/test_llm_opinion.py` covers the strict JSON validation, the flags, agrees_with_aegis, one retry on transport errors only, no fallback to AEGIS_MODEL_API_KEY, and the old logs staying append-only. All of it passes.
+- `v2_smoke` **PASS**.
+- Gate: **GATE PASSED**.

@@ -1,6 +1,6 @@
 # Render blueprint - AEGIS V2 (decisions D-074 ... D-083).
 # Render builds the Dockerfile of branch v2. The model service stays on the team's own server and is
-# called as an API. Secrets are never stored in git: set AEGIS_MODEL_API_KEY in the Render dashboard.
+# called as an API. Secrets are never stored in git: set AEGIS_MODEL_API_KEY and MINISTRAL_MODEL_API_KEY in the Render dashboard.
 #
 # Free plan: the service sleeps after 15 minutes without visits (the first visit then takes about
 # 1 minute) and its disk is temporary. Storage now goes to a free Neon Postgres database (D-083): set
@@ -32,6 +32,8 @@ services:
       - key: AEGIS_MODEL_SERVICE_PREFIX
         value: /aegis
       - key: AEGIS_MODEL_API_KEY        # type it in the Render dashboard; never in git
+        sync: false
+      - key: MINISTRAL_MODEL_API_KEY    # language model key (D-084); dashboard only, never in git
         sync: false
       - key: DATABASE_URL               # Neon connection string (postgresql://...?sslmode=require); dashboard only
         sync: false

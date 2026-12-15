@@ -191,6 +191,48 @@ export const UI_V2_FR = {
   "{n} KB": "{n} Ko",
   "{n} MB": "{n} Mo",
 
+  /* ---------- language-model opinion (D-084) */
+  "Language model (Ministral 8B) – experimental": "Modèle de langage (Ministral 8B) – expérimental",
+  "The team's language model reads the alert and names the control it thinks fits, with a short explanation.":
+    "Le modèle de langage de l'équipe lit l'alerte et nomme le contrôle qui lui semble correspondre, avec une courte explication.",
+  "Ask the language model (about 40 s)": "Interroger le modèle de langage (environ 40 s)",
+  "Ask the language model again (about 40 s)": "Interroger à nouveau le modèle de langage (environ 40 s)",
+  "Asking the language model…": "Interrogation du modèle de langage…",
+  "You can keep working; the answer will appear here.": "Vous pouvez continuer à travailler ; la réponse s'affichera ici.",
+  "Same control as AEGIS": "Même contrôle qu'AEGIS",
+  "Different control from AEGIS": "Contrôle différent de celui d'AEGIS",
+  "Different control from AEGIS (AEGIS: {id})": "Contrôle différent de celui d'AEGIS (AEGIS : {id})",
+  "What the model says and suggests": "Ce que dit et propose le modèle",
+  "What the model says": "Ce que dit le modèle",
+  "The model's own description of the control – not a proof.": "La description du contrôle par le modèle lui-même – pas une preuve.",
+  "Suggested next step": "Prochaine étape proposée",
+  "Example given by the model (invented, not about this alert)": "Exemple donné par le modèle (inventé, ne concerne pas cette alerte)",
+  "Nature: {v}": "Nature : {v}",
+  "longer than 80 words": "plus de 80 mots",
+  "the list of controls could not be read, so the control was not checked":
+    "la liste des contrôles n'a pas pu être lue, le contrôle n'a donc pas été vérifié",
+  "opinion {id}": "avis {id}",
+  "Language model": "Modèle de langage",
+  available: "disponible",
+  "not available": "non disponible",
+  "answering a question now": "répond à une question en ce moment",
+  "server reachable": "serveur joignable",
+  "server not reachable": "serveur injoignable",
+  "model present: yes": "modèle présent : oui",
+  "model present: no": "modèle présent : non",
+  "model present: not checked": "modèle présent : non vérifié",
+  "unknown control": "contrôle inconnu",
+  "answer not in the expected form": "réponse pas dans la forme attendue",
+  "some parts of the answer are missing": "certaines parties de la réponse manquent",
+  "answered in {s} s": "réponse en {s} s",
+  "model {m}": "modèle {m}",
+  "asked by {name}": "demandé par {name}",
+  "{n} words": "{n} mots",
+  "An opinion for information only. It changes nothing; you decide.": "Un avis pour information seulement. Il ne change rien ; c'est vous qui décidez.",
+  "The language model is not used for this check.": "Le modèle de langage n'est pas utilisé pour cette vérification.",
+  "The language model took too long to answer. Please try again later.":
+    "Le modèle de langage a mis trop de temps à répondre. Veuillez réessayer plus tard.",
+
   /* ---------- layout */
   "Online demo – what you can do depends on your roles; changes are temporary.":
     "Démo en ligne – ce que vous pouvez faire dépend de vos rôles ; les modifications sont temporaires.",

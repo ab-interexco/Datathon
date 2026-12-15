@@ -38,8 +38,8 @@ from starlette.routing import Match
 
 from aegis.version import AEGIS_VERSION
 from api import API_VERSION
-from api import (alerts_view, evidence_view, identity, imports_view, jobs, model_service, more_view,
-                 practice_view, public_mode, review_view, views)
+from api import (alerts_view, evidence_view, identity, imports_view, jobs, llm_opinion, model_service,
+                 more_view, practice_view, public_mode, review_view, views)
 from api import accounts, accounts_api, approval_api  # V2 accounts and roles (D-076)
 from api import persist, persist_api  # V2 folder persistence (D-083), off without DATABASE_URL
 
@@ -443,9 +443,13 @@ def get_jobs() -> list[dict]:
 @app.get("/api/jobs/{job_id}", tags=["jobs"])
 def get_job(job_id: str) -> dict:
     """Progress of a job: status, run ID (as soon as the run folder exists), the 6 steps read from
-    the execution log as it grows (FR-EVD-12), and the RunResult when finished. Poll-safe."""
+    the execution log as it grows (FR-EVD-12), and the RunResult when finished. Poll-safe.
+    D-084: also a language model question (job_id LLM-...): the view of GET /api/model-opinion/llm/jobs/{job_id}."""
     job = jobs.registry.get(job_id)
     if job is None:
+        llm_job = llm_opinion.get_job(job_id)
+        if llm_job is not None:
+            return views.json_safe(llm_job.view())
         raise HTTPException(404, "This job is not known. It may belong to an earlier start of the "
                                  "application; the check itself is in the list of past checks.")
     return job.view()
@@ -808,19 +812,59 @@ def get_quality_model_opinion(run_id: str, request: Request):
         return _model_error(exc)
 
 
-@app.get("/api/runs/{run_id}/alerts/{alert_id:path}/model-opinion", tags=["model-service"])
-def get_alert_model_opinion(run_id: str, alert_id: str, request: Request):
-    """D-074: experimental model opinion on one alert: plausibility of its quarter (Plausible / Doubtful /
-    Implausible) and the controls that best match its summary. Information only: never changes the alert,
-    its score or severity. Each call is logged in runs/<id>/model_opinions.jsonl."""
+# ---- D-084 language model opinion (background job, on click only)
+@app.post("/api/runs/{run_id}/alerts/{alert_id:path}/model-opinion/llm", status_code=202, tags=["model-service"])
+def post_alert_llm_opinion(run_id: str, alert_id: str, request: Request):
+    """D-084: ask the team's fine-tuned language model which control applies to this alert. Answers at once
+    with {job_id}; poll GET /api/jobs/{job_id} (or /api/model-opinion/llm/jobs/{job_id}) (one answer takes 34-49 s). 409 when the
+    model is already answering; 403 on practice-data (test) runs. Information only; logged in
+    runs/<id>/model_opinions.jsonl (kind "llm")."""
     who, refused = _who(request)
     if refused:
         return refused
     run_dir = _run_dir(run_id)
     try:
-        return views.json_safe(model_service.alert_opinion(run_dir, alert_id, who, public_mode.is_public()))
+        job = llm_opinion.start(run_dir, alert_id, who, public_mode.is_public())
     except model_service.ModelServiceError as exc:
         return _model_error(exc)
+    return JSONResponse(status_code=202, headers={"Cache-Control": "no-store"}, content={"job_id": job.job_id})
+
+
+@app.get("/api/model-opinion/llm/jobs/{job_id}", tags=["model-service"])
+def get_llm_job(job_id: str):
+    """D-084: {job_id, kind "llm", status RUNNING | DONE | FAILED, run_id, alert_id, asked_by, created_at,
+    ended_at} + "llm" and "result": {"llm"} (DONE) or "detail" (FAILED, plain message). Jobs live in memory.
+    Same view as GET /api/jobs/{job_id}."""
+    job = llm_opinion.get_job(job_id)
+    if job is None:
+        raise HTTPException(404, f"No language model question with the ID {job_id} (the server may have restarted).")
+    return views.json_safe(job.view())
+
+
+@app.get("/api/runs/{run_id}/alerts/{alert_id:path}/model-opinion/llm", tags=["model-service"])
+def get_alert_llm_latest(run_id: str, alert_id: str):
+    """D-084: no model call. {llm_latest (latest answer on this alert or null), llm_available,
+    llm_unavailable_reason, llm_running_job_id}."""
+    run_dir = _run_dir(run_id)
+    return views.json_safe(llm_opinion.latest_block(run_dir, alert_id, public_mode.is_public()))
+
+
+@app.get("/api/runs/{run_id}/alerts/{alert_id:path}/model-opinion", tags=["model-service"])
+def get_alert_model_opinion(run_id: str, alert_id: str, request: Request):
+    """D-074: experimental model opinion on one alert: plausibility of its quarter (Plausible / Doubtful /
+    Implausible) and the controls that best match its summary. Information only: never changes the alert,
+    its score or severity. Each call is logged in runs/<id>/model_opinions.jsonl. D-084: also
+    llm_latest / llm_available / llm_unavailable_reason / llm_running_job_id (no language model call)."""
+    who, refused = _who(request)
+    if refused:
+        return refused
+    run_dir = _run_dir(run_id)
+    try:
+        out = model_service.alert_opinion(run_dir, alert_id, who, public_mode.is_public())
+    except model_service.ModelServiceError as exc:
+        return _model_error(exc)
+    out.update(llm_opinion.latest_block(run_dir, alert_id, public_mode.is_public()))
+    return views.json_safe(out)
 
 
 @app.get("/api/runs/{run_id}/alerts/{alert_id:path}/reviews", tags=["review"])

@@ -42,7 +42,7 @@ from aegis.config import ConfigError, resolve_path
 
 log = logging.getLogger("aegis.api.model_service")
 
-DEFAULT_SETTINGS = "config/model_service_settings_v1.1.yaml"   # v1.1 = v1.0 + on in public mode, unsure hint
+DEFAULT_SETTINGS = "config/model_service_settings_v1.2.yaml"   # v1.2 = v1.1 + llm block (D-084)
 ENV_SETTINGS = "AEGIS_MODEL_SERVICE_SETTINGS"
 
 # Messages shown on the screens (plain English)
@@ -145,7 +145,7 @@ def status(public: bool) -> dict:
         s = load_settings()
     except ConfigError:
         return {"available": False, "reason_if_not": SETTINGS_BROKEN, "label": None, "note": None,
-                "engine": None, "top_k": None, "service_host": None, "settings_version": None}
+                "engine": None, "top_k": None, "service_host": None, "settings_version": None, "llm": None}
     reason = None
     if public and not s.get("enabled_in_public_mode"):
         reason = OFF_ONLINE
@@ -155,12 +155,19 @@ def status(public: bool) -> dict:
         reason = NOT_SET_UP
     return {"available": reason is None, "reason_if_not": reason, "label": s["label"], "note": s["note"],
             "engine": s["controls"]["engine"], "top_k": int(s["controls"]["top_k"]), "service_host": _host(s),
-            "settings_version": str(s["version"])}
+            "settings_version": str(s["version"]), "llm": _llm_status(s, public)}
+
+
+def _llm_status(s: dict, public: bool) -> Optional[dict]:
+    """The language model has its own key (D-084): its availability does not depend on this service's key."""
+    from api import llm_opinion  # noqa: PLC0415
+
+    return llm_opinion.status_block(s, public)
 
 
 def public_refusal(path: str) -> Optional[str]:
     """Public mode: the 403 message for the model-opinion routes when the service is off online."""
-    if not re.fullmatch(r"/api/runs/[^/]+/(?:alerts/.+|quality)/model-opinion/?", path):
+    if not re.fullmatch(r"/api/runs/[^/]+/(?:alerts/.+|quality)/model-opinion(?:/llm)?/?", path):
         return None
     try:
         s = load_settings()
@@ -514,6 +521,19 @@ def _catalogue_names(models: Any, keys: tuple = _CTRL_NAME_KEYS) -> dict[str, st
     return names
 
 
+def _control_ids(models: Any) -> Optional[list[str]]:
+    """The service's control catalogue IDs (real shape: controls.labels, 31 IDs; also the metadata keys).
+    None when /models lists no control (then an ID cannot be checked)."""
+    ids: set[str] = set()
+    ctl = models.get("controls") if isinstance(models, dict) else None
+    if isinstance(ctl, dict):
+        ids |= {str(x).strip() for x in ctl.get("labels") or [] if isinstance(x, str) and _CTRL_ID.match(x.strip())}
+        if isinstance(ctl.get("metadata"), dict):
+            ids |= {str(k).strip() for k in ctl["metadata"] if isinstance(k, str) and _CTRL_ID.match(k.strip())}
+    ids |= set(_catalogue_names(models))
+    return sorted(ids) or None
+
+
 def _expected_features(models: Any) -> dict[str, list[str]]:
     """{"plausibility": [...], "volume_stability": [...]} as listed by /models (empty when absent)."""
     out: dict[str, list[str]] = {}
@@ -549,12 +569,12 @@ def _models_info(client, s: dict) -> dict:
         if exc.message in (NO_CONNECTION, KEY_REFUSED, TIMEOUT):
             raise
         return {"versions": None, "sha256": None, "catalogue_names": {}, "catalogue_names_fr": {},
-                "expected_features": {},
+                "expected_features": {}, "control_ids": None,
                 "error": exc.message, "from_cache": False}
     text = json.dumps(answer, sort_keys=True, ensure_ascii=False, default=str)
     out = {"versions": _versions(answer), "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
            "catalogue_names": _catalogue_names(answer), "catalogue_names_fr": _catalogue_names(answer, ("control_fr",)),
-           "expected_features": _expected_features(answer),
+           "expected_features": _expected_features(answer), "control_ids": _control_ids(answer),
            "error": None, "latency_ms": info["latency_ms"],
            "from_cache": False}
     _models_cache[key] = (time.monotonic(), out)
@@ -1040,13 +1060,18 @@ def quality_opinion(run_dir: Path, email: str, public: bool) -> dict:
 # --------------------------------------------------------------------------- live check (no run)
 def check(public: bool) -> dict:
     """GET /health and /models now (for the status screen). Not written to any run."""
+    from api import llm_opinion  # noqa: PLC0415
+
     st = status(public)
-    if not st["available"]:
+    if not st["available"] and st["reason_if_not"] != NOT_SET_UP:
         return {**st, "check": None}
     s = load_settings()
     key = _api_key(s) or ""
     res: dict[str, Any] = {"reachable": False, "health": None, "model_versions": None, "latency_ms": None,
                            "error": None}
+    if not key:     # this service has no key here; the language model (own key) is still checked
+        res.update(error=NOT_SET_UP, llm=llm_opinion.check_block(s))
+        return {**st, "check": res}
     try:
         with _client(s, key) as client:
             health, info = _request(client, s, "GET", s["endpoints"]["health"])
@@ -1058,6 +1083,7 @@ def check(public: bool) -> dict:
     except Exception as exc:  # noqa: BLE001
         log.error("Model service check failed with an unexpected %s", type(exc).__name__)
         res["error"] = UNEXPECTED
+    res["llm"] = llm_opinion.check_block(s)
     return _scrub({**st, "check": res}, key)
 
 
