@@ -104,6 +104,8 @@ export const API_FR_EXACT: Record<string, string> = {
   "Editing is unlocked.": "La modification est déverrouillée.",
   "Editing is locked.": "La modification est verrouillée.",
   "Please type the team passcode.": "Veuillez saisir le code de l'équipe.",
+  "Online version of AEGIS. Sign in with your AEGIS account; what you can do depends on your roles.":
+    "Version en ligne d'AEGIS. Connectez-vous avec votre compte AEGIS ; ce que vous pouvez faire dépend de vos rôles.",
   "Online demo – changes are temporary. Anyone can look; editing needs the team passcode.":
     "Démo en ligne – les modifications sont temporaires. Tout le monde peut regarder ; modifier demande le code de l'équipe.",
 
