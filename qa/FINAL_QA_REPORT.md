@@ -1,5 +1,36 @@
 # AEGIS MVP – Final QA report (SRS §6 definition of done)
 
+## v1 re-acceptance (15 December 2026)
+
+Owner: QA and automation (person 5) · Branch `QA-et-automatisation` (from `v1` ed9cefc) · Python 3.12.10, Windows 11 · Verdict: **GATE PASSED – all 10 criteria PASS, 0 defects open**
+
+v1 replaces the Streamlit screens by a React interface served by a local FastAPI API (`run_app.bat`; the classic interface stays available with `run_app_classic.bat`) and adds sign-in, French/English, method M5 (Isolation Forest, profile v1.1) and the optional AI suggestion for reviewers. The official runs are new (profile v1.1).
+
+| # | Criterion | Result | Evidence (v1) |
+|---|---|---|---|
+| 1 | Both datasets run end-to-end from UI and CLI | **PASS** | Official runs `RUN-20261215-145947-reference-0bb2` (COMPLETED, 65 alerts: High 11, Medium 50, Low 4) and `RUN-20261215-145950-test-4bf3` (COMPLETED, 85 alerts: High 22, Medium 60, Low 3), profile 1.1. UI: `tests/browser/final_walk.py` starts a check from the React screens; API/CLI: `tests/test_e2e.py`, `tests/test_api*.py`. |
+| 2 | Test run frozen, then evaluated (target ≥ 9/11) | **PASS** | `frozen.json` SHA-256 = SHA-256 of `stage4_alerts.json` (recomputed: equal), frozen 15:00:05 < evaluated 15:00:06. `evaluation.json`: **11 of 11 found, 0 missed, recall 1.0, precision 0.2941 (25/85)**, group precision 0.2364 (13/55). By type: spike/drop 3, level shift 2, repeated value 2, missing row 1, missing value 1, cross-series 1, duplicate row 1. QA did not run `aegis evaluate` and did not open `data/sealed/`. |
+| 3 | Reference run alerts explained | **PASS** | `docs/REFERENCE_RUN_NOTES.md` names the v1 reference run `RUN-20261215-145947-reference-0bb2`; `tests/test_official_runs_v11.py`. |
+| 4 | 100% of alerts with reason code + supporting observations; summaries ≤ 80 words | **PASS** | Reference 65/65, longest summary 75 words; test 85/85, longest 76 words. |
+| 5 | Evidence completion ≥ 95%; COMPLETE only when nothing is missing | **PASS** | Both official runs: `evidence_v1/completeness.json` COMPLETE, 100.0% (threshold 95%). `aegis verify`: 22 of 22 files unchanged on both runs. |
+| 6 | Replay identical (IDs, score difference ≤ 1e-9) | **PASS** | `replay_RUN-20261215-150002-reference-6b69.json`: same input SHA-256, 65 vs 65 alert IDs identical, largest score difference 0 (tolerance 1e-09). |
+| 7 | Review decision in the UI with required fields enforced; evidence v2 | **PASS** | `final_walk.py`: refused incomplete decision, then a saved one, close review → proof folder v2 → verify. `tests/test_pipeline_review.py`, `tests/test_api*.py`. |
+| 8 | Reviewer-time tool works; results document ready | **PASS** | `/timing-test` screen (`final_walk.py`, D-15), `tests/test_e2e.py::test_FR_UI_08_*`; `docs/REVIEWER_TIME_TEST.md` (rehearsal clearly labelled; real session still to do by the team). |
+| 9 | `pytest` green | **PASS** | `.venv\Scripts\python -m pytest -q`: **736 passed, 0 failed, 0 xfail** (297.8 s). Browser tests: see below. |
+| 10 | All docs present + this report | **PASS** | README, DATA_DICTIONARY, METHODS, EVIDENCE_FIELDS, GLOSSARY, TRACEABILITY, LIMITATIONS, REFERENCE_RUN_NOTES, REVIEWER_TIME_TEST, DEMO_SCRIPT, SUBMISSION_CHECKLIST all present. |
+
+**Defects.** D-01 to D-24 all Verified ([DEFECTS.md](DEFECTS.md)). The last two were fixed on this branch:
+- D-23 (AI assistant): an unexpected error from the AI client now gives the plain message "The AI service had a problem. Please try again later.", the failed call is written to the AI log and only the error type reaches the server log.
+- D-24 (governance): a run started without a profile version now uses the active profile of the governance file named in the app settings, the same one the Settings screen shows. New test file `tests/test_governance_qa.py`.
+
+**Browser tests (Playwright + Edge, commit 153cd4f).** **9 of 9 PASS**: `b1_smoke`, `b3_smoke`, `b4_smoke`, `b5_smoke`, `b6_smoke`, `final_walk` (§8 walk: start a check → alert → refused then saved decision → close review → proof v2 → verify → run again → practice results; import of your own file; 360/390/1280 px), `online_smoke` (public mode), `signin_fr_smoke` (sign-in, French, M5), `ai_smoke` (AI suggestion with a fake client; no real AI service called). Each served from a `git archive` copy without `data/sealed/`, on a free port, stopped by PID; real folders unchanged. Install for these tests: `.venv\Scripts\python -m pip install -r requirements-dev.txt`.
+
+**Still to do by people (outside QA):** the real reviewer-time session with human reviewers, the demo rehearsal, the submission before Wednesday 16 December 2026, 12:00 Paris.
+
+---
+
+## v0 acceptance (14 December 2026, kept for history)
+
 Owner: qa-tester · Date: 14 December 2026 · Commit tested: `25cdefa` (phase-3) · Verdict: **GATE PASSED – all 10 criteria PASS**
 
 ## 1. How the acceptance was run

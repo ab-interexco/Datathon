@@ -193,3 +193,18 @@ Results
   - New D-23 Minor (pipeline-engineer: unexpected non-SDK client error gives 500, no AI log line, raw text in the server log).
   - New D-24 Minor (pipeline-engineer: the runner's default profile ignores `app_settings.governance_settings`).
 - Gate: **GATE PASSED**.
+
+## Run 19 – D-23 / D-24 fixes and v1 final acceptance (15 December 2026, branch QA-et-automatisation, commit 153cd4f)
+- Fixes:
+  - D-23: `api/assist.py::_call` ends with `except Exception` → plain 502 message, failed call appended to the AI log, only the exception type in the server log. Strict xfail removed.
+  - D-24: `aegis/context.py::default_profile_path` reads `app.governance_settings`.
+- New `tests/test_governance_qa.py` (3 tests, scratch governance stores only). The main test fails on the old code and passes on the fix.
+- Full suite (Python 3.12.10): **736 passed, 0 failed, 0 xfail** (297.8 s).
+- Browser smokes on 153cd4f: b1, b3, b4, b5, b6, final_walk, online_smoke, signin_fr_smoke and ai_smoke all **PASS** (9 of 9).
+- Official v1 runs re-checked:
+  - `aegis verify`: 22/22 files intact on reference 0bb2 and test 4bf3.
+  - Practice run: 11/11 found, precision 25/85.
+  - Replay: 65/65 identical, largest score difference 0.
+- `qa/FINAL_QA_REPORT.md`: new v1 section, all 10 criteria PASS.
+- Defects: D-23 and D-24 Verified, **0 open**.
+- Gate: **GATE PASSED**.
