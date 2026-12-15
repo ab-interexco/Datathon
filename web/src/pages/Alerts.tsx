@@ -1,3 +1,4 @@
+import { LoadNote } from "../components/LoadNote";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
@@ -223,6 +224,8 @@ export default function Alerts() {
       </div>
 
       <Reminders runId={selected.run_id} rows={data?.alerts} refreshKey={data?.counts?.decided ?? 0} />
+
+      <LoadNote runId={selected.run_id} dataset={selected.dataset} />
 
       {/* filter bar (synced with the page address) */}
       <form

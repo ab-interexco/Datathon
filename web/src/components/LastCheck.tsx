@@ -1,3 +1,4 @@
+import { LoadNote } from "./LoadNote";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, getRun, type RunDetail, type RunSummary } from "../lib/api";
@@ -64,6 +65,8 @@ export function LastCheck({ run, fresh = false }: { run: RunSummary; fresh?: boo
       </div>
 
       <StepProgress stages={detail?.stages} open={counts?.alerts_open} pending={!detail} />
+
+      {detail && finished && <LoadNote runId={run.run_id} dataset={detail.dataset ?? run.dataset} stages={detail.stages} />}
 
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
         <div className="flex flex-col gap-1.5 rounded-choice bg-page p-[18px]">

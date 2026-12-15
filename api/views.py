@@ -34,13 +34,18 @@ def json_safe(value: Any) -> Any:
     return value
 
 
-def run_list_row(row: dict) -> dict:
+def run_list_row(row: dict, import_key: Optional[str] = None) -> dict:
     """One row of GET /api/runs: aegis.pipeline.runs.list_runs() row without the local folder path,
-    plus ``frozen`` / ``evaluated`` flags (presence of frozen.json / evaluation.json)."""
+    plus ``frozen`` / ``evaluated`` flags (presence of frozen.json / evaluation.json). Runs on an
+    imported file (dataset == ``import_key``, D-060) also get import_file_name / import_saved_name."""
     d = Path(row.get("run_dir") or "")
     out = {k: v for k, v in row.items() if k != "run_dir"}
     out["frozen"] = bool(row.get("run_dir")) and (d / "frozen.json").is_file()
     out["evaluated"] = bool(row.get("run_dir")) and (d / "evaluation.json").is_file()
+    if import_key and row.get("dataset") == import_key and row.get("run_dir"):
+        from api.imports_view import import_names
+
+        out.update(import_names(d))
     return json_safe(out)
 
 
@@ -63,7 +68,8 @@ def _stage_rows(log: list[dict], status: str, has_alerts_file: bool, n_alerts: i
     running = status == "RUNNING"
     for key in _PIPELINE_STAGES:
         start, end, fail = _last(log, key, "start"), _last(log, key, "end"), _last(log, key, "failure")
-        warnings = sum(1 for r in log if r.get("stage") == key and r.get("event") == "warning")
+        warn_recs = [r for r in log if r.get("stage") == key and r.get("event") == "warning"]
+        warnings = len(warn_recs)
         if fail is not None:
             st, rec = "failed", fail
         elif end is not None:
@@ -80,6 +86,9 @@ def _stage_rows(log: list[dict], status: str, has_alerts_file: bool, n_alerts: i
             "rows_in": (end or {}).get("rows_in"),
             "rows_out": (end or {}).get("rows_out"),
             "warnings": warnings,
+            # D-18: the warning texts of this step, verbatim from execution_log.jsonl, in log order
+            "warning_messages": [{"control_id": r.get("control_id"), "message": r.get("message")}
+                                 for r in warn_recs],
             "message": rec.get("message") if rec else None,
         })
     # Step 5 "You decide" is the human review (stage 5): it is never run by the pipeline itself.
@@ -91,7 +100,7 @@ def _stage_rows(log: list[dict], status: str, has_alerts_file: bool, n_alerts: i
         rev = "waiting" if n_open > 0 else "done"
     rows.append({"key": "review", "status": rev, "started_at": None, "ended_at": None,
                  "duration_s": None, "rows_in": None, "rows_out": None, "warnings": 0,
-                 "message": None})
+                 "warning_messages": [], "message": None})
     ev_start = _last(log, "evidence", "start")
     ev_fail = _last(log, "evidence", "failure")
     if evidence_failed or ev_fail is not None:
@@ -106,11 +115,11 @@ def _stage_rows(log: list[dict], status: str, has_alerts_file: bool, n_alerts: i
                  "started_at": ev_start.get("ts") if ev_start else None,
                  "ended_at": ev_fail.get("ts") if ev_fail else None,
                  "duration_s": None, "rows_in": None, "rows_out": None, "warnings": 0,
-                 "message": ev_fail.get("message") if ev_fail else None})
+                 "warning_messages": [], "message": ev_fail.get("message") if ev_fail else None})
     return rows
 
 
-def run_detail(run_dir: Path) -> dict:
+def run_detail(run_dir: Path, import_key: Optional[str] = None) -> dict:
     """Body of GET /api/runs/{run_id} (identity, status, stages, counts, evidence, frozen,
     evaluated, replays). Built only from aegis.pipeline.runs.load_run/run_summary."""
     summary = aegis_runs.run_summary(run_dir)
@@ -176,6 +185,13 @@ def run_detail(run_dir: Path) -> dict:
             "row_count": stage1.get("row_count"),
             "download_date": stage1.get("download_date"),
             "data_age_days": stage1.get("data_age_days"),
+            # load checks LD-01..05 as written by stage 1 (e.g. the LD-04 row-count warning)
+            "expected_rows": stage1.get("expected_rows"),
+            "load_checks": [{"control_id": c.get("control_id"), "name": c.get("name"),
+                             "result": c.get("result"), "detail": c.get("detail")}
+                            for c in (stage1.get("checks") or []) if isinstance(c, dict)],
+            "warnings": [r.get("message") for r in log
+                         if r.get("event") == "warning" and r.get("stage") in ("load", "quality")],
         },
         "stages": _stage_rows(log, summary.get("status") or "", alerts is not None, n_alerts, n_open,
                               bool(versions), aegis_runs.evidence_failed(Path(run_dir))),
@@ -220,6 +236,10 @@ def run_detail(run_dir: Path) -> dict:
             },
         },
     }
+    if import_key and out.get("dataset") == import_key:  # D-060: present only for imported runs
+        from api.imports_view import import_names
+
+        out.update(import_names(Path(run_dir), stage1))
     return json_safe(out)
 
 
@@ -255,7 +275,7 @@ def empty_stages(starting: bool) -> list[dict]:
     """The 6 steps before the run folder exists: the first one is starting (job running)."""
     return [{"key": k, "status": "running" if (starting and i == 0) else "not_run",
              "started_at": None, "ended_at": None, "duration_s": None, "rows_in": None,
-             "rows_out": None, "warnings": 0, "message": None} for i, k in enumerate(STAGE_KEYS)]
+             "rows_out": None, "warnings": 0, "warning_messages": [], "message": None} for i, k in enumerate(STAGE_KEYS)]
 
 
 def job_stages(run_dir: Path, running: bool) -> list[dict]:

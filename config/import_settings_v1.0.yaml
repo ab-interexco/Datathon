@@ -20,3 +20,6 @@ import_settings:
   template_rows: 3                 # example rows of the template, copied from the reference file
   template_dataset: reference      # app settings dataset whose file gives the template rows
   dataset_key: imported            # dataset name of runs on an imported file
+  # Datasets whose file can be downloaded as an example of the format (public BIS data only).
+  # Never the practice (test) file, never anything under data/raw or the answer-key folder.
+  downloadable_datasets: [reference]

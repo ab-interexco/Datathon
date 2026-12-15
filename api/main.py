@@ -205,7 +205,8 @@ def get_runs(dataset: Optional[str] = None, status: Optional[str] = None, q: Opt
         fields.append({"field": "replays", "message": "Use exclude or only."})
     if fields:
         return _error(422, "Some values are missing or not valid.", fields=fields)
-    rows = [views.run_list_row(r) for r in list_runs()]
+    imp = _import_settings_or_none()
+    rows = [views.run_list_row(r, imp['dataset_key'] if imp else None) for r in list_runs()]
     return more_view.filter_runs(rows, dataset=dataset, status=status, q=q, replay_of=replay_of,
                                  replays=replays, date_from=date_from, date_to=date_to,
                                  evidence_status=ev_set or None, min_completion=min_pct)
@@ -225,7 +226,8 @@ def _is_day(v: str) -> bool:
 def get_run(run_id: str) -> dict:
     """Summary of one check: identity, status, 6 steps, counts, evidence, frozen/evaluated, replays
     (aegis.pipeline.runs.load_run + run_summary; FR-UI-01, FR-UI-06)."""
-    return views.run_detail(_run_dir(run_id))
+    imp = _import_settings_or_none()
+    return views.run_detail(_run_dir(run_id), imp["dataset_key"] if imp else None)
 
 
 # --------------------------------------------------------------------------- B2 endpoints
@@ -345,6 +347,9 @@ def get_datasets() -> list[dict]:
         raise _settings_error(exc) from None
     out = [views.dataset_info(key, app_settings, prof) for key in app_settings.datasets]
     imp = _import_settings_or_none()
+    for item in out:  # D-060: example file to download (public data only, from the import settings)
+        ok = imp is not None and imports_view.downloadable_file(item["key"], imp, app_settings) is not None
+        item["download_path"] = f"/api/datasets/{item['key']}/file.csv" if ok else None
     if imp is not None:
         try:
             items = imports_view.list_imports(imp)
@@ -357,7 +362,7 @@ def get_datasets() -> list[dict]:
             "series": [{"key": k, "unit": v.unit, "label": v.label} for k, v in prof.series.items()],
             "first_period": prof.periods.first, "last_period": prof.periods.last,
             "download_date": None, "sha256": None, "derived_from_reference": False, "sources": [],
-            "imports_count": len(items), "latest_import": items[0] if items else None,
+            "download_path": None, "imports_count": len(items), "latest_import": items[0] if items else None,
             "required_columns": imp["required_columns"], "allowed_extensions": imp["allowed_extensions"],
             "max_bytes": imp["max_bytes"],
             "description": "Your own CSV file in the AEGIS format, imported on this computer. It goes "
@@ -1058,6 +1063,23 @@ def _imports_settings():
         raise HTTPException(503, "Importing a file is not available: the import settings file is missing "
                                  "or not valid.")
     return s
+
+
+@app.get("/api/datasets/{key}/file.csv", tags=["imports"])
+def get_dataset_file(key: str):
+    """The original data file as an example of the format (D-060). Only datasets listed in the import
+    settings' downloadable_datasets (the public reference data); never the practice file."""
+    from aegis.config import ConfigError, load_app_settings
+
+    s = _imports_settings()
+    try:
+        path = imports_view.downloadable_file(key, s, load_app_settings())
+    except ConfigError as exc:
+        raise _settings_error(exc) from None
+    if path is None:
+        raise HTTPException(404, "This data file cannot be downloaded.")
+    return FileResponse(path, media_type="text/csv; charset=utf-8", filename=path.name,
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/imports/template.csv", tags=["imports"])

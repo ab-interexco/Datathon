@@ -70,6 +70,7 @@ def load_import_settings() -> dict:
                           "whole numbers.") from None
     s["allowed_extensions"] = [str(e).lower() for e in s["allowed_extensions"] or []]
     s["required_columns"] = [str(c) for c in s["required_columns"] or []]
+    s["downloadable_datasets"] = [str(k) for k in s.get("downloadable_datasets") or []]
     s["file"] = path.name
     return s
 
@@ -251,6 +252,33 @@ def find_import(import_id: str, settings: dict) -> Optional[tuple[Path, Path]]:
     return data_path, meta_path
 
 
+def downloadable_file(key: str, settings: dict, app_settings: Any) -> Optional[Path]:
+    """The data file of dataset ``key`` if the settings allow its download (public data only), else
+    None. Refused whatever the settings say: a key not in the app settings, a file under data/raw
+    or the answer-key folder, or a missing file."""
+    if key not in settings["downloadable_datasets"] or key not in app_settings.datasets:
+        return None
+    path = Path(app_settings.dataset_file(key)).resolve()
+    parts = [x.lower() for x in path.parts]
+    if "sealed" in parts or ("data" in parts and "raw" in parts) or path.suffix.lower() != ".csv":
+        return None
+    return path if path.is_file() else None
+
+
+def import_names(run_dir: Path, stage1: Optional[dict] = None) -> dict:
+    """Original and saved file names of a run on an imported file, read from the run's
+    stage1_load.json (sources[0].file = original name, file_name = saved name). Read-only."""
+    if stage1 is None:
+        try:
+            stage1 = json.loads((Path(run_dir) / "stage1_load.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            stage1 = {}
+    stage1 = stage1 if isinstance(stage1, dict) else {}
+    src = stage1.get("sources") if isinstance(stage1.get("sources"), list) else []
+    first = src[0] if src and isinstance(src[0], dict) else {}
+    return {"import_file_name": first.get("file"), "import_saved_name": stage1.get("file_name")}
+
+
 def template_csv(settings: dict, app_settings: Any) -> str:
     """Header + the first ``template_rows`` data rows of the template dataset file, copied as is."""
     path = app_settings.dataset_file(settings["template_dataset"])
@@ -264,4 +292,4 @@ def template_csv(settings: dict, app_settings: Any) -> str:
 
 
 __all__ = ["ImportRefused", "load_import_settings", "imports_dir", "precheck", "save_import", "list_imports",
-           "find_import", "template_csv", "import_item", "safe_stem"]
+           "find_import", "template_csv", "import_item", "safe_stem", "downloadable_file", "import_names"]
