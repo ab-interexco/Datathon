@@ -1,3 +1,4 @@
+import { useSession } from "../lib/session";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { PageHeader } from "../components/PageHeader";
 import { ErrorBox, Loading } from "../components/States";
@@ -363,7 +364,25 @@ function RollBack({ profiles, onDone }: { profiles: ProfilesAnswer; onDone: () =
 }
 
 /* ---------------------------------------------------------------- page */
+/** Online demo (D-064): the change and roll-back forms are replaced by this note. */
+function OnlineSettingsNote() {
+  return (
+    <section className="panel flex flex-col gap-3 p-6" aria-labelledby="change-title">
+      <h2 id="change-title" className="m-0 text-[22px] font-extrabold">
+        Ask for a change
+      </h2>
+      <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]">
+        Settings can only be changed on the team PC. On this online demo you can see the settings in use and every change made so
+        far.
+      </p>
+      <span className="auditor">Official: Governance · change request and roll back are switched off online (D-064)</span>
+    </section>
+  );
+}
+
 export default function Settings() {
+  const { session } = useSession();
+  const changesOff = session.public_mode && !session.settings_changes_enabled;
   const [settings, setSettings] = useState<SettingsAnswer | null>(null);
   const [profiles, setProfiles] = useState<ProfilesAnswer | null>(null);
   const [changes, setChanges] = useState<ChangeRecord[] | null>(null);
@@ -430,7 +449,7 @@ export default function Settings() {
             </span>
           </section>
 
-          <ChangeForm settings={settings} onDone={reload} />
+          {changesOff ? <OnlineSettingsNote /> : <ChangeForm settings={settings} onDone={reload} />}
 
           <section className="panel flex flex-col gap-3 p-6" aria-labelledby="log-title">
             <h2 id="log-title" className="m-0 text-[22px] font-extrabold">
@@ -470,7 +489,7 @@ export default function Settings() {
             )}
           </section>
 
-          <RollBack profiles={profiles} onDone={reload} />
+          {!changesOff && <RollBack profiles={profiles} onDone={reload} />}
 
           <details className="card px-5 py-2">
             <summary className="min-h-[44px] cursor-pointer py-2.5 text-[15px] font-semibold">

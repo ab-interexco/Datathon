@@ -2,6 +2,20 @@ import { useEffect, useRef } from "react";
 import { Outlet } from "react-router-dom";
 import { TopBar } from "./TopBar";
 import { SideMenu } from "./SideMenu";
+import { useSession } from "../lib/session";
+
+const DEFAULT_BANNER = "Online demo – anyone can look; changes need the team passcode and are temporary.";
+
+/** Thin banner under the top bar, online demo only (D-064). */
+function OnlineBanner() {
+  const { session } = useSession();
+  if (!session.public_mode) return null;
+  return (
+    <div className="border-b border-line bg-chip px-4 py-2 text-[13px] text-ink sm:px-7" role="note">
+      {session.banner || DEFAULT_BANNER}
+    </div>
+  );
+}
 
 export function Layout() {
   // The top bar stays at the top (md+); the side menu sits right under it. Its height is measured so
@@ -26,6 +40,7 @@ export function Layout() {
       </a>
       <div ref={barRef} className="md:sticky md:top-0 md:z-40">
         <TopBar />
+        <OnlineBanner />
       </div>
       <div className="flex flex-1 flex-col md:flex-row md:items-start">
         <SideMenu />

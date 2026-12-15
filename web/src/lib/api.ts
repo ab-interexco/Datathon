@@ -5,6 +5,14 @@
  */
 import { TEXT } from "./words";
 
+/** Window event sent when the online demo refuses a write (401): the unlock dialog opens (D-064). */
+export const LOCKED_EVENT = "aegis:locked";
+
+function signalLocked(path: string, status: number, message: string): void {
+  if (status !== 401 || path.startsWith("/api/unlock")) return;
+  window.dispatchEvent(new CustomEvent(LOCKED_EVENT, { detail: message }));
+}
+
 export class ApiError extends Error {
   status: number;
   detail: unknown;
@@ -94,6 +102,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   if (!res.ok) {
     const { message, fields } = friendlyFromBody(parsed, res.status);
     console.error("[AEGIS] API error", method, path, res.status, parsed);
+    signalLocked(path, res.status, message);
     throw new ApiError(message, res.status, parsed, fields);
   }
   if (typeof parsed === "string" && res.headers.get("content-type")?.includes("text/html")) {
@@ -975,9 +984,18 @@ export async function uploadImport(file: File, uploadedBy: string): Promise<Impo
   }
   if (!res.ok) {
     const { message, fields } = friendlyFromBody(body, res.status);
+    signalLocked("/api/imports", res.status, message);
     throw new ApiError(message, res.status, body, fields);
   }
   return body as ImportInfo;
 }
 
 export const importTemplateUrl = "/api/imports/template.csv";
+
+/* ------------------------------------------------------------- D-064: online demo editing */
+export function unlockEditing(passcode: string): Promise<{ can_edit?: boolean; message?: string; valid_hours?: number }> {
+  return api.post("/api/unlock", { passcode });
+}
+export function lockEditing(): Promise<{ can_edit?: boolean; message?: string }> {
+  return api.post("/api/lock", {});
+}

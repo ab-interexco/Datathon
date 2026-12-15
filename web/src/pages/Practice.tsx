@@ -1,3 +1,4 @@
+import { LockMark, useEditGate, useSession } from "../lib/session";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
@@ -65,8 +66,10 @@ function StepCard({
   nameError?: string | null;
 }) {
   const [name, setName] = useState(rememberedName);
+  const { guard } = useEditGate();
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (guard()) return;
     onSubmit(name.trim());
   };
   return (
@@ -92,7 +95,12 @@ function StepCard({
           />
           <div className="pt-[25px]">
             <button type="submit" disabled={busy} className="btn-primary disabled:opacity-60">
-              {busy ? "Working…" : button}
+              {busy ? "Working…" : (
+                <>
+                  <LockMark />
+                  {button}
+                </>
+              )}
             </button>
           </div>
         </form>
@@ -308,7 +316,23 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
 }
 
 /* ------------------------------------------------------- page */
+/** Online demo without the answer card (D-064): the stored result of the official practice check. */
+function OfficialResult({ runId }: { runId: string }) {
+  const [ev, setEv] = useState<Evaluation | null>(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    getEvaluation(runId, ctrl.signal)
+      .then((r) => setEv(r.evaluation ?? null))
+      .catch(() => setEv(null));
+    return () => ctrl.abort();
+  }, [runId]);
+  if (!ev) return null;
+  return <Results ev={ev} runId={runId} />;
+}
+
 export default function Practice() {
+  const { session } = useSession();
+  const noAnswerCard = session.public_mode && !session.compare_available;
   const { runs, selected, selectRun, loading: runsLoading, error: runsError, reload, refreshSelected } = useRuns();
   const { role } = useRole();
   const runId = selected?.run_id ?? null;
@@ -511,7 +535,34 @@ export default function Practice() {
             </>
           )}
 
-          {st.frozen && !st.evaluated && (
+          {st.frozen && !st.evaluated && noAnswerCard && (
+            <>
+              <section className="panel flex flex-col gap-3" aria-labelledby="compare-title">
+                <span className="text-[13px] font-semibold text-ink-muted">Part 2 of 2</span>
+                <h2 id="compare-title" className="m-0 text-[22px] font-extrabold">
+                  Open the answer card and compare
+                </h2>
+                <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]">
+                  The answer card is not on this server: the comparison is done on the team PC.
+                  {comparedRun ? " Below: the official result." : ""}
+                </p>
+                <span className="auditor">Official: {official("term", "evaluation")} (FR-EVAL-03) · not available on the online demo (D-064)</span>
+              </section>
+              {comparedRun && (
+                <>
+                  <p className="m-0 flex flex-col gap-0.5 text-[15px] text-ink-muted">
+                    The official practice check, compared on the team PC:
+                    <span className="auditor">
+                      {TEXT.auditorPrefix} run <span className="font-mono">{comparedRun.run_id}</span>
+                    </span>
+                  </p>
+                  <OfficialResult runId={comparedRun.run_id} />
+                </>
+              )}
+            </>
+          )}
+
+          {st.frozen && !st.evaluated && !noAnswerCard && (
             <>
               <StepCard
                 id="compare"

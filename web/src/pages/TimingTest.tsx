@@ -1,3 +1,4 @@
+import { LockMark, useEditGate } from "../lib/session";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
@@ -104,6 +105,7 @@ function ResultsView({ res, mdUrl, title }: { res: RtResults; mdUrl: string; tit
 
 /* ================================================================ running a session */
 function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
+  const { guard } = useEditGate();
   const [data, setData] = useState<RtSessionAnswer | null>(null);
   const [listA, setListA] = useState<RtBareAlert[] | null>(null);
   const [listB, setListB] = useState<AlertRow[] | null>(null);
@@ -183,6 +185,7 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
 
   async function choose(status: string) {
     if (!s || !fmt || !currentId || !start.current || saving) return;
+    if (guard()) return;
     const seconds = Math.round(((performance.now() - start.current.t) / 1000) * 10) / 10;
     setSaving(true);
     setSaveError(null);
@@ -251,7 +254,8 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
             The clock starts when an alert appears and stops when you choose. Decide as you would at work; there is no right
             answer to find.
           </p>
-          <button type="button" className="btn-primary" onClick={() => setReadyFor(fmt)}>
+          <button type="button" className="btn-primary" onClick={() => !guard() && setReadyFor(fmt)}>
+            <LockMark />
             Start {label("timingFormat", fmt).split(" –")[0]}
           </button>
         </section>
@@ -332,6 +336,7 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
 
 /* ================================================================ set up + past sessions */
 function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: string) => void }) {
+  const { guard } = useEditGate();
   const { runs, selected } = useRuns();
   const usable = runs.filter((r) => r.status === "COMPLETED" && (r.alerts_total ?? 0) > 0);
   const [picked, setPicked] = useState("");
@@ -382,6 +387,7 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (guard()) return;
     setFields({});
     setError(null);
     const f: Record<string, string> = {};
@@ -539,7 +545,12 @@ function Setup({ settings, onCreated }: { settings: RtSettings; onCreated: (id: 
           {error && <ErrorBox message={error} />}
           <div>
             <button type="submit" disabled={busy} className="btn-primary disabled:opacity-60">
-              {busy ? "Setting up…" : "Set up and begin →"}
+              {busy ? "Setting up…" : (
+                <>
+                  <LockMark />
+                  Set up and begin →
+                </>
+              )}
             </button>
           </div>
         </form>

@@ -1,3 +1,4 @@
+import { LockMark, useEditGate } from "../lib/session";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
@@ -67,6 +68,7 @@ function Toast({ text, onDone }: { text: string; onDone: () => void }) {
 
 /* --------------------------------------------------------- close the review */
 function CloseReviewCard({ runId, defaultName, onClosed, open = 0 }: { runId: string; defaultName: string; onClosed: () => void; open?: number }) {
+  const { guard } = useEditGate();
   const { role, canDecide } = useRole();
   const [name, setName] = useState(defaultName);
   const [busy, setBusy] = useState(false);
@@ -94,6 +96,7 @@ function CloseReviewCard({ runId, defaultName, onClosed, open = 0 }: { runId: st
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (guard()) return;
     setError(null);
     setFieldError(null);
     setBusy(true);
@@ -184,7 +187,12 @@ function CloseReviewCard({ runId, defaultName, onClosed, open = 0 }: { runId: st
         </fieldset>
         <div className="pt-[26px]">
           <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={!canDecide || busy}>
-            {busy ? "Updating the proof folder…" : "Close the review and update the proof folder"}
+            {busy ? "Updating the proof folder…" : (
+              <>
+                <LockMark />
+                Close the review and update the proof folder
+              </>
+            )}
           </button>
         </div>
       </form>
@@ -242,6 +250,7 @@ function History({ history }: { history: Decision[] }) {
 
 /* --------------------------------------------------------------------- page */
 export default function Decide() {
+  const { guard } = useEditGate();
   const { selected, selectedDetail, loading: runsLoading, error: runsError, reload, refreshSelected } = useRuns();
   const { role, canDecide } = useRole();
   const alertId = useAlertIdParam();
@@ -345,6 +354,7 @@ export default function Decide() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!runId || !alertId || !canDecide || saving) return;
+    if (guard()) return;
     setSaving(true);
     setFieldErrors({});
     setSummary(null);
@@ -725,7 +735,12 @@ export default function Decide() {
             {fieldErrors.alert_id && <p className="m-0 text-[13px] font-semibold text-accent">{fieldErrors.alert_id}</p>}
             <div className="flex flex-wrap items-center gap-3">
               <button type="submit" className="btn-primary disabled:cursor-not-allowed disabled:opacity-60" disabled={!canDecide || saving}>
-                {saving ? "Saving…" : "Save my decision"}
+                {saving ? "Saving…" : (
+                  <>
+                    <LockMark />
+                    Save my decision
+                  </>
+                )}
               </button>
               {nextUndecided && (
                 <Link to={decidePath(nextUndecided)} className="btn-secondary">

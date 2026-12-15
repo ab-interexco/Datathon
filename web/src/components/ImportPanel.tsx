@@ -1,3 +1,4 @@
+import { LockMark, useEditGate, useSession } from "../lib/session";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { ApiError, importTemplateUrl, listImports, uploadImport, type DatasetInfo, type ImportInfo } from "../lib/api";
 import { formatNumber, formatWhen } from "../lib/format";
@@ -77,6 +78,8 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
   const [earlier, setEarlier] = useState<ImportInfo[] | null>(null);
   const [tick, setTick] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { guard } = useEditGate();
+  const { session } = useSession();
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -115,6 +118,7 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
     e.preventDefault();
     setOver(false);
     if (disabled || busy) return;
+    if (guard()) return;
     const f = e.dataTransfer.files?.[0] ?? null;
     setFile(f);
     void upload(f);
@@ -139,7 +143,10 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
           country, series and quarter (for example 2024-Q1).
           {countries.length > 0 && <> Use the same countries ({countries.join(", ")})</>}
           {series.length > 0 && <> and the same series ({series.join(", ")})</>}
-          {countries.length > 0 || series.length > 0 ? "." : ""} The file stays on this computer.
+          {countries.length > 0 || series.length > 0 ? "." : ""}{" "}
+          {session.public_mode
+            ? "On this online demo the file is kept only until the server restarts."
+            : "The file stays on this computer."}
         </p>
         <div className="flex flex-wrap gap-3">
           <a href={importTemplateUrl} download className="btn-secondary min-h-[44px] px-4 py-2 text-sm">
@@ -184,6 +191,9 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
             accept=".csv,text/csv"
             className="peer sr-only"
             disabled={disabled || busy}
+            onClick={(e) => {
+              if (guard()) e.preventDefault();
+            }}
             onChange={(e) => {
               const f = e.target.files?.[0] ?? null;
               setFile(f);
@@ -193,10 +203,14 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
           />
           <label
             htmlFor="import-file"
+            onClick={(e) => {
+              if (guard()) e.preventDefault();
+            }}
             className={`btn-primary peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent ${
               disabled || busy ? "cursor-not-allowed opacity-60" : ""
             }`}
           >
+            <LockMark />
             Choose a file
           </label>
           <span id="import-help" className="text-xs text-ink-muted">

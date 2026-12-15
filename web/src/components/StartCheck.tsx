@@ -1,3 +1,4 @@
+import { LockMark, useEditGate } from "../lib/session";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ImportPanel, importName, UploadIcon } from "./ImportPanel";
@@ -78,6 +79,7 @@ interface Props {
 }
 
 export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
+  const { guard } = useEditGate();
   const [datasets, setDatasets] = useState<DatasetInfo[] | null>(null);
   const [datasetsError, setDatasetsError] = useState(false);
   const [profiles, setProfiles] = useState<ProfilesInfo | null>(null);
@@ -228,6 +230,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
     async (e: FormEvent) => {
       e.preventDefault();
       if (active || submitting) return;
+      if (guard()) return;
       const runBy = name.trim();
       setFormError(null);
       if (!runBy) {
@@ -276,7 +279,7 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
         setSubmitting(false);
       }
     },
-    [active, submitting, name, choice, profile, profiles, onRunId, importInfo],
+    [active, submitting, name, choice, profile, profiles, onRunId, importInfo, guard],
   );
 
   const running = !!active;
@@ -435,7 +438,10 @@ export function StartCheck({ onFinished, onRunId, onRunningChange }: Props) {
                     Checking…
                   </>
                 ) : (
-                  "Start the check →"
+                  <>
+                    <LockMark />
+                    Start the check →
+                  </>
                 )}
               </button>
               <span className="text-[13px] text-ink-muted">

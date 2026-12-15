@@ -1,3 +1,4 @@
+import { LockMark, useEditGate } from "../lib/session";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
@@ -136,6 +137,7 @@ function VerifyCard({ runId, version }: { runId: string; version: number }) {
 
 /* ------------------------------------------------- run it again and compare */
 function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: string | null) => void }) {
+  const { guard } = useEditGate();
   const { selectedDetail, selectRun } = useRuns();
   const navigate = useNavigate();
   const [name, setName] = useState(defaultName);
@@ -192,6 +194,7 @@ function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: st
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (guard()) return;
     setError(null);
     setNameError(null);
     setResult(null);
@@ -251,7 +254,12 @@ function ReplayCard({ runId, onDone }: { runId: string; onDone: (replayRunId: st
         </div>
         <div className="pt-[25px]">
           <button type="submit" disabled={running} className="btn-primary px-5 text-[15px] disabled:opacity-60">
-            {running ? "Running it again…" : "Run it again"}
+            {running ? "Running it again…" : (
+              <>
+                <LockMark />
+                Run it again
+              </>
+            )}
           </button>
         </div>
       </form>

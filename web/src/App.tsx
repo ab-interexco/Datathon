@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { RoleProvider, RunsProvider } from "./lib/state";
+import { SessionProvider } from "./lib/session";
 import { SCREENS } from "./lib/words";
 import Home from "./pages/Home";
 import Alerts from "./pages/Alerts";
@@ -34,6 +35,7 @@ function RouteEffects() {
 
 export default function App() {
   return (
+    <SessionProvider>
     <RoleProvider>
       <RunsProvider>
         <RouteEffects />
@@ -62,5 +64,6 @@ export default function App() {
         </Routes>
       </RunsProvider>
     </RoleProvider>
+    </SessionProvider>
   );
 }

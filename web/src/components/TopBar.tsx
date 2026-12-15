@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { AegisShield, SgLogo } from "./Logo";
 import { useRole } from "../lib/state";
+import { useSession } from "../lib/session";
 import { ROLES, TEXT, type RoleCode } from "../lib/words";
 
 function initials(text: string): string {
@@ -10,6 +11,31 @@ function initials(text: string): string {
     .map((w) => w[0]!.toUpperCase())
     .slice(0, 2)
     .join("");
+}
+
+/** Online demo only (D-064): "Unlock editing" button, or a green "Editing unlocked" chip. */
+function EditingControl() {
+  const { session, askUnlock } = useSession();
+  if (!session.public_mode) return null;
+  if (session.can_edit)
+    return (
+      <span className="chip min-h-[34px] bg-done-bg text-done" title="You typed the team passcode: you can make changes on this online demo.">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 7.5-2" />
+        </svg>
+        Editing unlocked
+      </span>
+    );
+  return (
+    <button type="button" className="btn-secondary min-h-[44px] rounded-full px-4 py-2 text-[13px]" onClick={() => askUnlock()}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="4" y="11" width="16" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </svg>
+      Unlock editing
+    </button>
+  );
 }
 
 export function TopBar() {
@@ -29,6 +55,7 @@ export function TopBar() {
         <SgLogo />
       </div>
       <div className="flex basis-full flex-wrap items-center gap-2.5 min-[480px]:basis-auto">
+        <EditingControl />
         <label htmlFor="role-select" className="text-[13px] text-ink-muted">
           You are:
         </label>
