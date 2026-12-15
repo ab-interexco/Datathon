@@ -1,8 +1,8 @@
 # AEGIS – Data dictionary
 
-Version 1.0 · 14 December 2026 · owner: data engineer · requirement FR-DATA-07
+Version 1.1 · 14 December 2026, updated 15 December 2026 (sections 10–12: alert fields incl. method M5, person fields filled from the sign-in, AI log fields) · owner: data engineer (sections 10–12: tech-writer) · requirement FR-DATA-07
 
-This page explains, in plain words, every file, column, code and unit used by AEGIS for the BIS credit use case.
+This page explains, in plain words, every file, column, code and unit used by AEGIS for the BIS credit use case: the datasets (sections 1–9), the alerts AEGIS writes (section 10), the person fields (section 11) and the AI suggestion log (section 12). The evidence files around them are described in [EVIDENCE_FIELDS.md](EVIDENCE_FIELDS.md).
 
 ---
 
@@ -15,7 +15,7 @@ All data is **public** and comes from the Bank for International Settlements (BI
 | `WS_TC_csv_flat.zip` (contains `WS_TC_csv_flat.csv`) | "Total credit": credit to the non-financial sector, quarterly, 40+ economies | https://data.bis.org/static/bulk/WS_TC_csv_flat.zip |
 | `WS_CREDIT_GAP_csv_flat.zip` (contains `WS_CREDIT_GAP_csv_flat.csv`) | Credit-to-GDP ratio, its long-term trend and the gap between the two, quarterly | https://data.bis.org/static/bulk/WS_CREDIT_GAP_csv_flat.zip |
 
-Both were downloaded on 14 December 2026. Their exact fingerprints (SHA-256 hashes) are written in `data/raw/SOURCE_RECORD.md` and in the profile `config/profile_bis_credit_v1.0.yaml`. A **SHA-256 hash** is a 64-character code computed from a file's bytes: if even one byte changes, the code changes, so it proves a file is unchanged.
+Both were downloaded on 14 December 2026. Their exact fingerprints (SHA-256 hashes) are written in `data/raw/SOURCE_RECORD.md` and in the profiles `config/profile_bis_credit_v1.0.yaml` and `v1.1.yaml` (same sources). A **SHA-256 hash** is a 64-character code computed from a file's bytes: if even one byte changes, the code changes, so it proves a file is unchanged.
 
 The raw files are read directly inside the zip; they are never extracted or edited.
 
@@ -210,3 +210,148 @@ Keys present only for one type: `deleted_row` (object, the 7 dataset columns, al
 
 - Windows PowerShell: `Get-FileHash data\reference\reference_v1.csv -Algorithm SHA256` and compare with `sha256` in `reference_v1.meta.json` (same for the test file).
 - Rebuilding the reference from the raw zips gives the same hash (the build is repeatable). The script refuses to overwrite: point it to another folder with `--app-settings` (a copy of `config/app_settings_v1.0.yaml` with other paths) to compare.
+
+## 10. Alert fields (`stage4_alerts.json`, `stage4_alerts.csv`)
+
+An **alert** is a possible issue for a person to review, never a confirmed error. Every alert has the fields below (SRS FR-EXP-01). Example values are from the official reference run `RUN-20261215-145947-reference-0bb2`, alert `AN03-DE-CREDIT-2014Q4-M5`.
+
+| Field | Type | Meaning | Example |
+|---|---|---|---|
+| `alert_id` | text | Fixed name: anomaly code, country, series, quarter (`YYYYQn`), method. Does not depend on the run, so a replay can compare by ID | `AN03-DE-CREDIT-2014Q4-M5` |
+| `run_id` | text | The check that raised it | `RUN-20261215-145947-reference-0bb2` |
+| `group_id` | text | All alerts on the same series and quarter share one group and one rank | `G-DE-CREDIT-2014Q4` |
+| `rank` | integer | Position of the group in the review list (1 = review first), by severity, then normalised score, then number of methods | `21` |
+| `series_id`, `country`, `series`, `period` | text | Where the alert sits (section 4) | `DE.CREDIT`, `DE`, `CREDIT`, `2014-Q4` |
+| `observed_value` | number or empty | The value in the data for that quarter | `3956.632` |
+| `expected_range` | [low, high] or empty | The band the method considered normal for this value (for M5: previous value moved by the series' usual change ± 2 spreads) | `[4027.74, 4117.03]` |
+| `method`, `method_version` | text | Which method raised it (M0 … M5, EV) and its version | `M5`, `M5_IFOREST v1.0` |
+| `control_id` | text | Control of the catalogue (`config/control_catalogue_v1.1.yaml`) | `DT-01` |
+| `anomaly_code` | text | AN01 … AN08 (brief Appendix A) | `AN03` |
+| `reason_code` | text | Type of possible issue (table below) | `UNUSUAL_COMBINATION` |
+| `severity` | text | `High` / `Medium` / `Low`; on screen "Check first" / "Check soon" / "For info" | `Low` |
+| `score`, `threshold` | number | The method's score and its alert limit (not a probability) | `0.7496`, `0.7` |
+| `comparison_group` | list of text | Peer series used (M4, M5) | `["ES.CREDIT", "FR.CREDIT", …]` |
+| `supporting_observations` | list of `{series_id, period, value}` | Values shown with the alert so the reviewer can check it | 20 values (see below) |
+| `triggering_factors` | list of text | Short sentences saying what made the alert fire | "Unusual combination score 0.75 is above the alert limit of 0.7 (200 random trees)" |
+| `reference_values` | object | Every number the method used; keys depend on the method (M5: below) | – |
+| `summary` | text | Plain-English explanation, at most 80 words, quoting the score and the limit; it ends by saying the alert needs review | – |
+| `explanation_status` | text | `COMPLETE`, or `INCOMPLETE` when a field is missing or the quoted numbers differ (control EX-01) | `COMPLETE` |
+| `review_status` | text | Status when the alert was written: always `New`. The current status comes from `reviews.jsonl` (section 11) | `New` |
+
+**Reason codes and methods**
+
+| `reason_code` | Simple words on screen | `anomaly_code` | Method | `control_id` |
+|---|---|---|---|---|
+| `MISSING_PERIOD`, `MISSING_VALUE` | A quarter is missing · A value is empty | AN01 | M0 | DQ-01 |
+| `DUPLICATE` | Same row twice | AN02 | M0 | DQ-02 |
+| `OUT_OF_LIMITS` | Impossible value | AN03 | M0 | DQ-03 |
+| `POINT_SPIKE`, `POINT_DROP` | Sudden jump · Sudden drop | AN03 | M2 robust z-score | DT-01 |
+| `PERSISTENT_SHIFT` | Jumped and stayed | AN04 | M3 change-point | DT-01 |
+| `STALE_SERIES` | Same value repeated | AN05 | M1 | DT-02 |
+| `PEER_DIVERGENCE` | Unlike other countries | AN06 | M4 peers | DT-04 |
+| `CROSS_SERIES_INCONSISTENCY` | Credit and ratio don't match | AN07 | M1 | DT-03 |
+| **`UNUSUAL_COMBINATION`** | **Unusual mix of movements** | **AN03** | **M5 isolation forest** ("Machine learning: unusual mix") | **DT-01** |
+| `EVIDENCE_GAP` | Something missing in the proof | AN08 | EV | EV-01 / EV-02 |
+
+Checked against the alerts of the official v1.1 runs (reference and practice). Severity: M0 and M1 follow the catalogue (e.g. DUPLICATE and CROSS_SERIES_INCONSISTENCY High); M2 is High or Medium depending on the score; M3 is High and M4 Medium in these runs; M5 is always Low.
+
+### 10.1 Method M5 – isolation forest (profile v1.1)
+
+M5 looks at four movements of a country in one quarter **together** and flags the quarter when that combination is rare for the country (decision D-067, [METHODS.md](METHODS.md) §5b). It is switched on in profile v1.1 (`detection.iforest.enabled: true`) and off in v1.0.
+
+- **Always** `reason_code` = `UNUSUAL_COMBINATION`, `anomaly_code` = `AN03`, `control_id` = `DT-01`, `severity` = `Low` (on screen "For info": extra evidence, never the main reason to act).
+- `score` is between 0 and 1 (about 0.5 = an ordinary quarter); `threshold` = 0.70 (`detection.iforest.score_threshold`).
+- The alert sits on the series whose movement stands out most, so it joins the M2/M4 group of that series and quarter when there is one.
+- `supporting_observations`: the usual quarters of that series, the other two series of the country, and the peers' credit in the quarter and the quarter before.
+- The screen shows `reference_values.features` as the table **What moved this quarter**.
+
+**`reference_values` of an M5 alert**
+
+| Key | Type | Meaning |
+|---|---|---|
+| `features` | object of 4 entries | The four movements, keyed `change_credit`, `change_ratio`, `change_gap`, `peer_dev` (each described below) |
+| `standout_feature`, `standout_series_id`, `standout_z` | text, text, number | The movement furthest from its usual value, its series, and its distance in robust spreads (negative = below usual) |
+| `n_outside_usual_range` | integer | How many of the 4 movements are outside their usual range |
+| `usual_range_spreads` | number | Width of the usual range: median ± this many robust spreads (2.0, about 95% of ordinary quarters) |
+| `change`, `change_kind`, `unit_label` | number, text, text | The quarterly change of the alert's series: `log_pct` (log change × 100, CREDIT) or `diff` (difference, RATIO and GAP); unit `%` or `pp` |
+| `previous_period`, `previous_value` | text, number | The quarter before and its value |
+| `peer_values`, `peer_median` | object `{country: change}`, number | Credit change of each peer in the quarter, and their median |
+| `n_estimators`, `subsample_used`, `max_depth` | integers | Trees (200), points drawn per tree (256), depth limit (8) |
+| `n_points` | integer | Country-quarters scored by the forest (390 on the reference data) |
+| `mean_path_length`, `c_subsample` | numbers | Average number of cuts needed to isolate this quarter, and the average for an ordinary point (≈ 10.24); score = 2^(−mean_path_length ÷ c_subsample) |
+| `random_seed` | integer | Seed of the random draws (42), so a replay gives the same score |
+| `threshold_rule` | text | `score_threshold` (fixed limit) or the top-share rule if the limit is left empty |
+
+**Each entry of `features`**
+
+| Key | Type | Meaning |
+|---|---|---|
+| `kind` | text | `change` (the series' quarterly change) or `peer_deviation` (credit change minus the peers' median) |
+| `label`, `series`, `series_id`, `unit_label` | text | Which series and unit |
+| `value` | number | The movement this quarter |
+| `median`, `spread`, `spread_method` | number, number, text | The country's usual value over its whole history and its robust spread (`1.4826 x MAD`) |
+| `z` | number | Distance from usual, in spreads: (value − median) ÷ spread |
+| `usual_low`, `usual_high` | numbers | The usual range: median ± `usual_range_spreads` × spread |
+| `outside_usual_range` | true / false | Whether the value is outside that range |
+
+**`model_evidence.json` for M5:** `method` M5, `version` `M5_IFOREST v1.0`, `seed` 42 and every setting in `parameters` (trees, sample size, limit, severity, features, standardisation). Quarters that cannot be scored (a missing movement, e.g. 2010-Q1) are listed in `stage3_detect.json` with the reason.
+
+**Alert groups** (`groups[]` in `stage4_alerts.json`): `group_id`, `rank`, `series_id`, `country`, `series`, `period`, `severity` (highest of its alerts), `methods` (e.g. `["M2", "M5"]`), `alert_ids`, `max_norm_score` (largest score ÷ threshold).
+
+## 11. Person fields – who did what (email sign-in)
+
+Since the email sign-in (decisions D-065, D-069), the new app fills every "who" field with the **email the person signed in with**: lower case, plain ASCII, at most 254 characters (`config/identity_settings_v1.0.yaml`). Anything typed by the client for these fields is ignored. This is **identification, not proof of identity**: no password, no email sent ([LIMITATIONS.md](LIMITATIONS.md) §7.3).
+
+| File | Field | Filled with |
+|---|---|---|
+| `runs/<id>/run.json` | `run_by` | the signed-in email (start a check, run it again) |
+| `runs/<id>/reviews.jsonl` | `reviewer_id` | the email of the person who saved the decision |
+| `runs/<id>/frozen.json` | `frozen_by` | the email of the person who locked the answers |
+| `runs/<id>/ai_suggestions.jsonl` | `by` | the email of the person who asked for, or acted on, the suggestion (section 12) |
+| `data/imported/<file>.meta.json` | `uploaded_by` (also in `sources[0]`) | the email of the person who uploaded the file |
+| `reviewer_time/sessions/<id>.json` | `reviewer_id` | the participant = the signed-in person; only they can record that session's decisions |
+| `governance/change_log.jsonl` | `requested_by`, `approved_by` | both the signed-in Control owner (not a four-eyes approval) |
+| `governance/active_profile.jsonl` | `set_by` | the email of the person who made a version active |
+
+- "Who will follow up?" (`follow_up_owner`, required for Deferred / "Decide later") stays free text: it names another person (D-068).
+- Who closed a review or asked for a comparison is written to the server log only, not to a run file.
+- The command line and the classic Streamlit app still take a typed name or ID (`--run-by`, `--requested-by`, the Review page field). Records made before 15 December keep their typed names (e.g. `lead-official`); the official v1.1 runs were made from the command line (`run_by` = `aegis-lead`, `replay`; `frozen_by` = `cli`).
+- **Online demo:** other people's emails are masked in every answer and download, e.g. `a***@interexco.fr` (first character + `***` + domain); you see your own in full. The stored files are not changed.
+
+## 12. AI suggestion log (`runs/<id>/ai_suggestions.jsonl`)
+
+Written only when someone clicks **Ask AI for a suggestion** on You decide (decision D-070); absent otherwise (absent in the official runs). JSON Lines: one record per line, UTF-8. **Append-only** (D-071): lines are only added; a changed or cut earlier line is an integrity problem. It joins the proof folder at the next "Close review" (component Review, with its SHA-256). Full API description: [API.md](API.md) §13. **The API key is never written in this file**, nor in any other run file, log or answer.
+
+**Suggestion record** (`"type": "suggestion"`, one per AI call, failed calls included)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `type` | text | `suggestion` |
+| `suggestion_id` | text | `AI-YYYYMMDD-HHMMSS-<8 hex>` |
+| `alert_id`, `run_id` | text | The alert and check |
+| `at` | text (ISO 8601, profile time zone) | Server time of the call |
+| `by` | text | Signed-in email of the person who asked (section 11) |
+| `provider`, `model`, `effort` | text | `anthropic`, `claude-opus-5-5`, `low` (from `config/ai_assist_settings_v1.0.yaml`) |
+| `prompt_version`, `settings_version` | text | `ai-assist-prompt v1.0`, settings version `1.0` |
+| `request` | object | Exactly what was sent: `system` text, `messages`, `output_schema`, `betas`, `fallbacks`. Contains the public BIS data of that one alert and its earlier decisions **without names or emails** |
+| `ok` | true / false | Whether a usable suggestion came back |
+| `stop_reason` | text or null | Why the model stopped (e.g. `end_turn`, `refusal`, `max_tokens`) |
+| `raw_answer` | object or null | The full answer of the API |
+| `suggestion` | object or null | The checked suggestion: `suggested_status` (Confirmed anomaly / Expected movement / False positive / Deferred), `reason_draft` (≤ 60 words), `feedback_label` (only for False positive, else null), `confidence` (`low` / `medium` / `high`), `what_to_check` (≤ 3 short texts) |
+| `problems` | list of text | Why an answer was refused (e.g. not in the expected form) |
+| `usage` | object | Tokens used (input, output) |
+| `request_id`, `model_served` | text | Identifier of the API request and the model that actually answered |
+| `error` | text or null | Plain message when the call failed |
+
+**Outcome record** (`"type": "outcome"`, at most one per suggestion – only the first counts)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `type` | text | `outcome` |
+| `suggestion_id`, `alert_id` | text | Which suggestion |
+| `outcome` | text | `accepted_unchanged` (same status, reason and feedback label as suggested), `edited` (same status, other reason or label), `rejected` (other status, or "Ignore") |
+| `source` | text | `derived from the saved decision` (the server compared the saved decision with the suggestion) or `set by the reviewer` (e.g. "Ignore") |
+| `decision_version`, `decision_status` | integer, text | The saved decision it was compared with (empty for "Ignore") |
+| `at`, `by` | text | When and who (signed-in email) |
+
+**RV-03** (accepted-proposal check) is computed from these lines: share of suggestions with an outcome that were `accepted_unchanged`; ALERT when it is 80% or more (`rv03_accept_unchanged_threshold_pct`). Shown on the Proof folder page ("AI suggestions in this check") and in `GET /api/runs/{id}/assist/summary`. The AI output is **not** part of the alert record: alerts, scores, IDs and replay never use it.
