@@ -1,0 +1,42 @@
+# AEGIS online demo image (decisions D-063 / D-064). Built from the git branch v1, no Node needed:
+# the React interface is already built in web/dist. The answer key (data/sealed) is NEVER copied:
+# only the folders listed below are copied, .dockerignore excludes it again, and the app refuses
+# to start in public mode if it is present.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    AEGIS_PUBLIC_MODE=1
+
+WORKDIR /app
+
+# Dependencies first (cached layer). All pinned packages have Linux wheels for Python 3.12
+# (numpy, scipy, scikit-learn, pandas, ruptures): no compiler is needed.
+COPY requirements.txt pyproject.toml ./
+RUN pip install --only-binary=:all: -r requirements.txt
+
+# Application code, settings, public data and the official runs only (whitelist).
+COPY aegis/ aegis/
+COPY api/ api/
+COPY config/ config/
+COPY web/dist/ web/dist/
+COPY data/reference/ data/reference/
+COPY data/test/ data/test/
+COPY data/imported/README.md data/imported/README.md
+COPY runs/ runs/
+COPY reviewer_time/ reviewer_time/
+
+# Run as a normal user; the folders the app writes to belong to it (temporary storage on free hosts).
+RUN useradd --create-home --uid 10001 aegis \
+    && mkdir -p governance runs data/imported reviewer_time \
+    && chown -R aegis:aegis runs data/imported governance reviewer_time
+USER aegis
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
+    CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/api/health' % os.environ.get('PORT','8000'), timeout=4)" || exit 1
+
+# The host (e.g. Render) gives the port in $PORT. Behind its proxy, forwarded headers are trusted.
+CMD ["sh", "-c", "exec uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

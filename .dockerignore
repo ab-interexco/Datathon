@@ -1,0 +1,33 @@
+# AEGIS online demo (D-064): what must never go into the image.
+# The answer key stays on the team PC.
+data/sealed/
+data/sealed
+data/raw/
+data/imported/*
+!data/imported/README.md
+runs/*
+!runs/RUN-20261214-152919-reference-539c/
+!runs/RUN-20261214-152922-test-592b/
+!runs/RUN-20261214-152928-reference-7c3d/
+.git/
+.gitignore
+.venv/
+**/__pycache__/
+*.pyc
+*.log
+.pytest_cache/
+web/node_modules/
+web/src/
+_scratch_runs_archive/
+.claude/
+agent_setup/
+qa/
+tests/
+scratchpad/
+governance/
+docs/
+app/
+*.pdf
+AEGIS_prototype_v1.8/
+.vscode/
+.streamlit/

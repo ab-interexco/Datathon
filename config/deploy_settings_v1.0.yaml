@@ -1,0 +1,42 @@
+# AEGIS online demo ("public mode") settings - decisions D-063 / D-064. Owner: pipeline-engineer.
+# Read by api/public_mode.py only. Public mode is ON only when the environment variable
+# AEGIS_PUBLIC_MODE=1 is set on the server; without it the app behaves exactly as on the team PC.
+# Secrets are NEVER written here: only the NAMES of the environment variables that hold them.
+
+deploy_settings:
+  version: "1.0"
+  public_mode_env: AEGIS_PUBLIC_MODE          # "1" = public mode on
+  # Host names the public instance answers to (shell-style patterns, lower case).
+  allowed_hosts: ["*.trycloudflare.com", "*.onrender.com", localhost, 127.0.0.1]
+  # Network address uvicorn listens on in public mode (python -m api). 127.0.0.1 behind a local
+  # tunnel (Cloudflare quick tunnel); the Dockerfile for a cloud host passes --host 0.0.0.0 itself.
+  bind_host: 127.0.0.1
+  bind_host_env: AEGIS_BIND_HOST             # optional override of bind_host
+  port_env: PORT                             # port given by the host (python -m api), default below
+  default_port: 8000
+  # Editing on the online demo
+  writes_require_passcode: true
+  editor_passcode_env: AEGIS_EDITOR_PASSCODE  # the team passcode (value only on the server)
+  session_secret_env: AEGIS_SESSION_SECRET    # signs the editing cookie; random per start if unset
+  session_hours: 8
+  cookie_name: aegis_editor
+  cookie_secure: true                         # https only (tunnel / cloud host)
+  brake_max_failures: 5                       # wrong passcodes per client before a pause
+  brake_wait_seconds: 60
+  brake_global_max_failures: 20                # all clients together (forged addresses cannot avoid the brake)
+  # Client address for the brake: first header present wins, else the socket address.
+  client_ip_headers: [CF-Connecting-IP, X-Forwarded-For]
+  # POST paths that write nothing (no passcode needed). Shell-style patterns.
+  read_only_posts: ["/api/unlock", "/api/lock", "/api/runs/*/verify"]
+  settings_changes_enabled_online: false
+  settings_change_paths: ["/api/changes", "/api/profiles/activate"]
+  banner_text: "Online demo – changes are temporary. Anyone can look; editing needs the team passcode."
+  # Folders that must NOT exist in the deployed copy (the answer key stays on the team PC).
+  forbidden_folders: [data/sealed]
+  max_jobs: 1                                 # one check at a time (already enforced by the job registry)
+  # Security headers in public mode (CSP fits the built React app: everything from this site only).
+  security_headers:
+    X-Content-Type-Options: nosniff
+    Referrer-Policy: no-referrer
+    X-Frame-Options: DENY
+    Content-Security-Policy: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

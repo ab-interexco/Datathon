@@ -38,7 +38,8 @@ from starlette.routing import Match
 
 from aegis.version import AEGIS_VERSION
 from api import API_VERSION
-from api import alerts_view, evidence_view, imports_view, jobs, more_view, practice_view, review_view, views
+from api import (alerts_view, evidence_view, imports_view, jobs, more_view, practice_view, public_mode,
+                 review_view, views)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 WEB_DIST = PROJECT_ROOT / "web" / "dist"
@@ -94,22 +95,70 @@ def _error(status: int, message: str, **extra: Any) -> JSONResponse:
                         headers={"Cache-Control": "no-store"})
 
 
+def _startup_check() -> None:
+    """Public mode (D-064): refuse to start when the answer-key folder is in the deployed copy."""
+    if public_mode.is_public():
+        present = public_mode.forbidden_folders_present(public_mode.load_settings())
+        if present:
+            raise RuntimeError("Public mode refused to start: these folders must not be on the server: "
+                               + ", ".join(present) + ". Deploy from a copy without them.")
+        log.info("Public mode is ON (online demo).")
+
+
+_startup_check()
+
+
+def _public_refusal(request: Request) -> Optional[JSONResponse]:
+    """Public mode rules for one request (D-064), or None to let it through."""
+    s = public_mode.load_settings()
+    if not public_mode.host_allowed(request.headers.get("host", ""), s):
+        return _error(400, public_mode.BAD_HOST)
+    if public_mode.forbidden_folders_present(s):
+        return _error(503, "This server is not set up correctly; please contact the team.")
+    method, path = request.method, request.url.path
+    if public_mode.is_settings_change(method, path, s) and not s.get("settings_changes_enabled_online"):
+        return _error(403, public_mode.SETTINGS_OFF)
+    if public_mode.is_write(method, path, s) and not public_mode.can_edit(request, s):
+        return _error(401, public_mode.LOCKED)
+    return None
+
+
 @app.middleware("http")
 async def _guard(request: Request, call_next):
     """Local-only host check (NFR-07, D-037): a request addressed to another host name gets 400 in
-    JSON (defect D-07). Any unexpected error -> 500 with a plain message; the traceback is logged,
-    never returned."""
-    host = request.headers.get("host", "").split(":")[0].strip().lower()
-    if host not in ALLOWED_HOSTS:
-        return _error(400, "This application only answers on this computer: open it at "
-                           "http://localhost:8501.")
+    JSON (defect D-07). In public mode (D-064) the allowed hosts, the editing lock and the security
+    headers come from config/deploy_settings_v1.0.yaml. Any unexpected error -> 500 with a plain
+    message; the traceback is logged, never returned."""
+    public = public_mode.is_public()
+    if public:
+        try:
+            refusal = _public_refusal(request)
+        except Exception:  # noqa: BLE001 - settings missing: refuse rather than open
+            log.exception("Public mode settings could not be applied")
+            return _error(503, "This server is not set up correctly; please contact the team.")
+        if refusal is not None:
+            return _with_security_headers(refusal)
+    else:
+        host = request.headers.get("host", "").split(":")[0].strip().lower()
+        if host not in ALLOWED_HOSTS:
+            return _error(400, "This application only answers on this computer: open it at "
+                               "http://localhost:8501.")
     try:
         response = await call_next(request)
     except Exception:  # noqa: BLE001 - last line of defence
         log.exception("Unexpected error on %s %s", request.method, request.url.path)
-        return _error(500, GENERIC_ERROR)
+        response = _error(500, GENERIC_ERROR)
     if request.url.path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
+    return _with_security_headers(response) if public else response
+
+
+def _with_security_headers(response):
+    try:
+        for k, v in (public_mode.load_settings().get("security_headers") or {}).items():
+            response.headers[str(k)] = str(v)
+    except Exception:  # noqa: BLE001
+        pass
     return response
 
 
@@ -733,6 +782,8 @@ def post_evaluate(run_id: str, body: ByBody):
     refusal = practice_view.imported_refusal(run_dir)
     if refusal:
         return _error(409, refusal)
+    if public_mode.is_public() and not public_mode.answer_card_present():
+        return _error(409, public_mode.NO_ANSWER_CARD)  # D-064: answer key stays on the team PC
     try:
         return practice_view.do_evaluate(run_dir)
     except (EvaluationRefused, ConfigError, FileNotFoundError) as exc:
@@ -1143,6 +1194,66 @@ async def post_import(file: Optional[UploadFile] = File(None), uploaded_by: str 
         raise _settings_error(exc) from None
     log.info("Imported %s as %s by %s", name, rec["import_id"], uploaded_by.strip())
     return JSONResponse(status_code=201, headers={"Cache-Control": "no-store"}, content=views.json_safe(rec))
+
+
+# ---- Online demo (public mode, D-064): session state, unlock / lock editing
+class UnlockBody(BaseModel):
+    passcode: str = ""
+
+
+@app.get("/api/session", tags=["session"])
+def get_session(request: Request) -> dict:
+    """What this visitor may do: public_mode, can_edit, banner, settings_changes_enabled,
+    compare_available (answer key file present, checked by path only), passcode_set."""
+    return public_mode.session_payload(request)
+
+
+@app.post("/api/unlock", tags=["session"])
+def post_unlock(body: UnlockBody, request: Request):
+    """Public mode: check the team passcode (constant time) and set the signed editing cookie.
+    5 wrong tries from one client -> 429 for 60 s (settings). On the team PC: always unlocked."""
+    if not public_mode.is_public():
+        return {"can_edit": True, "message": "Editing is always open on this computer."}
+    s = public_mode.load_settings()
+    client = public_mode.client_ip(request, s)
+    wait = public_mode.blocked_for(client, s)
+    if wait:
+        return JSONResponse(status_code=429, headers={"Retry-After": str(wait), "Cache-Control": "no-store"},
+                            content={"detail": public_mode.TOO_MANY.format(s=wait)})
+    if not public_mode.passcode_set(s):
+        return _error(503, public_mode.NO_PASSCODE_SET)
+    if not (body.passcode or "").strip():
+        return _error(422, "Some values are missing or not valid.",
+                      fields=[{"field": "passcode", "message": "Please type the team passcode."}])
+    if not public_mode.passcode_ok(body.passcode, s):
+        wait = public_mode.note_failure(client, s)
+        log.warning("Wrong editor passcode from %s", client)
+        if wait:
+            return JSONResponse(status_code=429, headers={"Retry-After": str(wait), "Cache-Control": "no-store"},
+                                content={"detail": public_mode.TOO_MANY.format(s=wait)})
+        return _error(401, public_mode.WRONG_PASSCODE,
+                      fields=[{"field": "passcode", "message": public_mode.WRONG_PASSCODE}])
+    public_mode.note_success(client)
+    value, max_age = public_mode.make_cookie(s)
+    resp = JSONResponse(content={"can_edit": True, "message": "Editing is unlocked.",
+                                 "valid_hours": s.get("session_hours")},
+                        headers={"Cache-Control": "no-store"})
+    resp.set_cookie(s.get("cookie_name") or "aegis_editor", value, max_age=max_age, httponly=True,
+                    secure=bool(s.get("cookie_secure", True)), samesite="strict", path="/")
+    return resp
+
+
+@app.post("/api/lock", tags=["session"])
+def post_lock():
+    """Public mode: forget the editing cookie (lock editing again)."""
+    if not public_mode.is_public():
+        return {"can_edit": True, "message": "Editing is always open on this computer."}
+    s = public_mode.load_settings()
+    resp = JSONResponse(content={"can_edit": False, "message": "Editing is locked."},
+                        headers={"Cache-Control": "no-store"})
+    resp.delete_cookie(s.get("cookie_name") or "aegis_editor", path="/", httponly=True,
+                       secure=bool(s.get("cookie_secure", True)), samesite="strict")
+    return resp
 
 
 @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"],

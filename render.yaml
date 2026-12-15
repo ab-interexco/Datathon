@@ -1,0 +1,20 @@
+# Render blueprint - permanent option for the AEGIS online demo (decisions D-063 / D-064).
+# Render builds the Dockerfile of branch v1. Set AEGIS_EDITOR_PASSCODE in the Render dashboard
+# (it is never stored in git). Storage on the free plan is temporary: new checks, decisions and
+# imports disappear when the service restarts; the 3 official runs are in the image.
+services:
+  - type: web
+    name: aegis-demo
+    runtime: docker
+    plan: free
+    branch: v1
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: AEGIS_PUBLIC_MODE
+        value: "1"
+      - key: AEGIS_EDITOR_PASSCODE
+        sync: false
+      - key: AEGIS_SESSION_SECRET
+        generateValue: true
