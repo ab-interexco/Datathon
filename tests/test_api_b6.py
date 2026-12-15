@@ -24,6 +24,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import statistics
 import subprocess
@@ -104,6 +105,7 @@ def make_scratch(root: Path, run_ids: list[str] | None = None) -> dict:
     gov["governance"]["storage_dir"] = str(gov_store)
     gov_file = _write_yaml(cfg / "governance_qa.yaml", gov)
     app = _yaml(PROJECT_ROOT / "config" / "app_settings_v1.0.yaml")
+    app["default_profile"] = "config/profile_bis_credit_v1.0.yaml"  # pinned (real default is v1.1 since D-073)
     for ds in app["datasets"].values():
         ds["file"], ds["meta"] = _abs(ds["file"]), _abs(ds["meta"])
     for k in ("default_profile", "catalogue", "evidence_checklist", "matching_rule"):
@@ -865,6 +867,16 @@ def archive_copy(tmp_path_factory):
     sealed = root / "data" / "sealed"
     if sealed.exists():  # defensive: delete without reading
         shutil.rmtree(sealed)
+    # The committed governance/ (which profile the team made active, their change log) is project state,
+    # not part of the software: the scratch copy starts as a fresh install (app settings default v1.0
+    # active, empty change log) so this test never depends on the team's active profile.
+    gov = root / "governance"
+    if gov.exists():
+        shutil.rmtree(gov)
+    # profile v1.0 pinned as the copy's default (the real default is v1.1 since D-073): this test changes v1.0
+    app = root / "config" / "app_settings_v1.0.yaml"
+    app.write_text(re.sub(r"(?m)^default_profile:.*$", "default_profile: config/profile_bis_credit_v1.0.yaml",
+                          app.read_text(encoding="utf-8"), count=1), encoding="utf-8")
     return root
 
 

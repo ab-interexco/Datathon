@@ -119,16 +119,22 @@ def walk(base: str, shots: Path | None) -> tuple[list[str], list[str]]:
             check("evil" not in pg.url.split("?")[0], f"open redirect: next={nxt} -> {pg.url}")
             c2.close()
 
-        # ---- 2. HTML in the address: shown as text
+        # ---- 2. HTML in the address: refused at sign-in since the D-21 fix (plain ASCII work emails only),
+        #         the plain message is shown and nothing from the address is rendered as HTML
         c3 = new_ctx()
         evil = "<img/src=x/onerror=alert(document.domain)>qa@x.io"
-        sign_in(c3, base, evil)
+        res = c3.request.post(base + "/api/identity", data={"email": evil})
+        check(res.status == 422, f"injection: HTML address accepted at sign-in ({res.status})")
         pg = c3.new_page()
         watch(pg)
-        pg.goto(base + "/alerts", wait_until="networkidle")
-        time.sleep(1)
-        check(evil.lower() in pg.locator("header").first.inner_text().lower(), "injection: address not shown as text")
-        check(pg.locator("header img[src='x']").count() == 0, "injection: <img> from the address rendered as HTML")
+        pg.goto(base + "/sign-in?next=/alerts", wait_until="networkidle")
+        pg.locator("#signin-email").fill(evil)
+        pg.locator("main button[type='submit']").click()
+        time.sleep(1.5)
+        check("/sign-in" in pg.url, f"injection: HTML address let the person in ({pg.url})")
+        check(pg.locator("img[src='x']").count() == 0, "injection: <img> from the address rendered as HTML")
+        who = c3.request.get(base + "/api/identity").json()
+        check(who == {"signed_in": False, "email": None}, f"injection: signed in as {who}")
         c3.close()
 
         # ---- 3. forms on every page: nobody is asked who they are
@@ -296,11 +302,10 @@ def walk(base: str, shots: Path | None) -> tuple[list[str], list[str]]:
                     c.close()
         browser.close()
 
-    # D-22 (Minor, open): next=/\evil or /<tab>/evil makes the sign-in page throw (no redirect happens)
-    known = [c for c in console if "replaceState" in c and "evil.example" in c]
-    if known:
-        info.append(f"KNOWN DEFECT D-22: {len(known)} console errors 'SecurityError replaceState' for next=/\\evil, /<tab>/evil")
-    problems += [f"console: {c}" for c in console if "401" not in c and "422" not in c and c not in known]
+    # D-22 fixed (1124b28): next=/\evil or /<tab>/evil must no longer make the sign-in page throw
+    problems += [f"D-22: console error {c}" for c in console if "replaceState" in c or "SecurityError" in c]
+    problems += [f"console: {c}" for c in console if "401" not in c and "422" not in c
+                 and "replaceState" not in c and "SecurityError" not in c]
     problems += [f"a dialog opened (script ran?): {d}" for d in dialogs]
     return problems, info
 

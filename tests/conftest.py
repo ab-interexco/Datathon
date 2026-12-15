@@ -20,12 +20,48 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 PROFILE_FILE = PROJECT_ROOT / "config" / "profile_bis_credit_v1.0.yaml"
+PINNED_PROFILE = "config/profile_bis_credit_v1.0.yaml"  # profile the suite pins (see make_app_settings)
 CATALOGUE_FILE = PROJECT_ROOT / "config" / "control_catalogue_v1.1.yaml"
 
 
 @pytest.fixture(scope="session")
 def project_root() -> Path:
     return PROJECT_ROOT
+
+
+# =====================================================================================
+# The suite never depends on the REAL governance/ folder (which profile the user or the Lead made
+# active, change log entries). Every in-process call that would read the real governance settings
+# (aegis default file, or the same file named in config/app_settings) is redirected to an EMPTY
+# scratch governance store, so the app settings default profile (v1.0) is the active one, exactly
+# as on a fresh install. Tests that pass their own governance settings file are not touched.
+# Subprocesses (CLI) pin the profile with --profile where the version matters.
+# =====================================================================================
+REAL_GOVERNANCE_SETTINGS = (PROJECT_ROOT / "config" / "governance_v1.0.yaml").resolve()
+QA_GOVERNANCE: dict = {}
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _qa_isolated_governance(tmp_path_factory):
+    import aegis.governance.change as gc
+
+    root = tmp_path_factory.mktemp("qa_governance")
+    data = _read_yaml(REAL_GOVERNANCE_SETTINGS)
+    data["governance"]["storage_dir"] = (root / "governance").as_posix()  # never created by us: empty
+    scratch = root / "governance_qa.yaml"
+    _write_yaml(scratch, data)
+    QA_GOVERNANCE.update(settings=scratch, store=root / "governance")
+    orig_default, orig_load = gc.DEFAULT_SETTINGS, gc.load_settings
+
+    def _load(path=None):
+        if path is None or gc.resolve_path(path).resolve() == REAL_GOVERNANCE_SETTINGS:
+            path = scratch
+        return orig_load(path)
+
+    gc.DEFAULT_SETTINGS = str(scratch)
+    gc.load_settings = _load
+    yield QA_GOVERNANCE
+    gc.DEFAULT_SETTINGS, gc.load_settings = orig_default, orig_load
 
 
 @pytest.fixture(scope="session")
@@ -116,6 +152,9 @@ def make_app_settings(folder: Path, extra_datasets: dict | None = None):
 
     data = _read_yaml(APP_SETTINGS_FILE)
     data["runs_dir"] = (folder / "runs").as_posix()
+    # Pinned: the suite's expectations (61 reference alerts, the 14 Dec official runs) are for profile v1.0.
+    # The real app settings default may name another version (v1.1 since D-073); v1.1 is tested explicitly.
+    data["default_profile"] = PINNED_PROFILE
     for name, (csv_path, meta_path) in (extra_datasets or {}).items():
         data["datasets"][name] = {"file": Path(csv_path).as_posix(), "meta": Path(meta_path).as_posix()}
     folder.mkdir(parents=True, exist_ok=True)

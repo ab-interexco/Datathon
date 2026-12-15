@@ -170,3 +170,26 @@ Results
   - `tests/browser/signin_fr_smoke.py`: gate, return to page, sign out, open redirect, injection in the top bar, form scan (168 fields), French on every page at 1280/390 px, M5 detail EN/FR at 1280/390 px.
 - Real project: config holds profiles v1.0 and v1.1 only; governance/ is empty; the official runs are unchanged. `git diff master -- aegis/` now shows the M5 work (D-067, documented).
 - Defects: D-19 Verified; D-20 Major and D-21 Major opened (pipeline-engineer, masking); D-22 Minor opened (ui-ux-designer, safeNext). Gate: FAILED (2 Major open).
+
+## Run 18 – AI assistant and re-check gate (15 December 2026, branch v1, commits 98ae6bf → 5456665)
+- Full suite: **732 passed, 1 xfailed** (733 collected; the only xfail is the D-23 strict xfail).
+- Task 1, suite independent of the active profile. The 5 failing tests (`test_api_b2` same_alert_ids, start_check_with_profile_version, profiles_endpoint; `test_api_b6` monitoring_numbers; `test_api_imports` renamed_reference), plus `test_api_b6` archive-copy change, `test_api_imports` D18 warnings and `test_config` load_all defaults (now read the expected version from the real app settings), read the real `governance/active_profile.jsonl` or the real app settings default, which is v1.1 since D-073. Changes:
+  - `tests/conftest.py::_qa_isolated_governance` (autouse, session): every in-process read of the real governance settings goes to an empty scratch store;
+  - `make_app_settings` pins `PINNED_PROFILE` = v1.0, and so do `test_api_b6.make_scratch`/`archive_copy` and the `test_api_imports` fixture;
+  - git-archive copies (`b6_smoke.archive_head`, used by every smoke and by the public-mode / identity probes) drop the committed `governance/` and pin v1.0 as their default;
+  - b1/b3/b4/b5 serve such a copy.
+  - Subprocess CLI tests either pass `--profile` (test_m5_qa, test_ui_m5_classic) or assert only profile-independent facts (test_e2e).
+- Task 2:
+  - D-20 and D-21 Verified: the strict xfails were removed in ccaddc2 and the tests pass. The D-21 victims are now refused at sign-in except plain/plus/upper.
+  - D-22 Verified: the tolerance was removed from `signin_fr_smoke.py`. Step 2 now expects the HTML address to be refused at sign-in.
+- Task 3, AI assistant with a fake client:
+  - new `tests/test_ai_assist_qa.py` (27 tests + the D-23 strict xfail): status reasons, public mode with the lock open, strict schema, outcomes/409/404/422, RV-03 boundaries and the threshold from settings, D-071 Verify after AI calls following Close review, no "sk-ant" in answers, logs, run files or ZIP, no email in the prompt;
+  - the pipeline-engineer's `tests/test_ai_assist.py` and the evidence-engineer's `tests/test_evidence_ai_log.py` were reviewed and pass;
+  - new `tests/browser/ai_smoke.py` + `ai_fake_server.py` (EN/FR, 390 px, card, "Use this suggestion" pre-fills without saving, Save → accepted_unchanged, Ignore → rejected, RV-03 panel on Proof at 390/1280, Verify and ZIP).
+- New `tests/test_official_runs_v11.py` (7 tests) covers the new official runs `RUN-20261215-145947-reference-0bb2`, `RUN-20261215-150002-reference-6b69` and `RUN-20261215-145950-test-4bf3`: COMPLETE, verify intact on a copy, alert fields, 65/4 M5, replay identical, evaluation aggregates 11/11.
+- Browser smokes on 5456665: b1, b3, b4, b5, b6, final_walk, online_smoke, signin_fr_smoke and the new ai_smoke all **PASS** (9 of 9).
+- Defects:
+  - D-20, D-21, D-22 Verified.
+  - New D-23 Minor (pipeline-engineer: unexpected non-SDK client error gives 500, no AI log line, raw text in the server log).
+  - New D-24 Minor (pipeline-engineer: the runner's default profile ignores `app_settings.governance_settings`).
+- Gate: **GATE PASSED**.

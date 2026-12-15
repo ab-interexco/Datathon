@@ -259,6 +259,11 @@ def walk(base: str, runs: Path, shots: Path | None) -> list[str]:
 
 def run(root: Path, shots: Path | None) -> list[str]:
     tmp = Path(tempfile.mkdtemp(prefix="qa_b4_smoke_"))
+    if Path(root).resolve() == PROJECT_ROOT.resolve():
+        # serve a git-archive copy: the committed governance/ (the team's active profile) is removed,
+        # so new checks use the app settings default profile as on a fresh install (D-24)
+        from b6_smoke import archive_head
+        root = archive_head(tmp, "HEAD")
     runs = tmp / "runs"
     runs.mkdir()
     for rid in OFFICIAL_RUNS:

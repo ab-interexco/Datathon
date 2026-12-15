@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 import pytest
 import yaml
 
-from conftest import PROJECT_ROOT, QA_EMAIL, sign_in
+from conftest import PROJECT_ROOT, QA_EMAIL, make_app_settings, sign_in
 
 fastapi_testclient = pytest.importorskip("fastapi.testclient")
 TestClient = fastapi_testclient.TestClient
@@ -138,8 +138,9 @@ def sc(tmp_path, monkeypatch):
     runs, imports = root / "runs", root / "imports"
     runs.mkdir(parents=True)
     imports.mkdir()
-    monkeypatch.delenv("AEGIS_APP_SETTINGS", raising=False)
     monkeypatch.delenv("AEGIS_IMPORT_SETTINGS", raising=False)
+    # app settings copy with profile v1.0 pinned (the real default is v1.1 since D-073)
+    monkeypatch.setenv("AEGIS_APP_SETTINGS", str(make_app_settings(root / "settings").source_path))
     monkeypatch.setenv("AEGIS_RUNS_DIR", str(runs))
     monkeypatch.setenv("AEGIS_IMPORTS_DIR", str(imports))
     from api.main import app

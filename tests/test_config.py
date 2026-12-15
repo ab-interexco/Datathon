@@ -127,12 +127,21 @@ def test_FR_GOV_01_stray_control_key_raises_config_error(tmp_catalogue: Path, mu
         load_catalogue(tmp_catalogue)
 
 
+def _default_profile_version() -> str:
+    """Version of the profile named by the real app settings (v1.0 until D-073, v1.1 since)."""
+    import yaml
+
+    root = Path(__file__).resolve().parent.parent
+    app = yaml.safe_load((root / "config" / "app_settings_v1.0.yaml").read_text(encoding="utf-8"))
+    return re.search(r"_v(\d+\.\d+)\.yaml$", app["default_profile"]).group(1)
+
+
 def test_NFR_01_load_all_defaults(project_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from aegis.config import load_all
 
     monkeypatch.chdir(project_root)
     profile, catalogue = load_all()
-    assert _get(_get(profile, "profile"), "version") == "1.0"
+    assert _get(_get(profile, "profile"), "version") == _default_profile_version()
     assert _get(_get(catalogue, "catalogue"), "version") == "1.1"
 
 
@@ -150,7 +159,7 @@ def test_NFR_01_load_all_from_other_working_directory(tmp_path: Path, monkeypatc
 
     monkeypatch.chdir(tmp_path)
     profile, _ = load_all()
-    assert _get(_get(profile, "profile"), "version") == "1.0"
+    assert _get(_get(profile, "profile"), "version") == _default_profile_version()
 
 
 # ------------------------------------------------------------------ ConfigError cases

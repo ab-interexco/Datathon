@@ -31,6 +31,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -116,7 +117,7 @@ def real_changes(folder: str, before: dict[str, str], after: dict[str, str]) -> 
     return sorted(set(out))[:10]
 
 
-def archive_head(dest: Path, ref: str = "HEAD") -> Path:
+def archive_head(dest: Path, ref: str = "HEAD", pin_profile: str | None = "1.0") -> Path:
     """git archive <ref> -> dest/project, without data/sealed (excluded by pathspec, never extracted)."""
     tar = dest / "head.tar"
     subprocess.run(["git", "-C", str(PROJECT_ROOT), "archive", "--format=tar", "-o", str(tar), ref,
@@ -129,6 +130,19 @@ def archive_head(dest: Path, ref: str = "HEAD") -> Path:
     tar.unlink()
     if (root / "data" / "sealed").exists():
         shutil.rmtree(root / "data" / "sealed")  # defensive: delete without reading
+    if (root / "governance").exists():
+        # the committed governance/ is the team's state (which profile is active), not software: the copy
+        # starts as a fresh install (app settings default profile active, empty change log)
+        shutil.rmtree(root / "governance")
+    if pin_profile:
+        # the smokes' expectations (82 test alerts, 61 reference alerts) are for profile v1.0; the app settings
+        # default may name another version (v1.1 since D-073), so the SCRATCH copy pins it explicitly
+        app = root / "config" / "app_settings_v1.0.yaml"
+        text = app.read_text(encoding="utf-8")
+        pinned = re.sub(r"(?m)^default_profile:.*$", f"default_profile: config/profile_bis_credit_v{pin_profile}.yaml",
+                        text, count=1)
+        assert pinned.count(f"profile_bis_credit_v{pin_profile}.yaml") >= 1
+        app.write_text(pinned, encoding="utf-8")
     return root
 
 
@@ -148,6 +162,7 @@ def scratch(tmp: Path, code_root: Path) -> dict:
     g = _yaml(code_root / "config" / "governance_v1.0.yaml")
     g["governance"]["storage_dir"] = str(gov)
     a = _yaml(code_root / "config" / "app_settings_v1.0.yaml")
+    a["default_profile"] = "config/profile_bis_credit_v1.0.yaml"  # pinned (real default is v1.1 since D-073)
     for ds in a["datasets"].values():
         ds["file"], ds["meta"] = str(code_root / ds["file"]), str(code_root / ds["meta"])
     for k in ("default_profile", "catalogue", "evidence_checklist", "matching_rule"):
