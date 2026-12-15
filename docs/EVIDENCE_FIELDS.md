@@ -25,7 +25,7 @@ Every run has its own folder `runs/<run_id>/`. Nothing in it is ever overwritten
 
 Test runs only (evaluation): `frozen.json`, `evaluation.json`, `evaluation.md`.
 
-**Project-level records (not part of any run's evidence pack):** V2 adds `users/` (`users.json` = current accounts, `users_log.jsonl` = every account change and sign-in, append-only; [DATA_DICTIONARY.md](DATA_DICTIONARY.md)). `reviewer_time/` (reviewer-time test sessions and timed decisions, settings in `config/reviewer_time_test_v1.0.yaml`) and `governance/` (`change_log.jsonl`, `active_profile.jsonl`, `archive/`, and in V2 `change_approvals.jsonl` = every four-eyes approve/reject decision; settings in `config/governance_v1.0.yaml`). They are append-only like run evidence, but they are not listed in any `manifest.json` and not counted by the checklist.
+**Project-level records (not part of any run's evidence pack):** V2 adds `users/` (`users.json` = current accounts, `users_log.jsonl` = every account change and sign-in, append-only, including a `deleted` entry when an admin deletes an account (D-081): the account leaves `users.json`, but its history and the email in past decisions and runs are kept; [DATA_DICTIONARY.md](DATA_DICTIONARY.md)). `reviewer_time/` (reviewer-time test sessions and timed decisions, settings in `config/reviewer_time_test_v1.0.yaml`) and `governance/` (`change_log.jsonl`, `active_profile.jsonl`, `archive/`, and in V2 `change_approvals.jsonl` = every four-eyes approve/reject decision; settings in `config/governance_v1.0.yaml`). They are append-only like run evidence, but they are not listed in any `manifest.json` and not counted by the checklist.
 
 ## 2. Run-level files (written by the pipeline, listed in the manifest)
 

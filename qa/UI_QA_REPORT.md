@@ -169,3 +169,25 @@ Tested on branch `v1`, commits `98ae6bf` → `5456665` (AI backend `ccaddc2`, AI
 Found while testing: **D-24** (Minor, pipeline-engineer). A run started without a profile version reads the DEFAULT governance file, while the screens read the governance file named in the app settings. The two only differ when the app settings name another governance file; the standard install is not affected.
 
 **Verdict for this gate: GATE PASSED** on `5456665`. No Blocker or Major defect is open. D-20, D-21 and D-22 are Verified. Two new Minor defects are open, both for the pipeline-engineer: D-23 (AI error handling and logging) and D-24 (which governance file the runner reads for its default profile).
+
+## 9. V2 (D-074 … D-081): accounts and roles, four-eyes, model opinion, deployment
+
+Tested on branch `v2` (checkpoint `3c65eaf` + working tree), 15 December 2026. Servers ran from a copy of the **working tree** (`tests/browser/b6_smoke.py::archive_head`, default `QA_SMOKE_REF=WORKTREE`; data/sealed, users/ and secrets.local.env skipped by path), on free ports (never 8000/8501/8502/8610/8611), stopped by PID. Accounts always came from a **scratch users folder**. The model service was **always a fake**: a local HTTP server started by the smoke (`AEGIS_MODEL_SERVICE_URL=http://127.0.0.1:<free port>`, prefix `/qa-fake`) or `httpx.MockTransport` in pytest. The key was a fake `aegis_sk_QAFAKE…` value, and the settings copy named a scratch secrets file, so the real service and secrets.local.env were never used.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Superadmin signs in on the sign-in page (French, 390 px); Settings shows "Gestion d'accès" | PASS | `tests/browser/v2_smoke.py` step 1 |
+| Add a person: wrong domain refused with the domain message (UI and API 422); a reviewer and a viewer added, listed | PASS | v2_smoke step 2 |
+| Viewer: no "Gestion d'accès"; decision form read-only with "Il faut le rôle …"; "Demander aux modèles" disabled; API 403 on reviews, admin users, changes, runs, model opinion; the model service is never called | PASS | v2_smoke step 3 |
+| Reviewer saves a decision ("Enregistrée en version 1"), recorded as the reviewer's address | PASS | v2_smoke step 4 |
+| Opinion panel with the fake service: French title, answer "Peu plausible", 97,3 %, control DT-01; the fake service received the fake key in X-Api-Key; no sideways scroll at 390 px | PASS | v2_smoke step 5 |
+| No "aegis_sk" in 120+ API answers, the run files, the evidence ZIP or the server log; Verify intact on every version | PASS | v2_smoke step 6 |
+| D-081 Delete in Access management (confirm step, signed out at once, "no access", re-add) | PASS (API and screens rebuilt at 17:13: "Supprimer" → confirm box "Supprimer … ? … L'historique de ses actions est conservé." → the person leaves the list, the open session gets 401, sign-in is refused with "no access", re-adding works) | `tests/test_v2_qa.py::test_V2_D081_…`, v2_smoke step 5b |
+| Role picker (#role-select), "You are:" and "Unlock editing" gone; the email shown in the top bar | PASS | b1, final_walk, online_smoke |
+| Viewer read-only on /decide; reviewer can save | PASS | b4 section 3 |
+| Four-eyes on Settings: requester sees "saved, not in use", Approve disabled for the requester (API 403), a second approver approves, roll back | PASS | b6 section 6, `tests/test_api_b6.py::test_FR_GOV_03_change_success_on_archive_copy` |
+| Public mode (online smoke, AEGIS_PUBLIC_MODE=1): foreign Host 400, AEGIS_ALLOWED_HOSTS domain allowed, look-alike hosts 400; /api/unlock and /api/lock 410; cookie HttpOnly + Secure + SameSite=Lax; no passcode text; change form online (D-080); masking of other people's addresses; practice evaluate 409 | PASS | `tests/browser/online_smoke.py`, `tests/test_v2_qa.py::test_V2_D080_*` |
+| Sign-in brake in public mode with forged connection headers | **FAIL, D-25 (Major)** | `tests/test_v2_qa.py::test_D25_…` (strict xfail); online_smoke prints INFO "25 refused sign-ins from 25 forged CF-Connecting-IP values -> codes [403]" |
+| French sign-in, every page in French, M5 screens | PASS | signin_fr_smoke |
+
+Screenshots of the v2 smoke (390 px, French) are written with `--shots DIR`.

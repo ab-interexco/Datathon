@@ -402,13 +402,15 @@ A git-ignored folder on the server (path from `users_dir` in [config/accounts_se
 |---|---|---|
 | `email` | text | lower case; only `@societe-generale.fr` (setting `allowed_domains`) |
 | `roles` | list | any of `viewer`, `reviewer`, `analyst`, `approver`, `admin` ([config/roles_v1.0.yaml](../config/roles_v1.0.yaml)) |
-| `active` | true/false | only active accounts can sign in. Nobody is deleted, only deactivated |
+| `active` | true/false | only active accounts can sign in. Deactivated accounts stay in the file. A **deleted** account (D-081) leaves this file; its history stays in `users_log.jsonl` |
 | `session_version` | number | raised on sign-out and deactivation, which ends every open session of the person |
 | `created_at`, `created_by` | date-time, text | when and by whom the account was added (`system (first start)` for the superadmin) |
 | `updated_at`, `updated_by` | date-time, text | last change |
 | `last_sign_in_at` | date-time or null | last successful sign-in |
 
-**`users_log.jsonl`** – every change, append-only: `at`, `action` (`user_added`, `roles_changed`, `deactivated`, `reactivated`, `signed_in`, `signed_out`), `email` (the account concerned), `by` (who did it; the person themselves for sign-in and sign-out; `command line` for the CLI), `details` (e.g. `roles`, or `old` / `new` for a role change).
+**`users_log.jsonl`** – every change, append-only: `at`, `action` (`user_added`, `roles_changed`, `deactivated`, `reactivated`, `deleted`, `signed_in`, `signed_out`), `email` (the account concerned), `by` (who did it; the person themselves for sign-in and sign-out; `command line` for the CLI), `details` (e.g. `roles`, or `old` / `new` for a role change).
+
+**Deletion (D-081).** An admin can delete an account (not the superadmin, not their own, and only the superadmin deletes an admin). The entry leaves `users.json` and the person's sessions end at once. The `deleted` line in `users_log.jsonl` keeps who, when and by whom. Past decisions (`reviews.jsonl` `reviewer_id`), runs (`run_by`) and the other records keep the email they recorded, so the audit trail is complete. The email can be added again later as a new account.
 
 **`session.key`** – random key that signs the sign-in cookie, used only when `AEGIS_SESSION_SECRET` is not set. Never shown or copied.
 

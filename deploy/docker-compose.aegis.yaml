@@ -32,7 +32,11 @@ services:
       # files) and gives them to the app user. They survive rebuilds and restarts.
       - aegis-runs:/app/runs                    # every check and its proof folder (incl. model_opinions.jsonl)
       - aegis-users:/app/users                  # accounts: users.json, users_log.jsonl, session.key
-      - aegis-governance:/app/governance        # settings change log, approvals, active profile
+      # (/app/users exists in the image and belongs to the app user, so this volume is writable; a path the
+      #  image does not create, such as /data/users, would be owned by root and the app could not write it.)
+      # governance/ (settings change log, active profile) is deliberately NOT a volume: the profile files it
+      # points to live in config/, which comes from git. Settings changes made online therefore reset at the
+      # next rebuild, together with the log that names them (D-080). Make lasting changes in git.
       - aegis-imported:/app/data/imported       # uploaded CSV files ("Import new data")
       - aegis-reviewer-time:/app/reviewer_time  # reviewer timing test sessions
     networks:
@@ -43,8 +47,6 @@ volumes:
     name: aegis-runs
   aegis-users:
     name: aegis-users
-  aegis-governance:
-    name: aegis-governance
   aegis-imported:
     name: aegis-imported
   aegis-reviewer-time:

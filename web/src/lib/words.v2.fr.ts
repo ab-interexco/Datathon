@@ -27,8 +27,8 @@ export const UI_V2_FR = {
 
 
   /* ---------- access management */
-  "Who can use AEGIS and what they may do. A person you add signs in by typing their email; there is no password. Nobody is ever deleted, only deactivated, and every change is written down.":
-    "Qui peut utiliser AEGIS et ce que chacun peut faire. Une personne que vous ajoutez se connecte en saisissant son e-mail ; il n'y a pas de mot de passe. Personne n'est jamais supprimé, seulement désactivé, et chaque modification est enregistrée.",
+  "Who can use AEGIS and what they may do. A person you add signs in by typing their email; there is no password. You can deactivate someone for a while or delete them; every change is written down and their past actions are kept.":
+    "Qui peut utiliser AEGIS et ce que chacun peut faire. Une personne que vous ajoutez se connecte en saisissant son e-mail ; il n'y a pas de mot de passe. Vous pouvez désactiver une personne pour un temps ou la supprimer ; chaque modification est enregistrée et ses actions passées sont conservées.",
   "Add this person": "Ajouter cette personne",
   "{email} can now sign in to AEGIS by typing this email address.": "{email} peut maintenant se connecter à AEGIS en saisissant cette adresse e-mail.",
   "Only the superadmin can deactivate an administrator.": "Seul le superadministrateur peut désactiver un administrateur.",
@@ -69,6 +69,10 @@ export const UI_V2_FR = {
   "Save the roles": "Enregistrer les rôles",
   "Changes apply at once, also to pages already open.": "Les changements s'appliquent tout de suite, y compris aux pages déjà ouvertes.",
   "Yes, deactivate": "Oui, désactiver",
+  "Delete": "Supprimer",
+  "Deleting…": "Suppression…",
+  "Delete {email}? They can no longer sign in. The history of their actions is kept.":
+    "Supprimer {email} ? Cette personne ne pourra plus se connecter. L'historique de ses actions est conservé.",
   "Added {when} by {name}": "Ajouté {when} par {name}",
   "changed {when} by {name}": "modifié {when} par {name}",
 

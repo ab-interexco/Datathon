@@ -836,12 +836,26 @@ def text(p):
 
 res = {"api_file": str(Path(sys.modules["api.main"].__file__).resolve())}
 with TestClient(app) as c:
-    c.post("/api/identity", json={"email": "qa.tester@example.com"})  # D-065 sign-in
+    from api import accounts as _acc  # V2: an account (scratch users folder of the test session) with settings.request
+    if _acc.get_user("qa.tester@example.com") is None:
+        _acc.create_user("qa.tester@example.com", ["analyst", "approver"], None)
+    c.post("/api/auth/login", json={"email": "qa.tester@example.com"})
     res["profiles_before"] = c.get("/api/profiles").json()
     r = c.post("/api/changes", json={"param": "detection.robust_z.threshold", "value": "4.0", "requested_by": "qa-b6",
                                     "reason": "QA B6 change test", "approved_by": "qa-owner", "role": "Control owner"})
     res["post1"] = [r.status_code, r.json()]
     res["job1"] = poll(c, r.json()["job_id"])
+    res["active_after_request"] = text("governance/active_profile.jsonl")
+    # V2 four-eyes (D-076): the requester cannot approve; another person with settings.approve does
+    cid = (res["job1"].get("result") or {}).get("change_id")
+    res["self_approve"] = c.post(f"/api/changes/{cid}/approve", json={"reason": "own"}).status_code
+    from api import accounts
+    if accounts.get_user("qa.b6.approver@example.com") is None:
+        accounts.create_user("qa.b6.approver@example.com", ["approver"], None)
+    with TestClient(app) as a:
+        a.post("/api/auth/login", json={"email": "qa.b6.approver@example.com"})
+        r = a.post(f"/api/changes/{cid}/approve", json={"reason": "QA B6 four-eyes approval"})
+        res["approve1"] = [r.status_code, r.json()]
     res["log_after_1"] = text("governance/change_log.jsonl")
     res["active_after_1"] = text("governance/active_profile.jsonl")
     r = c.post("/api/changes", json={"param": "detection.peers.threshold", "value": 3.0, "requested_by": "qa-b6",
@@ -923,10 +937,15 @@ def test_FR_GOV_03_change_success_on_archive_copy(archive_copy, tmp_path) -> Non
     assert j1["status"] == "COMPLETED", j1
     rec1 = j1["result"]
     assert rec1["param"] == "detection.robust_z.threshold" and rec1["old_value"] == 3.5 and rec1["new_value"] == 4.0
-    assert rec1["old_version"] == "1.0" and rec1["new_version"] == new1 and rec1["approved_by"] == "qa.tester@example.com"  # D-065
+    # V2 (D-076): the request never activates and has no approver; the requester's own approval is refused
+    assert rec1["old_version"] == "1.0" and rec1["new_version"] == new1 and rec1["approved_by"] is None
+    assert rec1["requested_by"] == "qa.tester@example.com"
     assert rec1["new_file"] == f"config/profile_bis_credit_v{new1}.yaml"
     assert rec1["non_regression"]["result"] == "PASS", rec1["non_regression"]
-    assert rec1["activated"] is True and rec1["ok"] is True
+    assert rec1["activated"] is False and rec1["ok"] is True
+    assert res["active_after_request"] is None or new1 not in res["active_after_request"]
+    assert res["self_approve"] == 403
+    assert res["approve1"][0] == 200 and f"version {new1} is now active" in res["approve1"][1]["message"], res["approve1"]
     assert j1["message"] == rec1["message"]
     v11 = root / "config" / f"profile_bis_credit_v{new1}.yaml"
     assert v11.is_file() and hashlib.sha256(v11.read_bytes()).hexdigest() == rec1["new_file_sha256"]
@@ -936,6 +955,8 @@ def test_FR_GOV_03_change_success_on_archive_copy(archive_copy, tmp_path) -> Non
     assert (root / rec1["archived_copy"]).read_bytes() == v10_bytes
     log1 = res["log_after_1"].splitlines()
     assert len(log1) == 1 and json.loads(log1[0])["change_id"] == rec1["change_id"]
+    appr = (root / "governance" / "change_approvals.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [(json.loads(x)["decision"], json.loads(x)["by"]) for x in appr] == [("approved", "qa.b6.approver@example.com")]
     assert json.loads(res["active_after_1"].splitlines()[-1])["version"] == new1
     # change 2: not activated (activate=false) -> v1.2 exists, active stays 1.1
     j2 = res["job2"]

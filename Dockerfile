@@ -1,4 +1,4 @@
-# AEGIS online demo image (decisions D-063 / D-064). Built from the git branch v1, no Node needed:
+# AEGIS online demo image (decisions D-063 / D-064). Built from the git branch v2 (v1 for the datathon submission), no Node needed:
 # the React interface is already built in web/dist. The answer key (data/sealed) is NEVER copied:
 # only the folders listed below are copied, .dockerignore excludes it again, and the app refuses
 # to start in public mode if it is present.
@@ -41,5 +41,7 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
     CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/api/health' % os.environ.get('PORT','8000'), timeout=4)" || exit 1
 
-# The host (e.g. Render) gives the port in $PORT. Behind its proxy, forwarded headers are trusted.
-CMD ["sh", "-c", "exec uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
+# The host gives the port in $PORT. D-25: forwarded headers are trusted only from the proxy addresses in
+# FORWARDED_ALLOW_IPS (uvicorn's own variable, default 127.0.0.1), never "*" (the client could choose its
+# address). Behind Caddy set AEGIS_TRUST_PROXY=1: AEGIS then takes the address Caddy appended.
+CMD ["sh", "-c", "exec uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]

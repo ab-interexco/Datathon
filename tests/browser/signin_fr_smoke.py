@@ -305,8 +305,10 @@ def walk(base: str, shots: Path | None) -> tuple[list[str], list[str]]:
 
     # D-22 fixed (1124b28): next=/\evil or /<tab>/evil must no longer make the sign-in page throw
     problems += [f"D-22: console error {c}" for c in console if "replaceState" in c or "SecurityError" in c]
+    # V2 (D-078): the refused HTML address of step 2 answers 403 "no access" (expected, logged by the browser)
     problems += [f"console: {c}" for c in console if "401" not in c and "422" not in c
-                 and "replaceState" not in c and "SecurityError" not in c]
+                 and "replaceState" not in c and "SecurityError" not in c
+                 and "status of 403" not in c and "POST /api/auth/login 403" not in c]
     problems += [f"a dialog opened (script ran?): {d}" for d in dialogs]
     return problems, info
 

@@ -199,3 +199,42 @@ Results
   - Full suite: **738 passed** (no xfail).
   - `ai_smoke` and `signin_fr_smoke` PASS, served from `git stash create` snapshot `2419f2d`, which includes the two fixes.
   - No defect is open. Gate: **GATE PASSED**.
+
+## Run 19 – V2 gate (15 December 2026, branch v2, checkpoint 3c65eaf + working tree)
+- Full suite: **780 passed, 5 skipped, 1 xfailed**.
+  - The 5 skips are `test_web_static` ("web/dist not built"): the screens were being rebuilt during the run. They were re-run after the build: 10 passed.
+  - The only xfail is the strict xfail of D-25.
+- Test fixes (QA-owned tests, no production code touched):
+  - `test_public_mode::test_D064_constant_time_passcode_compare` now counts only its own thread's `hmac.compare_digest` calls. The V2 accounts also use it, which made the test flaky in the full suite.
+  - `test_public_mode` and `test_identity_security` now run their probes on the `v1` branch: these are the v1 passcode and D-065 identity design. The same protections for V2 are covered by `test_v2_qa.py` and `online_smoke.py`.
+  - `test_api_b6::test_FR_GOV_03_change_success_on_archive_copy` was adapted to four-eyes. The request never activates; the requester's own approval gets 403; a second person with settings.approve approves; and `change_approvals.jsonl` records `approved` by that person.
+- New `tests/test_v2_qa.py` (21 tests):
+  - every write route returns 403 for a viewer and 401 anonymous (fail closed);
+  - administrator rules: the superadmin is protected, only the superadmin grants admin, nobody edits their own account, wrong domains are refused;
+  - role change and deactivation apply at once to open sessions;
+  - sign-in brake, local and public (429 + Retry-After), plus the D-25 strict xfail;
+  - public-mode masking: reviews, alert reviews, reviews.jsonl, Range, feedback.csv;
+  - the model opinion only with model_opinion.ask, local and public; without it the service is never called;
+  - no "aegis_sk" in answers, logs, run files or the ZIP, even when the fake service echoes the key;
+  - model_opinions.jsonl is append-only after Close review, Verify stays intact on every version, and an edited log breaks Verify;
+  - users/, secrets, .env and deploy/.env are git- and docker-ignored; no real-looking key in tracked or new files;
+  - the six v1 official runs (old and new IDs) still verify under v2 code;
+  - D-080: a foreign Host gets 400, AEGIS_ALLOWED_HOSTS works and look-alike hosts are refused; deploy v1.1 is the default and has no passcode keys; the Dockerfile makes users/ and config/ writable and does not run as root;
+  - D-081: delete protections, signed out at once, "no access", the log entry is kept, past decisions keep the email, re-adding works.
+- Browser smokes, all served from the working tree, all **PASS** (9 of 9):
+  - b1, b3, b4, b5, b6, final_walk, signin_fr_smoke and online_smoke, updated for V2: no role picker, viewer and approver contexts, four-eyes, 410 unlock, brake, AEGIS_ALLOWED_HOSTS hosts;
+  - new `tests/browser/v2_smoke.py`: superadmin, adding people, viewer, reviewer, the opinion with a FAKE local model service, and D-081 Delete, in French at 390 px.
+  - The AI smoke leftovers had already been removed by the team.
+- Defects: new **D-25 Major** (pipeline-engineer): in public mode the sign-in brake trusts the client-sent CF-Connecting-IP / X-Forwarded-For, and there is no overall limit any more.
+- Gate: **GATE FAILED** (1 Open Major: D-25).
+- Run 19b, re-test of D-25 (fixed by the owner):
+  - **D-25 Verified.** The owner removed the strict xfail and the test passes.
+  - New QA test `test_D25_QA_trusted_proxy_cloudflare_and_overall_limit`:
+    - without trust settings, forged CF-Connecting-IP and X-Forwarded-For are ignored;
+    - with AEGIS_TRUST_PROXY=1 (Caddy) the entry Caddy appends counts, and forged left entries do not escape the brake;
+    - AEGIS_TRUST_CLOUDFLARE=1 brakes per client;
+    - the overall limit stops rotating addresses.
+  - `online_smoke` now starts its server with AEGIS_TRUST_CLOUDFLARE=1, as the online instance runs behind the tunnel.
+  - Full suite: **790 passed** (no skip, no xfail).
+  - `v2_smoke` and `online_smoke` **PASS**.
+  - Gate: **GATE PASSED**.

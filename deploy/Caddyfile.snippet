@@ -9,6 +9,9 @@
 		# Caddy passes the original host name on. AEGIS accepts <your-domain> because deploy/.env sets
 		# AEGIS_ALLOWED_HOSTS=<your-domain> (decision D-080, config/deploy_settings_v1.1.yaml).
 		# Without it every page answers "This address is not allowed for this application." (HTTP 400).
+		# Fallback only, if AEGIS_ALLOWED_HOSTS cannot be set: uncomment the next line (Caddy already
+		# checks the host, because it serves only <your-domain>).
+		# header_up Host localhost
 
 		# The sign-in brake reads the client address from CF-Connecting-IP first. Remove any value a
 		# visitor sends, so nobody can fake it. (If your domain is proxied by Cloudflare, delete this line.)

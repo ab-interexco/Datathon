@@ -6,8 +6,8 @@ Plain-English meaning of every technical term used in AEGIS, its interface and i
 
 | Term | Meaning |
 |---|---|
-| **Access management (Gestion d'accès)** | V2. The part of Settings where an administrator adds people (an `@societe-generale.fr` email and roles), changes their roles, and deactivates or reactivates them. Nobody is ever deleted. Every change is written to `users_log.jsonl`. See [API.md](API.md) §15. |
-| **Account (V2)** | A person an administrator added to AEGIS: an email, one or more roles, active or deactivated. Only an active account can sign in. Kept in `users/users.json` on the server ([DATA_DICTIONARY.md](DATA_DICTIONARY.md)). |
+| **Access management (Gestion d'accès)** | V2. The part of Settings where an administrator adds people (an `@societe-generale.fr` email and roles), changes their roles, deactivates or reactivates them, or deletes them (D-081). Deleting removes the account from the list; the record of who did what is kept for audit (a "deleted" entry in `users_log.jsonl`, and the email stays in past decisions and runs). Every change is written to `users_log.jsonl`. See [API.md](API.md) §15. |
+| **Account (V2)** | A person an administrator added to AEGIS: an email, one or more roles, active or deactivated. Only an active account can sign in. An admin can also delete an account; its history stays in the users log. Kept in `users/users.json` on the server ([DATA_DICTIONARY.md](DATA_DICTIONARY.md)). |
 | **Agreement (reviewer-time test)** | Share of alerts that received the same status in format A and in format B, for the same reviewer. Agreement does not prove the decision was correct. See [REVIEWER_TIME_TEST.md](REVIEWER_TIME_TEST.md). |
 | **AI suggestion** (v1 only, removed in V2) | On You decide, an optional draft from an AI model (Claude Opus 5.5, through the Anthropic API): a suggested status, a short reason, a confidence and up to 3 things to check. Labelled "AI suggestion – you decide". It is never a decision: a person saves every decision. Logged in `ai_suggestions.jsonl` (D-070). |
 | **Alert** | A possible issue found by a check or a detection method. **Never a confirmed error.** A person decides what it means. |
@@ -89,7 +89,7 @@ Plain-English meaning of every technical term used in AEGIS, its interface and i
 | **Port** | The number after `localhost:` in the address. 8501 = the new app, 8502 = the classic app. |
 | **Precision** | Share of alerts that match a deliberate error in the test run. Alerts that match none may still be genuine unusual movements. |
 | **Profile** | The use-case settings file: data mapping, countries, series, thresholds, windows, severities, statuses, seeds, retention. Active version: [config/profile_bis_credit_v1.1.yaml](../config/profile_bis_credit_v1.1.yaml) (v1.0 + M5 on); [v1.0](../config/profile_bis_credit_v1.0.yaml) is kept. |
-| **Public mode (online demo)** | The way the app runs on the online server (`AEGIS_PUBLIC_MODE=1`): anyone can look, changes need the passcode and a sign-in, settings changes, AI and "Compare" are off, the answer key is never there. V2: every page needs a signed-in account, there is no passcode, the model opinion works for people with the permission to ask, settings changes stay off. |
+| **Public mode (online demo)** | The way the app runs on the online server (`AEGIS_PUBLIC_MODE=1`): anyone can look, changes need the passcode and a sign-in, settings changes, AI and "Compare" are off, the answer key is never there. V2: every page needs a signed-in account, there is no passcode, the model opinion works for people with the permission to ask, settings changes are allowed with four-eyes approval (D-080). |
 | **Rank** | Position of an alert group in the review list: by severity, then normalised score, then number of methods agreeing. |
 | **React** | The JavaScript library used to build the new interface (`web/`). Its built copy is `web/dist`; Node.js is needed only to rebuild it. |
 | **Reason code** | Short code naming the type of issue, e.g. `POINT_SPIKE`, `MISSING_PERIOD`, `STALE_SERIES`. |
@@ -116,7 +116,7 @@ Plain-English meaning of every technical term used in AEGIS, its interface and i
 | **Stale series** | The same value repeated 3 or more quarters in a row (AN05), suggesting the value was not refreshed. |
 | **Streamlit** | The Python library used to build the first ("classic") web interface, still available with `run_app_classic.bat` on port 8502. |
 | **Summary** | The plain-English explanation of an alert, at most 80 words, built from the method's own numbers. |
-| **Superadmin** | V2. The one account `admin@societe-generale.fr`, created by AEGIS on first start. It always keeps the admin role, cannot be deactivated, and is the only one who can give or remove the admin role. Like every account it signs in by email only: anyone who types it is the superadmin (known risk, [LIMITATIONS.md](LIMITATIONS.md) §0). |
+| **Superadmin** | V2. The one account `admin@societe-generale.fr`, created by AEGIS on first start. It always keeps the admin role, cannot be deactivated or deleted, and is the only one who can give or remove the admin role or delete an administrator. Like every account it signs in by email only: anyone who types it is the superadmin (known risk, [LIMITATIONS.md](LIMITATIONS.md) §0). |
 | **Supporting observations** | The values shown with an alert so the reviewer can check it: 4 previous and 1 next quarter, plus peer values (AN06) or both series and implied GDP (AN07). |
 | **Test dataset** | A copy of the reference with 11 deliberate changes, used to measure detection. |
 | **Texte d'origine (anglais)** | "Original text (English)": a small tag shown in the French version next to texts written by the engine (alert summaries, reasons), which stay in English because they are the fingerprinted record. |
@@ -165,7 +165,7 @@ The new app shows the simple word first and the official term in small grey text
 | Ask AI for a suggestion · AI suggestion – you decide · Use this suggestion · Ignore (v1 only) | AI suggestion (`POST …/suggest`), outcome accepted unchanged / edited / rejected (D-070) |
 | AI suggestions in this check (v1 only) | RV-03 accepted-proposal check |
 | Ask the models · Experimental model opinion – for information only · What was sent · The model is unsure (V2) | Model opinion (`GET …/model-opinion`, D-074); request log `model_opinions.jsonl` |
-| Access management / Gestion d'accès · Add a person · Deactivate (V2) | Accounts and roles (`/api/admin/users`, D-076, D-078) |
+| Access management / Gestion d'accès · Add a person · Deactivate · Delete (V2) | Accounts and roles (`/api/admin/users`, D-076, D-078) |
 | Approve · Reject · Waiting for approval (V2) | Four-eyes approval of a settings change (`POST /api/changes/{id}/approve`) |
 | Unlock editing (v1 only) · Online demo – changes are temporary | Team passcode · public mode (D-064) |
 | EN \| FR | Language switch (D-066) |

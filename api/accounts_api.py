@@ -6,7 +6,7 @@ Endpoints (docs/API.md §15):
 - POST /api/auth/login {email}  (signs this browser in when the email belongs to an ACTIVE account)
 - POST /api/auth/logout; GET /api/auth/me
 - GET  /api/admin/users; POST /api/admin/users {email, roles}; PATCH /api/admin/users/{email}
-  {roles?, active?}   (permission users.manage)
+  {roles?, active?}; DELETE /api/admin/users/{email} (D-081)   (permission users.manage)
 
 The permission of every address is checked before the endpoint runs (api.accounts.authorize, called by
 the middleware of api/main.py); the endpoints here add the account rules (superadmin protected, only the
@@ -146,6 +146,17 @@ def patch_user(email: str, body: PatchUserBody, request: Request):
            f"{u['email']} is active again." if body.active is True and body.roles is None else
            f"Roles of {u['email']} saved. They apply at once.")
     return JSONResponse(content={"user": u, "message": msg}, headers=NO_STORE)
+
+
+@router.delete("/api/admin/users/{email}", tags=["accounts"])
+def delete_user(email: str, request: Request):
+    """Delete an account (D-081) -> {deleted, message}. Its sessions end at once; the change log keeps a
+    "deleted" entry; runs and decisions keep the email they recorded."""
+    try:
+        out = accounts.delete_user(email, _actor(request))
+    except accounts.AccountError as exc:
+        return _account_error(exc)
+    return JSONResponse(content=out, headers=NO_STORE)
 
 
 __all__ = ["router", "login_response", "logout_response", "SETTINGS_BROKEN"]

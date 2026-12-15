@@ -255,7 +255,8 @@ def walk(base: str, runs: Path, shots: Path | None) -> list[str]:
                 f"/api/runs/{REF_ID}/files/%2e%2e/%2e%2e/%2e%2e/README.md",
                 f"/api/runs/{REF_ID}/files/C:%5CWindows%5Cwin.ini"):
         conn = http.client.HTTPConnection(host, int(port), timeout=10)
-        conn.request("GET", raw)
+        from signin_helper import api_cookie
+        conn.request("GET", raw, headers={"Cookie": api_cookie(base + "/api/health")})  # V2: reads need sign-in
         resp = conn.getresponse()
         body = resp.read()
         conn.close()

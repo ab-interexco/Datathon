@@ -69,6 +69,7 @@ roles_settings:
     "GET /api/admin/users": users.manage
     "POST /api/admin/users": users.manage
     "PATCH /api/admin/users/{email}": users.manage
+    "DELETE /api/admin/users/{email}": users.manage   # D-081: real deletion (the change log keeps it)
 
   # Writes any signed-in, active person may do (they change nothing stored).
   signed_in_endpoints:

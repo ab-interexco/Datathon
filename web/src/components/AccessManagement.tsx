@@ -1,6 +1,6 @@
 /**
  * Settings → "Access management" (V2, D-076 / D-078). Shown only with the users.manage permission.
- * People are never deleted, only deactivated. A person an administrator adds signs in by typing that
+ * People can be deactivated or deleted (D-081; the history is kept). A person an administrator adds signs in by typing that
  * email (no password, no link). The server checks every rule; this page only helps.
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -175,7 +175,10 @@ function UserRow({
   const isSelf = !!you && u.email.toLowerCase() === you.toLowerCase();
   const isAdminRow = u.roles.includes(adminRole);
   const protectedAdmin = isAdminRow && !iAmSuper; // only the superadmin acts on administrators
-  const [mode, setMode] = useState<"view" | "roles" | "confirm-off">("view");
+  const [mode, setMode] = useState<"view" | "roles" | "confirm-off" | "confirm-delete">("view");
+  const [gone, setGone] = useState(false);
+  // D-081: never the superadmin or yourself (locked rows); administrators only by the superadmin
+  const canDelete = !isSuper && !isSelf && (!isAdminRow || iAmSuper);
   const [roles, setRoles] = useState<string[]>(u.roles);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -199,6 +202,8 @@ function UserRow({
     : isSelf
       ? t("You cannot change your own roles or deactivate your own account. Ask another administrator.")
       : null;
+
+  if (gone) return null;
 
   return (
     <li className={`flex flex-col gap-3 border-t border-chip py-4 ${u.active ? "" : "opacity-80"}`}>
@@ -246,6 +251,16 @@ function UserRow({
               ) : (
                 <button type="button" className="btn-secondary min-h-[44px] px-3.5 py-2 text-sm" disabled={busy} onClick={() => run(() => auth.updateUser(u.email, { active: true }))}>
                   {busy ? t("Saving…") : t("Reactivate")}
+                </button>
+              )}
+              {canDelete && (
+                <button
+                  type="button"
+                  className="btn-secondary min-h-[44px] border-accent bg-accent-soft px-3.5 py-2 text-sm text-accent disabled:opacity-60"
+                  disabled={busy}
+                  onClick={() => setMode("confirm-delete")}
+                >
+                  {t("Delete")}
                 </button>
               )}
             </div>
@@ -299,6 +314,26 @@ function UserRow({
           </div>
         </div>
       )}
+      {mode === "confirm-delete" && (
+        <div role="alertdialog" aria-labelledby={`del-${u.email}`} className="flex flex-col gap-3 rounded-xl border border-accent bg-accent-soft p-4">
+          <p id={`del-${u.email}`} className="m-0 text-[15px] font-semibold">
+            {t("Delete {email}? They can no longer sign in. The history of their actions is kept.", { email: u.email })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary min-h-[44px] bg-card px-4 py-2 text-[15px]" disabled={busy} onClick={() => setMode("view")} autoFocus>
+              {t("Cancel")}
+            </button>
+            <button
+              type="button"
+              className="btn-primary min-h-[44px] bg-accent px-4 py-2 text-[15px] hover:bg-accent disabled:opacity-60"
+              disabled={busy}
+              onClick={() => run(() => auth.deleteUser(u.email).then((r) => { setGone(true); return r; }))}
+            >
+              {busy ? t("Deleting…") : t("Delete")}
+            </button>
+          </div>
+        </div>
+      )}
       {error && <ErrorBox message={error} />}
       {u.created_at && (
         <span className="auditor">
@@ -341,7 +376,7 @@ export function AccessManagement() {
           {t("Access management")}
         </h2>
         <p className="m-0 max-w-[760px] text-[15px] leading-relaxed text-ink-body">
-          {t("Who can use AEGIS and what they may do. A person you add signs in by typing their email; there is no password. Nobody is ever deleted, only deactivated, and every change is written down.")}
+          {t("Who can use AEGIS and what they may do. A person you add signs in by typing their email; there is no password. You can deactivate someone for a while or delete them; every change is written down and their past actions are kept.")}
         </p>
       </div>
       {error && <ErrorBox message={error} onRetry={reload} />}

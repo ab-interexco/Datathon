@@ -1,5 +1,7 @@
 # AEGIS – Live demo script (new interface, v1)
 
+> **This is the v1 script** (branch `v1`, the datathon submission). It shows the Anthropic AI suggestion and the online passcode, which V2 removes. For the V2 presentation use [DEMO_SCRIPT_V2.md](DEMO_SCRIPT_V2.md).
+
 Brief §6.4 · owner: tech-writer · 15 December 2026, updated for v1 (sign-in, French, M5, AI suggestion, RV-03, official runs of profile v1.1). The previous Streamlit script is in git history, branch `v0`.
 
 **Time:** the brief (§6.4) gives each programme a **12-minute demonstration + 8 minutes of questions**. Section 1 runs **12 minutes**. Section 2 is a **5-minute short version**. Steps marked ✂ can be skipped if you are late. Confirm the slot length with the organisers.

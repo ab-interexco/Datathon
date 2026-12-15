@@ -37,9 +37,17 @@ accounts_settings:
   trust_proxy_headers: false
   trust_proxy_env: AEGIS_TRUST_PROXY
 
-  # Sign-in brake: refused sign-ins (unknown or deactivated email) from one connection.
-  login_max_failures: 10                           # refused attempts allowed ...
+  # Sign-in brake: refused sign-ins (unknown or deactivated email).
+  login_max_failures: 10                           # refused attempts allowed from ONE connection ...
   login_window_minutes: 15                         # ... within this many minutes, then "please wait" (429)
+  login_max_failures_all: 60                       # refused attempts of ALL connections together in the window
+  # Which address is "one connection" (D-25): the socket address, unless told otherwise. Client-sent
+  # headers are never trusted by default.
+  trusted_proxy_hops: 1                            # with trust_proxy_headers: proxies of ours that append to
+                                                   # X-Forwarded-For (Caddy alone = 1); the client is that
+                                                   # many entries from the RIGHT
+  trust_cloudflare_header: false                   # true only when Cloudflare is in front (it sets CF-Connecting-IP)
+  trust_cloudflare_env: AEGIS_TRUST_CLOUDFLARE     # environment override ("1" / "0")
 
   # TODO (not implemented): true would make administrators sign in with a one-time link sent by email.
   # Must stay false today (the app refuses to start the accounts with true).

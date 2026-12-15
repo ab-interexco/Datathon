@@ -127,6 +127,7 @@ export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>("GET", path, undefined, signal),
   post: <T>(path: string, body?: unknown, signal?: AbortSignal) => request<T>("POST", path, body ?? {}, signal),
   patch: <T>(path: string, body?: unknown, signal?: AbortSignal) => request<T>("PATCH", path, body ?? {}, signal),
+  del: <T>(path: string, signal?: AbortSignal) => request<T>("DELETE", path, undefined, signal),
 };
 
 /* ------------------------------------------------------------------ types */
@@ -1161,6 +1162,8 @@ export const auth = {
   users: (signal?: AbortSignal) => api.get<UsersAnswer>("/api/admin/users", signal),
   addUser: (email: string, roles: string[]) => api.post<UserAnswer>("/api/admin/users", { email, roles }),
   updateUser: (email: string, body: { roles?: string[]; active?: boolean }) => api.patch<UserAnswer>(userPath(email), body),
+  /** D-081: real delete (the history of the person's actions is kept). 200 {deleted, message}. */
+  deleteUser: (email: string) => api.del<{ deleted?: boolean | string; message?: string | null }>(userPath(email)),
 };
 
 /* ------------------------------------------------- V2 four-eyes settings approvals (D-076) */

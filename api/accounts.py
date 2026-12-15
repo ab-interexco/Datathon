@@ -12,7 +12,8 @@ D-078 (final design, at the user's request): no passwords, no links, no emails s
   demo (docs/LIMITATIONS.md). Failed attempts are slowed down per connection (``login_max_failures``).
   TODO (not implemented): ``admin_requires_link: true`` would make administrators sign in with a one-time
   link sent by email; the setting must stay false today (load_settings refuses true).
-- Users are never deleted, only deactivated. All storage goes through api/accounts_store.py (file store
+- An administrator can deactivate an account (kept, can be reactivated) or delete it (D-081: it leaves the
+  store; the append-only change log keeps a "deleted" entry). All storage goes through api/accounts_store.py (file store
   today, swappable later): users.json = current state, users_log.jsonl = every change, append-only.
 
 Sessions: a signed cookie carries the email, a per-person session version and an expiry
@@ -67,6 +68,10 @@ SUPER_DEACTIVATE = "The superadmin account cannot be deactivated."
 SUPER_KEEPS_ADMIN = "The superadmin always keeps the administrator role."
 ONLY_SUPER_ADMIN_ROLE = "Only the superadmin can give or remove the administrator role."
 ONLY_SUPER_FOR_ADMINS = "Only the superadmin can deactivate an administrator."
+SUPER_DELETE = "The superadmin account cannot be deleted."
+ONLY_SUPER_DELETES_ADMINS = "Only the superadmin can delete an administrator."
+NOT_YOURSELF_DELETE = "You cannot delete your own account. Ask another administrator."
+DELETED = "{email} is deleted. They can no longer sign in. The history of their actions is kept."
 NOT_YOURSELF = ("You cannot change your own roles or deactivate your own account. "
                 "Ask another administrator.")
 
@@ -74,6 +79,7 @@ _settings_cache: dict[str, Any] = {}
 _roles_cache: dict[str, Any] = {}
 _cache_lock = threading.Lock()
 _failures: dict[str, list[float]] = {}  # sign-in brake: client -> times of refused attempts
+_all_failures: list[float] = []  # sign-in brake: refused attempts of every connection together (D-25)
 _failures_lock = threading.Lock()
 
 
@@ -94,7 +100,8 @@ def clock() -> float:
 # =========================================================================== settings
 _REQUIRED = ("superadmin_email", "allowed_domains", "roles_file", "store", "users_dir", "cookie_name",
              "session_days", "session_sliding", "session_renew_after_minutes", "login_max_failures",
-             "login_window_minutes", "timezone", "admin_requires_link")
+             "login_window_minutes", "login_max_failures_all", "trusted_proxy_hops", "trust_cloudflare_header",
+             "timezone", "admin_requires_link")
 
 
 def _cached_yaml(path: Path, cache: dict, section: str, label: str) -> tuple[dict, bool]:
@@ -135,9 +142,11 @@ def load_settings() -> dict:
         # TODO (D-078): one-time links for administrators are not implemented; keep the setting false.
         raise ConfigError(f"The accounts settings file {path.name}: admin_requires_link must be false "
                           "(sign-in links are not available yet).")
-    if float(s["session_days"]) <= 0 or int(s["login_max_failures"]) < 1 or float(s["login_window_minutes"]) <= 0:
-        raise ConfigError(f"The accounts settings file {path.name}: session_days, login_max_failures and "
-                          "login_window_minutes must be positive.")
+    if (float(s["session_days"]) <= 0 or int(s["login_max_failures"]) < 1 or float(s["login_window_minutes"]) <= 0
+            or int(s["login_max_failures_all"]) < int(s["login_max_failures"]) or int(s["trusted_proxy_hops"]) < 1):
+        raise ConfigError(f"The accounts settings file {path.name}: session_days, login_max_failures, "
+                          "login_window_minutes and trusted_proxy_hops must be positive, and "
+                          "login_max_failures_all at least login_max_failures.")
     s["_source"] = str(path)
     with _cache_lock:
         _settings_cache.update(key=s["_key"], value=s)
@@ -274,7 +283,8 @@ def _state(s: dict) -> dict:
         if not isinstance(state["users"].get(s["superadmin_email"]), dict):
             now = _iso(clock(), s)
             state["users"][s["superadmin_email"]] = {
-                "email": s["superadmin_email"], "roles": [r["admin_role"]], "active": True, "session_version": 1,
+                "email": s["superadmin_email"], "roles": [r["admin_role"]], "active": True,
+                "session_version": _first_session_version(),
                 "created_at": now, "created_by": "system (first start)", "updated_at": now,
                 "updated_by": "system (first start)", "last_sign_in_at": None}
             st.write(state)
@@ -339,6 +349,12 @@ def _check_roles(roles: Any, r: dict) -> list[str]:
     return out
 
 
+def _first_session_version() -> int:
+    """Session version of a NEW account: time-based (milliseconds), so a cookie of a deleted account with
+    the same email can never match the new account (D-081)."""
+    return int(clock() * 1000)
+
+
 def _actor_is_super(actor: Optional[str], s: dict) -> bool:
     return actor is None or is_superadmin(actor, s)  # None = the command line on the server
 
@@ -363,7 +379,7 @@ def create_user(email: Any, roles: Any, actor: Optional[str]) -> dict:
         if _user(state, email) is not None:
             raise AccountError(409, EXISTS.format(email=email), "email")
         now = _iso(clock(), s)
-        u = {"email": email, "roles": roles, "active": True, "session_version": 1,
+        u = {"email": email, "roles": roles, "active": True, "session_version": _first_session_version(),
              "created_at": now, "created_by": actor or "command line", "updated_at": now,
              "updated_by": actor or "command line", "last_sign_in_at": None}
         state["users"][email] = u
@@ -421,6 +437,33 @@ def update_user(email: Any, actor: Optional[str], roles: Any = None, active: Any
     return public_user(u, s, r)
 
 
+def delete_user(email: Any, actor: Optional[str]) -> dict:
+    """Delete an account (D-081): it leaves the store, so its sessions end and signing in gives "no access"
+    at once. The change log keeps a "deleted" entry (email, by, at, roles); runs and decisions keep the
+    email they recorded. Rules: never the superadmin, never yourself, only the superadmin deletes an
+    administrator. The same email can be added again later as a new account."""
+    s = load_settings()
+    r = load_roles(s)
+    email = normalise(email)
+    st = store(s)
+    _state(s)
+    with st.lock:
+        state = _copy(st.read())
+        u = _user(state, email)
+        if u is None:
+            raise AccountError(404, NO_USER.format(email=email))
+        if is_superadmin(email, s):
+            raise AccountError(403, SUPER_DELETE)
+        if actor is not None and actor == email:
+            raise AccountError(403, NOT_YOURSELF_DELETE)
+        if r["admin_role"] in (u.get("roles") or []) and not _actor_is_super(actor, s):
+            raise AccountError(403, ONLY_SUPER_DELETES_ADMINS)
+        del state["users"][email]
+        st.write(state)
+        _log(s, "deleted", email, actor, roles=list(u.get("roles") or []), was_active=bool(u.get("active")))
+    return {"deleted": email, "message": DELETED.format(email=email)}
+
+
 def ensure_superadmin() -> dict:
     """The superadmin account (created if missing) -> {created, user}."""
     s = load_settings()
@@ -430,32 +473,54 @@ def ensure_superadmin() -> dict:
 
 
 # =========================================================================== sign-in
-def client_address(request: Any, s: Optional[dict] = None) -> str:
-    """Connection address for the sign-in brake: public mode -> the headers of the deploy settings
-    (Cloudflare); behind a trusted proxy -> the first X-Forwarded-For address; else the socket."""
-    from api import public_mode
+def _env_flag(s: dict, env_key: str, setting: str) -> bool:
+    env = str(s.get(env_key) or "")
+    if env and os.environ.get(env, "").strip():
+        return os.environ[env].strip().lower() in TRUE_WORDS
+    return bool(s.get(setting))
 
+
+def trust_cloudflare(s: Optional[dict] = None) -> bool:
+    """Honour CF-Connecting-IP only when Cloudflare is in front (setting or AEGIS_TRUST_CLOUDFLARE)."""
+    return _env_flag(s or load_settings(), "trust_cloudflare_env", "trust_cloudflare_header")
+
+
+def client_address(request: Any, s: Optional[dict] = None) -> str:
+    """Connection address for the sign-in brake (D-25 fix: client-sent headers are never trusted by default).
+
+    - Cloudflare in front (``trust_cloudflare_header`` / AEGIS_TRUST_CLOUDFLARE): CF-Connecting-IP, which
+      Cloudflare sets itself;
+    - behind a trusted proxy (``trust_proxy_headers`` / AEGIS_TRUST_PROXY): the X-Forwarded-For entry
+      appended by our own proxy, i.e. the ``trusted_proxy_hops``-th from the RIGHT (Caddy alone = 1) - never
+      the left-most entries, which the client can write;
+    - otherwise the socket address."""
     s = s or load_settings()
-    if public_mode.is_public():
-        try:
-            return public_mode.client_ip(request, public_mode.load_settings())
-        except ConfigError:
-            pass
+    if trust_cloudflare(s):
+        cf = (request.headers.get("cf-connecting-ip") or "").strip()
+        if cf:
+            return cf
     if trust_proxy(s):
-        fwd = request.headers.get("x-forwarded-for")
-        if fwd:
-            return fwd.split(",")[0].strip()
+        hops = [h.strip() for v in request.headers.getlist("x-forwarded-for") for h in v.split(",") if h.strip()]
+        n = int(s["trusted_proxy_hops"])
+        if len(hops) >= n:
+            return hops[-n]
     return request.client.host if getattr(request, "client", None) else "unknown"
 
 
 def _brake_wait(client: str, s: dict, now: float) -> int:
+    """Seconds to wait: per connection (``login_max_failures``) and for every connection together
+    (``login_max_failures_all``, so rotating addresses cannot avoid the brake), within the window."""
     window = float(s["login_window_minutes"]) * 60
     with _failures_lock:
         times = [t for t in _failures.get(client, []) if now - t < window]
         _failures[client] = times
+        _all_failures[:] = [t for t in _all_failures if now - t < window]
+        waits = []
         if len(times) >= int(s["login_max_failures"]):
-            return max(1, int(window - (now - times[0])))
-    return 0
+            waits.append(max(1, int(window - (now - times[0]))))
+        if len(_all_failures) >= int(s["login_max_failures_all"]):
+            waits.append(max(1, int(window - (now - _all_failures[0]))))
+    return max(waits) if waits else 0
 
 
 def _too_many(wait: int) -> AccountError:
@@ -481,6 +546,7 @@ def login(email: Any, client: str) -> dict:
         if u is None or not u.get("active"):
             with _failures_lock:
                 _failures.setdefault(client, []).append(now)
+                _all_failures.append(now)
             wait = _brake_wait(client, s, now)
             if wait:
                 raise _too_many(wait)
@@ -511,17 +577,14 @@ def reset_brake() -> None:
     """Forget refused sign-in attempts (tests)."""
     with _failures_lock:
         _failures.clear()
+        _all_failures.clear()
 
 
 # =========================================================================== session cookie
 def trust_proxy(s: Optional[dict] = None) -> bool:
     """Honour X-Forwarded-Proto / X-Forwarded-For only when the setting (or its environment override)
     says the app runs behind a trusted proxy (e.g. Caddy on the server)."""
-    s = s or load_settings()
-    env = str(s.get("trust_proxy_env") or "")
-    if env and os.environ.get(env, "").strip():
-        return os.environ[env].strip().lower() in TRUE_WORDS
-    return bool(s.get("trust_proxy_headers"))
+    return _env_flag(s or load_settings(), "trust_proxy_env", "trust_proxy_headers")
 
 
 def cookie_secure(request: Any, s: Optional[dict] = None) -> bool:
@@ -751,7 +814,7 @@ def has_permission(u: Optional[dict], perm: str) -> bool:
 
 
 __all__ = ["AccountError", "load_settings", "load_roles", "permissions_of", "users_dir", "store", "check_email",
-           "create_user", "update_user", "ensure_superadmin", "login", "logout", "reset_brake", "client_address",
+           "create_user", "update_user", "delete_user", "ensure_superadmin", "login", "logout", "reset_brake", "client_address", "trust_cloudflare",
            "list_users", "get_user", "public_user", "make_cookie", "read_cookie", "current_user", "me_payload",
            "set_session_cookie", "clear_session_cookie", "renew_session", "cookie_secure", "trust_proxy",
            "authorize", "permission_for", "route_template", "all_routes", "has_permission", "read_log",

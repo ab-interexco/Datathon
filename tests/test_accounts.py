@@ -155,7 +155,7 @@ def test_D076_every_write_route_is_mapped_fail_closed(app) -> None:
               if route.path.startswith("/api/") and route.path not in accounts.CATCH_ALL_ROUTES
               and m in accounts.WRITE_METHODS}
     assert writes and not (writes - mapped), sorted(writes - mapped)
-    assert not any(k.startswith("DELETE ") for k in writes), "users are never deleted"
+    assert {k for k in writes if k.startswith("DELETE ")} == {"DELETE /api/admin/users/{email}"}  # D-081 only
 
 
 def test_D078_store_is_one_swappable_interface(env) -> None:
@@ -243,7 +243,7 @@ def test_D078_deactivated_person_cannot_sign_in_and_is_signed_out_at_once(env, a
     r = TestClient(app, raise_server_exceptions=False).post("/api/auth/login", json={"email": "rev@societe-generale.fr"})
     assert r.status_code == 403 and r.json()["detail"] == NO_ACCESS
     users = superadmin.get("/api/admin/users").json()["users"]
-    assert any(u["email"] == "rev@societe-generale.fr" and u["active"] is False for u in users)  # never deleted
+    assert any(u["email"] == "rev@societe-generale.fr" and u["active"] is False for u in users)  # deactivated, not deleted
     r = superadmin.patch(f"/api/admin/users/{quote('rev@societe-generale.fr')}", json={"active": True})
     assert r.status_code == 200 and r.json()["message"] == "rev@societe-generale.fr is active again."
     assert rev.get("/api/runs").status_code == 401  # the old session stays ended
@@ -453,14 +453,13 @@ def test_D076_admin_endpoints_need_users_manage(env, app, superadmin) -> None:
     anon = TestClient(app, raise_server_exceptions=False)
     calls = [("get", "/api/admin/users", None), ("post", "/api/admin/users", {"email": "a@societe-generale.fr",
                                                                               "roles": ["viewer"]}),
-             ("patch", f"/api/admin/users/{quote(SUPER)}", {"active": False})]
+             ("patch", f"/api/admin/users/{quote(SUPER)}", {"active": False}),
+             ("delete", f"/api/admin/users/{quote(SUPER)}", None)]
     for meth, path, body in calls:
         kw = {"json": body} if body is not None else {}
         assert getattr(anon, meth)(path, **kw).status_code == 401, path
         r = getattr(rev, meth)(path, **kw)
         assert r.status_code == 403 and "manage people" in r.json()["detail"], path
-    r = rev.delete(f"/api/admin/users/{quote(SUPER)}")
-    assert r.status_code == 405  # never deleted
 
 
 # --------------------------------------------------------------------------- permissions per endpoint
@@ -694,7 +693,8 @@ def test_D076_public_mode_secure_cookie_roles_and_unmasked_people_list(env, app,
     assert rev.get("/api/auth/me").json()["email"] == "anna@societe-generale.fr"
     r = adm.post("/api/changes", json={})  # D-080: settings changes allowed online (accounts + four-eyes)
     assert r.status_code == 422, r.text  # reaches the form checks
-    # the brake counts the Cloudflare client address in public mode
+    # with Cloudflare in front (AEGIS_TRUST_CLOUDFLARE=1) the brake counts the Cloudflare client address
+    monkeypatch.setenv("AEGIS_TRUST_CLOUDFLARE", "1")
     bad = TestClient(app, base_url=host, raise_server_exceptions=False)
     from api import accounts
 
@@ -793,3 +793,128 @@ def test_D080_settings_changes_online_with_four_eyes(env, app, superadmin, monke
     assert view.post("/api/profiles/activate", json={"version": "1.0", "reason": "x"}).status_code == 403
     r = appr.post("/api/profiles/activate", json={"version": "1.0", "reason": "roll back online"})
     assert r.status_code == 200, r.text
+
+
+# --------------------------------------------------------------------------- deletion (D-081)
+DELETED_MSG = "{e} is deleted. They can no longer sign in. The history of their actions is kept."
+
+
+def test_D081_delete_signs_out_at_once_keeps_history_and_allows_re_adding(env, app, superadmin) -> None:
+    rev = add_person(app, superadmin, "rev@societe-generale.fr", ["reviewer"])
+    aid = rev.get(f"/api/runs/{REF_ID}/alerts").json()["alerts"][0]["alert_id"]
+    r = rev.post(f"/api/runs/{REF_ID}/reviews", json={"alert_id": aid, "status": "Expected movement",
+                                                     "reason": "QA", "why_valid": "Known event"})
+    assert r.status_code == 201, r.text
+    reviews = (env["runs"] / REF_ID / "reviews.jsonl").read_bytes()
+    old_cookie = rev.cookies.get("aegis_session")
+    r = superadmin.delete(f"/api/admin/users/{quote('Rev@Societe-Generale.fr')}")
+    assert r.status_code == 200, r.text
+    assert r.json() == {"deleted": "rev@societe-generale.fr", "message": DELETED_MSG.format(e="rev@societe-generale.fr")}
+    assert rev.get("/api/runs").status_code == 401 and rev.get("/api/auth/me").status_code == 401  # at once
+    r = TestClient(app, raise_server_exceptions=False).post("/api/auth/login", json={"email": "rev@societe-generale.fr"})
+    assert r.status_code == 403 and r.json()["detail"] == NO_ACCESS
+    assert "rev@societe-generale.fr" not in [u["email"] for u in superadmin.get("/api/admin/users").json()["users"]]
+    assert "rev@societe-generale.fr" not in _users_json(env)["users"]
+    assert (env["runs"] / REF_ID / "reviews.jsonl").read_bytes() == reviews  # past decisions unchanged
+    last = [json.loads(x) for x in _log_text(env).splitlines()][-1]
+    assert last["action"] == "deleted" and last["email"] == "rev@societe-generale.fr" and last["by"] == SUPER
+    assert last["at"] and last["details"]["roles"] == ["reviewer"]
+    assert superadmin.delete(f"/api/admin/users/{quote('rev@societe-generale.fr')}").status_code == 404
+    # the same email can be added again as a NEW account; the old browser cookie stays invalid
+    again = add_person(app, superadmin, "rev@societe-generale.fr", ["viewer"])
+    assert again.get("/api/auth/me").json()["roles"] == ["viewer"]
+    stale = TestClient(app, raise_server_exceptions=False)
+    stale.cookies.set("aegis_session", old_cookie)
+    assert stale.get("/api/runs").status_code == 401
+    actions = [json.loads(x)["action"] for x in _log_text(env).splitlines() if "rev@" in x]
+    assert actions[:1] == ["user_added"] and "deleted" in actions and actions.count("user_added") == 2
+
+
+def test_D081_delete_rules(env, app, superadmin) -> None:
+    admin2 = add_person(app, superadmin, "admin.two@societe-generale.fr", ["admin"])
+    add_person(app, superadmin, "admin.three@societe-generale.fr", ["admin"])
+    add_person(app, superadmin, "rev@societe-generale.fr", ["reviewer"])
+    viewer = add_person(app, superadmin, "viewer@societe-generale.fr", ["viewer"])
+    for who in (superadmin, admin2):
+        r = who.delete(f"/api/admin/users/{quote(SUPER)}")
+        assert r.status_code == 403 and r.json()["detail"] == "The superadmin account cannot be deleted."
+    r = admin2.delete(f"/api/admin/users/{quote('admin.two@societe-generale.fr')}")
+    assert r.status_code == 403 and r.json()["detail"] == "You cannot delete your own account. Ask another administrator."
+    r = admin2.delete(f"/api/admin/users/{quote('admin.three@societe-generale.fr')}")
+    assert r.status_code == 403 and r.json()["detail"] == "Only the superadmin can delete an administrator."
+    r = viewer.delete(f"/api/admin/users/{quote('rev@societe-generale.fr')}")
+    assert r.status_code == 403 and "manage people" in r.json()["detail"]
+    assert TestClient(app).delete(f"/api/admin/users/{quote('rev@societe-generale.fr')}").status_code == 401
+    r = admin2.delete(f"/api/admin/users/{quote('nobody@societe-generale.fr')}")
+    assert r.status_code == 404 and r.json()["detail"] == "There is no account for nobody@societe-generale.fr."
+    assert admin2.delete(f"/api/admin/users/{quote('rev@societe-generale.fr')}").status_code == 200  # admin deletes non-admin
+    assert superadmin.delete(f"/api/admin/users/{quote('admin.three@societe-generale.fr')}").status_code == 200
+    r = superadmin.patch(f"/api/admin/users/{quote('viewer@societe-generale.fr')}", json={"active": False})
+    assert r.status_code == 200 and r.json()["user"]["active"] is False  # deactivate is still there
+    left = {u["email"] for u in superadmin.get("/api/admin/users").json()["users"]}
+    assert left == {SUPER, "admin.two@societe-generale.fr", "viewer@societe-generale.fr"}
+
+
+# --------------------------------------------------------------------------- D-25: brake cannot be bypassed
+def test_D25_client_headers_are_not_trusted_by_default_and_right_most_hop_when_trusted(env, app, monkeypatch) -> None:
+    from api import accounts
+
+    s = accounts.load_settings()
+    assert s["trust_cloudflare_header"] is False and s["trusted_proxy_hops"] == 1
+    assert s["login_max_failures_all"] >= s["login_max_failures"]
+    for public in (False, True):
+        if public:
+            from api import public_mode
+
+            monkeypatch.setenv("AEGIS_PUBLIC_MODE", "1")
+            monkeypatch.setattr(public_mode, "forbidden_folders_present", lambda s: [])
+        accounts.reset_brake()
+        c = TestClient(app, base_url="https://qa-d25.trycloudflare.com" if public else "http://testserver",
+                       raise_server_exceptions=False)
+        n = int(s["login_max_failures"])
+        codes = [c.post("/api/auth/login", json={"email": f"z{i}@societe-generale.fr"},
+                        headers={"X-Forwarded-For": f"198.51.100.{i}", "CF-Connecting-IP": f"203.0.113.{i}"}).status_code
+                 for i in range(n + 1)]
+        assert codes[n - 1:] == [429, 429], (public, codes)  # forged headers ignored: one connection
+    # trusted proxy: the client is the entry our proxy appended (right-most), not the forged left-most ones
+    monkeypatch.setenv("AEGIS_TRUST_PROXY", "1")
+    from starlette.requests import Request
+
+    def req(xff: list[str], cf: str = "") -> Request:
+        headers = [(b"x-forwarded-for", v.encode()) for v in xff] + ([(b"cf-connecting-ip", cf.encode())] if cf else [])
+        return Request({"type": "http", "method": "POST", "path": "/", "headers": headers, "client": ("10.0.0.2", 1)})
+
+    assert accounts.client_address(req(["6.6.6.6, 7.7.7.7, 198.51.100.7"])) == "198.51.100.7"
+    assert accounts.client_address(req(["6.6.6.6", "198.51.100.8"])) == "198.51.100.8"  # two header lines
+    assert accounts.client_address(req([])) == "10.0.0.2"
+    assert accounts.client_address(req(["198.51.100.9"], cf="1.1.1.1")) == "198.51.100.9"  # Cloudflare not trusted
+    monkeypatch.setenv("AEGIS_TRUST_CLOUDFLARE", "1")
+    assert accounts.client_address(req(["198.51.100.9"], cf="1.1.1.1")) == "1.1.1.1"
+    monkeypatch.delenv("AEGIS_TRUST_PROXY")
+    monkeypatch.setenv("AEGIS_TRUST_CLOUDFLARE", "0")
+    assert accounts.client_address(req(["198.51.100.9"], cf="1.1.1.1")) == "10.0.0.2"
+
+
+def test_D25_overall_brake_across_connections(env, app, superadmin, monkeypatch) -> None:
+    from api import accounts
+
+    s = accounts.load_settings()
+    total, per = int(s["login_max_failures_all"]), int(s["login_max_failures"])
+    monkeypatch.setenv("AEGIS_TRUST_PROXY", "1")  # each try really comes from another connection
+    c = TestClient(app, raise_server_exceptions=False)
+    codes = [c.post("/api/auth/login", json={"email": f"g{i}@societe-generale.fr"},
+                    headers={"X-Forwarded-For": f"198.51.{i // 250}.{i % 250}"}).status_code for i in range(total + 1)]
+    assert set(codes[:total - 1]) == {403} and codes[total - 1:] == [429, 429]
+    assert per < total
+    r = c.post("/api/auth/login", json={"email": SUPER}, headers={"X-Forwarded-For": "192.0.2.200"})
+    assert r.status_code == 429 and "Please wait" in r.json()["detail"]  # everybody waits for the window
+    assert superadmin.get("/api/runs").status_code == 200  # people already signed in are not affected
+    real = accounts.clock()
+    monkeypatch.setattr(accounts, "clock", lambda: real + float(s["login_window_minutes"]) * 60 + 1)
+    assert c.post("/api/auth/login", json={"email": SUPER}, headers={"X-Forwarded-For": "192.0.2.200"}).status_code == 200
+
+
+def test_D25_launchers_do_not_trust_every_proxy() -> None:
+    df = (PROJECT_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    launcher = (PROJECT_ROOT / "api" / "__main__.py").read_text(encoding="utf-8")
+    assert "forwarded-allow-ips='*'" not in df and 'forwarded_allow_ips="*"' not in launcher

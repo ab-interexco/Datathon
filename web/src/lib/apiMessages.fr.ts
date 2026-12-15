@@ -68,6 +68,10 @@ export const API_FR_EXACT: Record<string, string> = {
   "This action is not given to any role, so it is refused.": "Cette action n'est donnée à aucun rôle : elle est refusée.",
   "Choose at least one role.": "Choisissez au moins un rôle.",
   "The superadmin account cannot be deactivated.": "Le compte superadministrateur ne peut pas être désactivé.",
+  "The superadmin account cannot be deleted.": "Le compte superadministrateur ne peut pas être supprimé.",
+  "Only the superadmin can delete an administrator.": "Seul le superadministrateur peut supprimer un administrateur.",
+  "You cannot delete your own account. Ask another administrator.":
+    "Vous ne pouvez pas supprimer votre propre compte. Demandez à un autre administrateur.",
   "The superadmin always keeps the administrator role.": "Le superadministrateur garde toujours le rôle d'administrateur.",
   "Only the superadmin can give or remove the administrator role.":
     "Seul le superadministrateur peut donner ou retirer le rôle d'administrateur.",
@@ -336,6 +340,7 @@ export const API_FR_PATTERNS: Rule[] = [
   [/^(\S+) can now sign in to AEGIS by typing this email address\.$/, (m) => `${m[1]} peut maintenant se connecter à AEGIS en saisissant cette adresse e-mail.`],
   [/^(\S+) is deactivated and signed out everywhere\.$/, (m) => `${m[1]} est désactivé et déconnecté partout.`],
   [/^(\S+) is active again\.$/, (m) => `${m[1]} est de nouveau actif.`],
+  [/^(\S+) is deleted\. They can no longer sign in\. The history of their actions is kept\.$/, (m) => `${m[1]} est supprimé. Cette personne ne peut plus se connecter. L'historique de ses actions est conservé.`],
   [/^Roles of (\S+) saved\. They apply at once\.$/, (m) => `Rôles de ${m[1]} enregistrés. Ils s'appliquent tout de suite.`],
   [/^Your role does not allow you to (.+)\. Ask an administrator if you need it\.$/, (m) => `Votre rôle ne vous permet pas de faire ceci (${m[1]}). Demandez-le à un administrateur si vous en avez besoin.`],
   [/^Please type a valid email address, for example first\.last@(.+)\.$/, (m) => `Veuillez saisir une adresse e-mail valide, par exemple prenom.nom@${m[1]}.`],

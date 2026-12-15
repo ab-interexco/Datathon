@@ -1,28 +1,37 @@
 # AEGIS – Roadmap for v2
 
-Owner: tech-writer · 15 December 2026 · Status: **proposal only. Nothing on this page is built or tested in v1.** What v1 does and does not do: [LIMITATIONS.md](LIMITATIONS.md).
+Owner: tech-writer · 15 December 2026, updated the same evening for V2 (branch `v2`) · What v1 and V2 do and do not do: [LIMITATIONS.md](LIMITATIONS.md) (§0 for V2).
 
-v1 is the datathon submission (branch `v1`, official runs of profile v1.1). These are the next steps the team has identified, in the order we would take them.
+v1 is the datathon submission (branch `v1`, official runs of profile v1.1). V2 (branch `v2`) builds on it. This page shows what V2 has done and what is still to come.
 
-## 1. A local AI model instead of the external API
+## Done in V2 (15 December 2026)
 
-- **Today (v1):** the optional AI suggestion on You decide calls Claude Opus 5.5 through the Anthropic API, an external service. The user allowed this for the demo only, with public BIS data ([DECISIONS.md](DECISIONS.md) D-070).
-- **v2:** run a language model on the team's own machine, so no data leaves it. The switch already exists: `provider: local` in [config/ai_assist_settings_v1.0.yaml](../config/ai_assist_settings_v1.0.yaml) is a placeholder that today answers "A local AI model is not available in this version." Everything around the model stays the same: "AI suggestion – you decide", the append-only AI log `ai_suggestions.jsonl`, and the RV-03 check of suggestions accepted unchanged.
-- **To decide first:** which model, on which hardware (a GPU, i.e. a graphics card that runs AI models fast), and how to judge its suggestions before use.
+| Item | Status | Where |
+|---|---|---|
+| **No external AI provider.** The Anthropic AI assistant of v1 is removed. RV-03 is "Not active" again (D-075). The "local model instead of the external API" step of the first roadmap is replaced by the team's own model service below. | Done | [API.md](API.md) §13 |
+| **Team's own model service, used as an API** (D-074, D-079). On the team's OVH server: XGBoost **plausibility** (Plausible / Doubtful / Implausible), XGBoost **volume stability** (Stable / Drifting / Broken), and the XLM-RoBERTa **control sorter** over 31 controls ("the model is unsure" under 50 %). Called only on a click, by the AEGIS server. Logged in `model_opinions.jsonl` (append-only, checklist v1.2). | Done, **experimental, for information only**: it changes no score, importance, alert ID or evaluation | [API.md](API.md) §14, [EVIDENCE_FIELDS.md](EVIDENCE_FIELDS.md) |
+| The model pack is **not inside AEGIS**. The `.joblib` / `.safetensors` files of D-072 stay on the model server, so AEGIS never loads them, and scikit-learn is still not needed on the team PC. | Done | D-072, D-074 |
+| **Accounts and roles** (D-076, D-078). Superadmin `admin@societe-generale.fr`; an admin adds `@societe-generale.fr` people with roles (viewer, reviewer, analyst, approver, admin) in Settings → Access management. Sign-in by typing the email, no password. Every account change is logged. | Done. **Known risk:** identification, not proof of identity | [API.md](API.md) §15 |
+| **Real four-eyes approval of settings changes** (requester ≠ approver), also online (D-076, D-080). | Done | `governance/change_approvals.jsonl` |
+| **Permanent online service on the team's own server**: Docker + Caddy on the OVH VPS, next to the model service, with volumes for checks, decisions and accounts. | Files ready; set up by the team on the VPS | [DEPLOY_V2.md](DEPLOY_V2.md) |
 
-## 2. Control classifier from the team's model pack
+## Still to do
 
-- The team trained a **GPU model pack** (`aegis_gpu_models.zip`, 731 MB): an XLM-RoBERTa control classifier (a language model that sorts a text into categories, saved as `.safetensors`), a TF-IDF control router (a simple word-count model) and two XGBoost classifiers, "plausibility" and "volume stability" (saved as `.joblib`).
-- It is **kept outside the repository**, in `C:\Users\PC\aegis_models_v2\`, and is **not part of v1** ([DECISIONS.md](DECISIONS.md) D-072), because:
-  - `.joblib` files can run code when they are loaded, so they must be checked or rebuilt before use;
-  - the training data of the two XGBoost models is not documented; it must not come from the sealed error register (CLAUDE.md rule 3), or any evaluation would be unfair;
-  - scikit-learn, which these files need, is blocked by Windows on the team PC (D-014);
-  - about 1.1 GB unpacked is too big for git, the online server and the proof folder.
-- **v2 candidate:** use the control classifier to route an issue to the right control in the catalogue (including the new controls of section 3), with a person confirming the routing, as for every AI output.
+### 1. Make the model opinion trustworthy enough to use
 
-## 3. Controls for other kinds of data (HR, finance, regulatory)
+- **Document the training data** of the three models: source, period, labels, and proof that none of it comes from the sealed error register (CLAUDE.md rule 3). Until then the opinion stays experimental.
+- **Measure the models on AEGIS data.** For example: on the reference run, how often the plausibility model agrees with reviewer decisions, and whether the control sorter's top 3 contains the control AEGIS itself names. The sorter answered only 19 % on a real AEGIS alert text, so it may need training on AEGIS-style texts.
+- **Agree the input definitions** with the model team (for example whether a ratio change is in % or in points). The setting already exists in `config/model_service_settings_v1.1.yaml`.
+- Only after that, decide through a governed change whether an opinion may influence anything (for example the order of the list). A person would still decide every alert.
 
-The Executive MBA prototype v1.8 lists 9 business-specific controls that v1 does not code, because they do not apply to BIS credit data (jury sheet [CONTROLS_PROTOTYPE_v1.8_vs_AEGIS.xlsx](CONTROLS_PROTOTYPE_v1.8_vs_AEGIS.xlsx), "Not implemented (as in prototype)"):
+### 2. Real sign-in
+
+- Replace sign-in by email with the company single sign-on (SSO), or at least one-time sign-in links for administrators (`admin_requires_link`, reserved in the settings, not built).
+- Move accounts from a file to a database if several servers are needed (the store interface is ready: `api/accounts_store.py`).
+
+### 3. Controls for other kinds of data (HR, finance, regulatory)
+
+The Executive MBA prototype v1.8 lists 9 business-specific controls that AEGIS does not code, because they do not apply to BIS credit data (jury sheet [CONTROLS_PROTOTYPE_v1.8_vs_AEGIS.xlsx](CONTROLS_PROTOTYPE_v1.8_vs_AEGIS.xlsx), "Not implemented (as in prototype)"):
 
 | Area | Controls |
 |---|---|
@@ -30,11 +39,15 @@ The Executive MBA prototype v1.8 lists 9 business-specific controls that v1 does
 | Finance | FIN-01 trial balance sums to zero · FIN-02 intercompany reconciliation · FIN-03 exchange-rate validity |
 | Regulatory reporting | REG-01 regulatory taxonomy · REG-02 cross-template consistency · REG-03 use of default values |
 
-v2 would add them the AEGIS way: a new dataset in the tidy format, a new profile and catalogue version, and rule checks with their own reason codes and evidence ([README.md](../README.md) §9). HR data is personal data, so HR-03 and a data-protection review come first.
+They would be added the AEGIS way: a new dataset in the tidy format, a new profile and catalogue version, and rule checks with their own reason codes and evidence ([README.md](../README.md) §9). The team's control sorter already knows 31 controls (to confirm: the 31 of the prototype, which include these 9). It could then suggest which control an issue belongs to, with a person confirming. HR data is personal data, so HR-03 and a data-protection review come first.
 
-## 4. Other items carried over from v1
+### 4. Running the service
 
-- Real sign-in (company single sign-on) instead of email identification, and a real four-eyes approval for settings changes ([LIMITATIONS.md](LIMITATIONS.md) §7.3).
-- A permanent online service (Render files are ready; storage that survives restarts; a job store that survives restarts).
-- The real reviewer-time test with human reviewers, if not done before submission ([REVIEWER_TIME_TEST.md](REVIEWER_TIME_TEST.md)).
+- A job store that survives restarts (background jobs are still held in memory).
+- Keep settings changes made on the server across rebuilds. Today they are reset at each rebuild on purpose, and lasting changes are made in git ([DEPLOY_V2.md](DEPLOY_V2.md) §7).
+- Automatic backups of the volumes.
+
+### 5. Carried over from v1
+
+- The real reviewer-time test with human reviewers ([REVIEWER_TIME_TEST.md](REVIEWER_TIME_TEST.md)).
 - Per-country thresholds and recalibration from reviewer feedback (`feedback.csv`), through governed profile changes.

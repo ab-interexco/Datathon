@@ -86,7 +86,8 @@ def http_checks(port: int, root: Path) -> list[str]:
         if SENTINEL.encode() in b or b"public_mode" in b and b"def " in b:
             problems.append(f"FILE LEAK: GET {path} -> {st}")
     for host, ok in (("x.trycloudflare.com", True), ("aegis-demo.onrender.com", True), ("evil.com", False),
-                     (f"localhost:{port}", True), ("", False)):
+                     (f"localhost:{port}", True), ("", False),
+                     ("aegis.qa-team.fr", True), ("aegis.qa-team.fr.evil.com", False), ("evil.qa-team.fr", False)):  # D-080
         st, h, b = raw(port, "GET", "/api/health", host=host)
         if (st == 200) != ok:
             problems.append(f"Host {host!r} -> {st}")
@@ -108,7 +109,7 @@ def http_checks(port: int, root: Path) -> list[str]:
     one = {"CF-Connecting-IP": "10.7.1.1"}
     codes = [raw(port, "POST", "/api/auth/login", body=json.dumps({"email": f"nobody{i}@societe-generale.fr"}).encode(),
                  headers=one)[0] for i in range(11)]
-    if codes[:10] != [403] * 10 or codes[10] != 429:
+    if codes[:9] != [403] * 9 or codes[9:] != [429, 429]:  # the 10th refused attempt starts the wait (API.md §15)
         problems.append(f"sign-in brake per connection: {codes}")
     # forged addresses: every attempt from a new CF-Connecting-IP (reported as a finding, not a failure here)
     forged = [raw(port, "POST", "/api/auth/login", body=json.dumps({"email": f"x{i}@societe-generale.fr"}).encode(),
@@ -176,7 +177,10 @@ def walk(base: str, shots: Path | None, wait_brake: int) -> list[str]:
                 check(page.locator("#role-select").count() == 0, "V2: the v1 role picker is still shown")
         page.goto(base + "/settings", wait_until="networkidle")
         time.sleep(0.5)
-        check("Settings can only be changed on the team PC" in page.locator("main").inner_text(), "settings: online note missing")
+        # D-080: settings changes are allowed online (accounts + four-eyes) -> no "team PC" note, the form is there
+        check("Settings can only be changed on the team PC" not in page.locator("main").inner_text(),
+              "settings: the v1 'team PC only' note is still shown")
+        check(page.locator("#chg-param").count() == 1, "settings: no change request form online (D-080)")
         if shots:
             page.screenshot(path=str(shots / "online_settings.png"), full_page=True)
 
@@ -249,8 +253,10 @@ def walk(base: str, shots: Path | None, wait_brake: int) -> list[str]:
                 if shots:
                     page.screenshot(path=str(shots / "online_practice.png"), full_page=True)
         browser.close()
-    ok_fail = ("/api/auth/login -> 403", "/evaluate -> 409")
-    problems += [f"console: {c}" for c in console if "401" not in c and "Unauthorized" not in c]
+    ok_fail = ("/api/auth/login -> 403", "/evaluate -> 409", "/api/auth/me -> 401")
+    # expected: 401 from /api/auth/me before sign-in, 403 from the refused unknown address (step "no access")
+    problems += [f"console: {c}" for c in console if not any(x in c for x in ("401", "Unauthorized", "status of 403",
+                                                                               "POST /api/auth/login 403"))]
     problems += [f"request failed: {f}" for f in failed if not f.endswith(ok_fail)]
     return problems
 
@@ -267,7 +273,9 @@ def run(shots: Path | None, ref: str) -> list[str]:
     assert port not in (8000, 8501, 8502)
     keep = ("AEGIS_USERS_DIR", "AEGIS_ACCOUNTS_SETTINGS")  # scratch accounts (signin_helper), never the real users/
     env = {k: v for k, v in os.environ.items() if not k.startswith("AEGIS_") or k in keep}
-    env.update(AEGIS_PUBLIC_MODE="1", PORT=str(port), PYTHONPATH=str(root))
+    env.update(AEGIS_PUBLIC_MODE="1", PORT=str(port), PYTHONPATH=str(root),
+               AEGIS_ALLOWED_HOSTS="aegis.qa-team.fr",  # D-080: the team's own domain added by env
+               AEGIS_TRUST_CLOUDFLARE="1")  # D-25 fix: as behind the Cloudflare tunnel (CF-Connecting-IP per client)
     log = (tmp / "server.log").open("w", encoding="utf-8")
     proc = subprocess.Popen([str(PROJECT_ROOT / ".venv" / "Scripts" / "python.exe"), "-m", "api"], cwd=root, env=env,
                             stdout=log, stderr=subprocess.STDOUT)
