@@ -80,15 +80,24 @@ Plan: docs/05_UI_REDESIGN.md. Chosen design: docs/design/D_*.dc.html. Business l
 
 | Step | Owner | Status |
 |---|---|---|
-| /api/identity, cookie, server fills every identity field, masking online, tests | pipeline-engineer | In progress |
+| /api/identity, cookie, server fills every identity field, masking online, tests | pipeline-engineer | Done (38 tests, D-069) |
 | /sign-in page, gate, top bar email + sign out, 9 "who are you" fields removed | ui-ux-designer | Done (dist rebuilt) |
-| QA gate | qa-tester | Waiting |
+| QA gate (sign-in + French + M5) | qa-tester | In progress |
 
 ## French language (user request 2026-12-15, in parallel)
 
 | Step | Owner | Status |
 |---|---|---|
-| Step 1: i18n provider, French dictionary, API message map, EN/FR switch (new files only) | ui-ux-designer (2nd instance) | In progress |
-| Step 2: wire into every screen after sign-in merge, rebuild, screenshots | ui-ux-designer | Waiting |
+| Step 1: i18n provider, French dictionary, API message map, EN/FR switch (new files only) | ui-ux-designer (2nd instance) | Done |
+| Step 2: wire into every screen after sign-in merge, rebuild, screenshots | ui-ux-designer | Done (d15cb3d, ~760 French texts) |
 
 **Lead scratch evaluation, profile v1.1 (not official):** RUN-20261215-122238-test-706d → frozen → evaluated: 11 of 11 found, precision 25/85 (29.4%, was 28.0%), groups 13/55; M5 contributed to 1 sustained shift. Official v1.0 runs untouched.
+
+## AI suggestion for reviewers (user request 2026-12-15, D-070)
+
+| Step | Owner | Status |
+|---|---|---|
+| API: provider setting, Claude Opus 5.5 call with structured output, AI log jsonl, RV-03 numbers, mocked tests | pipeline-engineer | In progress |
+| Screens EN+FR: "Ask AI for a suggestion", "AI suggestion – you decide" card, RV-03 panel | ui-ux-designer (French instance) | In progress |
+| One real API call check (after the user sets the key) | Lead | Waiting for key |
+| QA gate | qa-tester | Waiting |

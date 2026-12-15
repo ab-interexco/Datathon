@@ -159,3 +159,14 @@ Results
 - New `tests/browser/online_smoke.py`: PASS. It starts `python -m api` in public mode from an archive copy on a free port (never 8000/8501/8502). Edge loads every page with no CSP violation, and the banner and unlock flow work: a wrong passcode shows the API message, the right one gives an HttpOnly + Secure + Strict cookie, then a decision is saved. A new practice check is started and locked, and Compare gives 409 with the /practice note. Raw HTTP checks: literal `../` traversal, Host variants, security headers on every answer, the global brake with forged addresses, and no passcode in any answer or in the server log. The server was stopped by PID.
 - Full suite: 576 passed, 1 xfailed. The final walk (local mode) passes on 36ca52b. `git diff master -- aegis/` is empty.
 - Defects: D-19 opened (Minor, pipeline-engineer: Host `evil.com#.trycloudflare.com` passes the allow-list). `qa/UI_QA_REPORT.md` §6 "Online public mode" added: GATE PASSED with 1 Minor open.
+
+## Run 17 – Sign-in, French, M5 gate (15 December 2026, commit 2936d7b)
+- Full suite: **649 passed, 2 xfailed** (D-20, D-21 strict xfails). Fixed `tests/test_api_b6.py::test_FR_GOV_03_change_success_on_archive_copy`: it now expects the next free settings version (v1.2, v1.3) because v1.1 exists.
+- Browser smokes on 2936d7b: b1, b3, b4, b5, b6, final_walk, online_smoke and the new `signin_fr_smoke` all PASS. They are updated for sign-in through `tests/browser/signin_helper.py` (`sign_in`, plus `api_cookie` for the smokes' direct API calls); the name fields are now expected to be gone and the email recorded.
+- New tests:
+  - `tests/test_identity_security.py` + `tests/identity_probe.py` (archive copy, public and local mode): cookie tampering, brake, lock before sign-in, injection escaped, masking (ordinary addresses PASS; byte ranges D-20 and unusual addresses D-21 xfail).
+  - `tests/test_m5_qa.py`: CLI runs into a scratch AEGIS_RUNS_DIR, determinism, replay, v1.0 unchanged, no sklearn, evidence COMPLETE on both datasets, sealing.
+  - `tests/test_ui_m5_classic.py`: classic Streamlit M5 alert through AppTest.
+  - `tests/browser/signin_fr_smoke.py`: gate, return to page, sign out, open redirect, injection in the top bar, form scan (168 fields), French on every page at 1280/390 px, M5 detail EN/FR at 1280/390 px.
+- Real project: config holds profiles v1.0 and v1.1 only; governance/ is empty; the official runs are unchanged. `git diff master -- aegis/` now shows the M5 work (D-067, documented).
+- Defects: D-19 Verified; D-20 Major and D-21 Major opened (pipeline-engineer, masking); D-22 Minor opened (ui-ux-designer, safeNext). Gate: FAILED (2 Major open).

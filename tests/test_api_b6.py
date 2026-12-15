@@ -875,6 +875,11 @@ def test_FR_GOV_03_change_success_on_archive_copy(archive_copy, tmp_path) -> Non
     assert v10_bytes == (PROJECT_ROOT / "config" / "profile_bis_credit_v1.0.yaml").read_bytes()
     runs_before = {p.name for p in (root / "runs").iterdir()}
     cfg_before = _snapshot(root / "config")
+    # versions already in the copy (v1.1 = M5 profile, D-067): each change takes the next free version
+    have = sorted(tuple(int(x) for x in f.stem.rsplit("_v", 1)[1].split("."))
+                  for f in (root / "config").glob("profile_bis_credit_v*.yaml"))
+    nxt = (have[-1][0], have[-1][1] + 1)
+    new1, new2 = f"{nxt[0]}.{nxt[1]}", f"{nxt[0]}.{nxt[1] + 1}"
     script = tmp_path / "qa_scripts" / "b6_change.py"
     script.parent.mkdir()
     script.write_text(ARCHIVE_SCRIPT, encoding="utf-8")
@@ -891,32 +896,33 @@ def test_FR_GOV_03_change_success_on_archive_copy(archive_copy, tmp_path) -> Non
     assert j1["status"] == "COMPLETED", j1
     rec1 = j1["result"]
     assert rec1["param"] == "detection.robust_z.threshold" and rec1["old_value"] == 3.5 and rec1["new_value"] == 4.0
-    assert rec1["old_version"] == "1.0" and rec1["new_version"] == "1.1" and rec1["approved_by"] == "qa.tester@example.com"  # D-065
-    assert rec1["new_file"] == "config/profile_bis_credit_v1.1.yaml"
+    assert rec1["old_version"] == "1.0" and rec1["new_version"] == new1 and rec1["approved_by"] == "qa.tester@example.com"  # D-065
+    assert rec1["new_file"] == f"config/profile_bis_credit_v{new1}.yaml"
     assert rec1["non_regression"]["result"] == "PASS", rec1["non_regression"]
     assert rec1["activated"] is True and rec1["ok"] is True
     assert j1["message"] == rec1["message"]
-    v11 = root / "config" / "profile_bis_credit_v1.1.yaml"
+    v11 = root / "config" / f"profile_bis_credit_v{new1}.yaml"
     assert v11.is_file() and hashlib.sha256(v11.read_bytes()).hexdigest() == rec1["new_file_sha256"]
     y11 = _yaml(v11)
-    assert y11["detection"]["robust_z"]["threshold"] == 4.0 and y11["profile"]["version"] == "1.1"
+    assert y11["detection"]["robust_z"]["threshold"] == 4.0 and y11["profile"]["version"] == new1
     assert y11["profile"]["previous_version"] == "1.0"
     assert (root / rec1["archived_copy"]).read_bytes() == v10_bytes
     log1 = res["log_after_1"].splitlines()
     assert len(log1) == 1 and json.loads(log1[0])["change_id"] == rec1["change_id"]
-    assert json.loads(res["active_after_1"].splitlines()[-1])["version"] == "1.1"
+    assert json.loads(res["active_after_1"].splitlines()[-1])["version"] == new1
     # change 2: not activated (activate=false) -> v1.2 exists, active stays 1.1
     j2 = res["job2"]
     assert res["post2"][0] == 202 and j2["status"] == "COMPLETED", j2
     rec2 = j2["result"]
-    assert rec2["old_version"] == "1.1" and rec2["new_version"] == "1.2" and rec2["activated"] is False
+    assert rec2["old_version"] == new1 and rec2["new_version"] == new2 and rec2["activated"] is False
     assert res["log_after_2"].startswith(res["log_after_1"]), "change_log.jsonl rewritten (not append-only)"
     assert len(res["log_after_2"].splitlines()) == 2
     assert res["active_after_2"] == res["active_after_1"], "activate=false still activated"
     assert [x["change_id"] for x in res["changes"]] == [rec2["change_id"], rec1["change_id"]], "not newest first"
     act = [v["version"] for v in res["profiles_after"]["versions"] if v["active"]]
-    assert act == ["1.1"]
-    assert sorted(v["version"] for v in res["profiles_after"]["versions"]) == ["1.0", "1.1", "1.2"]
+    assert act == [new1]
+    assert sorted(v["version"] for v in res["profiles_after"]["versions"]) == \
+        sorted([f"{a}.{b}" for a, b in have] + [new1, new2])
     # roll back to 1.0 -> appended, nothing edited
     assert res["rollback"][0] == 200 and res["rollback"][1]["message"] == "Version 1.0 is now active."
     assert res["active_after_rb"].startswith(res["active_after_2"])
@@ -925,7 +931,7 @@ def test_FR_GOV_03_change_success_on_archive_copy(archive_copy, tmp_path) -> Non
     # nothing overwritten in config/: only two new files
     cfg_after = _snapshot(root / "config")
     assert {k: v for k, v in cfg_after.items() if k in cfg_before} == cfg_before
-    assert sorted(set(cfg_after) - set(cfg_before)) == ["profile_bis_credit_v1.1.yaml", "profile_bis_credit_v1.2.yaml"]
+    assert sorted(set(cfg_after) - set(cfg_before)) == [f"profile_bis_credit_v{new1}.yaml", f"profile_bis_credit_v{new2}.yaml"]
     assert v10.read_bytes() == v10_bytes
     new_runs = {p.name for p in (root / "runs").iterdir()} - runs_before
     assert len(new_runs) == 4, f"expected 2 non-regression runs per change, got {sorted(new_runs)}"

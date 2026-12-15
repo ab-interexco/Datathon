@@ -40,11 +40,17 @@ from b1_smoke import OFFICIAL_RUNS, Server, free_port, get_json, playwright_and_
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REF_ID = "RUN-20261214-152919-reference-539c"
+EMAIL = "qa.ui@example.com"
 
 
-def post_json(url: str, body: dict) -> tuple[int, dict]:
-    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
-                                 headers={"Content-Type": "application/json"})
+def post_json(url: str, body: dict, signed_in: bool = True) -> tuple[int, dict]:
+    """POST JSON; signed in as signin_helper.API_EMAIL unless ``signed_in`` is False (D-065)."""
+    from signin_helper import api_cookie
+
+    headers = {"Content-Type": "application/json"}
+    if signed_in:
+        headers["Cookie"] = api_cookie(url)
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST", headers=headers)
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
         with opener.open(req, timeout=30) as r:
@@ -78,6 +84,8 @@ def walk(base: str, runs: Path, shots: Path | None) -> list[str]:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
         ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+        from signin_helper import sign_in
+        sign_in(ctx, base, EMAIL)  # D-065: the decision is recorded as this email
         ctx.add_init_script(f"window.localStorage.setItem('aegis.selectedRun', '{REF_ID}');")
         page = ctx.new_page()
         page.on("console", lambda m: console_errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
@@ -107,7 +115,6 @@ def walk(base: str, runs: Path, shots: Path | None) -> list[str]:
         page.wait_for_selector("[role='alert']", timeout=10000)
         check(bool(field_error("status")), "decide: no error next to the choice when nothing is chosen")
         cards.filter(has_text="Real problem").click()
-        page.locator("#f-reviewer_id").fill("")
         page.locator("#f-reason").fill("")
         page.locator("#f-proposed_action").fill("")
         save.click()
@@ -129,7 +136,8 @@ def walk(base: str, runs: Path, shots: Path | None) -> list[str]:
             page.screenshot(path=str(shots / "b4_refused.png"), full_page=True)
 
         # ---- 2. version 1, then version 2
-        page.locator("#f-reviewer_id").fill("qa-ui")
+        check(page.locator("#f-reviewer_id").count() == 0, "decide: a name field is still asked (D-065)")
+        check(f"Recorded as {EMAIL}" in " ".join(page.locator("main").inner_text().split()), "decide: 'Recorded as <email>' missing")
         page.locator("#f-reason").fill("QA browser reason one")
         page.locator("#f-proposed_action").fill("QA ask the source")
         save.click()
@@ -143,7 +151,7 @@ def walk(base: str, runs: Path, shots: Path | None) -> list[str]:
         if lines:
             d1 = json.loads(lines[0])
             check((d1["alert_id"], d1["version"], d1["status"], d1["reviewer_id"]) ==
-                  (first, 1, "Confirmed anomaly", "qa-ui"), f"decide: saved {d1}")
+                  (first, 1, "Confirmed anomaly", EMAIL), f"decide: saved {d1}")
         first_bytes = reviews.read_bytes() if reviews.exists() else b""
         cards.filter(has_text="Decide later").click()
         page.locator("#f-reason").fill("QA browser reason two")
@@ -174,7 +182,7 @@ def walk(base: str, runs: Path, shots: Path | None) -> list[str]:
         main = page.locator("main").inner_text()
         check("Only a Reviewer can save a decision" in main, "decide: read-only note missing for an Auditor")
         check(save.is_disabled(), "decide: Save is not disabled for an Auditor")
-        check(page.locator("#f-reviewer_id").is_disabled(), "decide: fields editable for an Auditor")
+        check(page.locator("#f-reason").is_disabled(), "decide: fields editable for an Auditor")
         page.locator("#role-select").select_option("reviewer")
         time.sleep(0.3)
         check(save.is_enabled(), "decide: Save still disabled after switching back to Reviewer")
@@ -190,7 +198,6 @@ def walk(base: str, runs: Path, shots: Path | None) -> list[str]:
                 break
         open_decide(ids[-1])
         cards.filter(has_text="Normal movement").click()
-        page.locator("#f-reviewer_id").fill("qa-ui")
         page.locator("#f-reason").fill("QA last one")
         page.locator("#f-why_valid").fill("QA known event")
         save.click()
@@ -206,7 +213,7 @@ def walk(base: str, runs: Path, shots: Path | None) -> list[str]:
         close_btn = page.get_by_role("button", name="Close the review and update the proof folder")
         check(close_btn.count() == 1, "decide: close-review button missing when all decided")
         if close_btn.count():
-            page.locator("#closed-by").fill("qa-closer")
+            check(page.locator("#closed-by").count() == 0, "close review: a name field is still asked (D-065)")
             close_btn.click()
             try:
                 page.wait_for_function("() => document.querySelector('main').innerText.includes('version 2')",

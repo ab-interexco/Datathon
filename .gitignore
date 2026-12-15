@@ -15,3 +15,7 @@ _scratch_runs_archive/
 # Imported user files (D-060): kept on this PC, never pushed by accident
 data/imported/*
 !data/imported/README.md
+
+# AI assistant key file (D-070): never committed
+secrets.local.env
+*.local.env

@@ -60,6 +60,8 @@ def walk(base: str, shots: Path | None) -> list[str]:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
         ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+        from signin_helper import sign_in
+        sign_in(ctx, base, "qa.b3@example.com")  # D-065: every page needs a signed-in email
         page = ctx.new_page()
         page.on("console", lambda m: console_errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
         page.on("pageerror", lambda e: console_errors.append(f"pageerror: {e}"))

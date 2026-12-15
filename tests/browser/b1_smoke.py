@@ -145,6 +145,8 @@ def walk(base: str, shots: Path | None) -> list[str]:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
         ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+        from signin_helper import sign_in
+        sign_in(ctx, base, "qa.smoke@example.com")  # D-065
         page = ctx.new_page()
         page.on("console", lambda m: console_errors.append(f"{m.type}: {m.text}")
                 if m.type == "error" else None)
@@ -262,22 +264,16 @@ def walk(base: str, shots: Path | None) -> list[str]:
 
         # ---- B2: start a check from the browser (skipped on a B1 build without the form)
         page.goto(base + "/", wait_until="networkidle")
-        if page.locator("#run-by").count():
+        if page.get_by_role("button", name="Start the check").count():
             n_before = len(get_json(f"{base}/api/runs"))
             submit = page.get_by_role("button", name="Start the check")
-            # refused when the name is empty: message next to the field, nothing started
-            page.locator("#run-by").fill("")
-            submit.click()
-            err = page.locator("#run-by-error")
-            err.wait_for(state="visible", timeout=10000)
-            check(bool(err.inner_text().strip()), "B2: empty name gives no message")
-            check(page.locator("#run-by").get_attribute("aria-invalid") == "true", "B2: name not marked invalid")
-            time.sleep(1)
-            check(len(get_json(f"{base}/api/runs")) == n_before, "B2: a check started without a name")
+            # D-065: no name field; the person is the signed-in email
+            check(page.locator("#run-by").count() == 0, "B2: the name field is still asked (D-065)")
+            check("Recorded as qa.smoke@example.com" in " ".join(page.locator("main").inner_text().split()),
+                  "B2: 'Recorded as <email>' missing")
             # Practice data + name -> live steps -> finished
             page.locator("label", has_text="Practice data").first.click()
             check(page.locator("input[name='dataset'][value='test']").is_checked(), "B2: Practice data not chosen")
-            page.locator("#run-by").fill("qa-browser")
             submit.click()
             deadline = time.monotonic() + 120
             new_run = None
@@ -290,7 +286,7 @@ def walk(base: str, shots: Path | None) -> list[str]:
                 time.sleep(0.5)
             check(new_run is not None, "B2: the check did not finish within 120 s")
             if new_run:
-                check(new_run["dataset"] == "test" and new_run["run_by"] == "qa-browser"
+                check(new_run["dataset"] == "test" and new_run["run_by"] == "qa.smoke@example.com"
                       and new_run["status"] == "COMPLETED", f"B2: new run {new_run}")
                 try:
                     page.get_by_role("heading", name="Your check is ready").wait_for(timeout=20000)

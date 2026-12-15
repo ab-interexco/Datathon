@@ -33,6 +33,7 @@ from b6_smoke import (OFFICIAL_RUN_IDS, PROJECT_ROOT, REAL_FOLDERS, Server, arch
                       scratch, snapshot)
 
 TEST_ID = "RUN-20261214-152922-test-592b"
+EMAIL = "qa.final@example.com"
 NOTE = "Each alert is a possible issue, not a proven mistake – you decide."
 REF_LINES = (PROJECT_ROOT / "data" / "reference" / "reference_v1.csv").read_text(encoding="utf-8").splitlines()
 
@@ -52,6 +53,8 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
         ctx = browser.new_context(viewport={"width": 1280, "height": 900}, accept_downloads=True)
+        from signin_helper import sign_in
+        sign_in(ctx, base, EMAIL)  # D-065
         page = ctx.new_page()
         page.on("console", lambda m: console_errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
         page.on("pageerror", lambda e: console_errors.append(f"pageerror: {e}"))
@@ -84,10 +87,9 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
         def start_check():
             page.goto(base + "/", wait_until="networkidle")
             page.locator("label", has_text="Original data").first.click()
-            page.locator("#run-by").fill("qa-final")
             page.get_by_role("button", name="Start the check").click()
             page.get_by_role("heading", name="Your check is ready").wait_for(timeout=120000)
-            run = next(r for r in get_json(f"{base}/api/runs") if r["run_by"] == "qa-final" and r["dataset"] == "reference")
+            run = next(r for r in get_json(f"{base}/api/runs") if r["run_by"] == EMAIL and r["dataset"] == "reference")
             state["run"] = run["run_id"]
             check(run["status"] == "COMPLETED" and run["alerts_total"] == 61 and run["completion_pct"] == 100,
                   f"start: new run {run}")
@@ -124,13 +126,13 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
             save.click()
             page.locator("#f-status-error").wait_for(state="visible", timeout=10000)
             cards.filter(has_text="Real problem").click()
-            for f in ("reviewer_id", "reason", "proposed_action"):
+            check(page.locator("#f-reviewer_id").count() == 0, "decide: name field still asked (D-065)")
+            for f in ("reason", "proposed_action"):
                 page.locator(f"#f-{f}").fill("")
             save.click()
             page.locator("#f-proposed_action-error").wait_for(state="visible", timeout=10000)
             check(not reviews.exists(), "decide: a refused decision was written")
             shot("3_refused")
-            page.locator("#f-reviewer_id").fill("qa-final")
             page.locator("#f-reason").fill("QA final walk")
             page.locator("#f-proposed_action").fill("QA ask the source")
             save.click()
@@ -144,7 +146,6 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
             page.goto(base + "/decide", wait_until="networkidle")
             page.locator("#close-title").wait_for(state="visible", timeout=15000)
             check(wait_text("60 alerts are still not decided"), "D-058: undecided count (60) not shown on the close card")
-            page.locator("#closed-by").fill("qa-final")
             page.get_by_role("button", name="Close the review and update the proof folder").click()
             check(wait_text("version 2", 60000), "close review: version 2 not reported")
             check((sc["runs"] / rid / "evidence_v2" / "completeness.json").is_file(), "close review: evidence_v2 missing")
@@ -160,7 +161,6 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
             check(ring.count() == 1 and "100" in (ring.get_attribute("aria-label") or ""), "proof: v2 not 100 %")
             page.get_by_role("button", name="Check the files").click()
             check(wait_text("Every file matches its fingerprint"), "proof: verify did not pass")
-            page.locator("#replay-by").fill("qa-final")
             page.get_by_role("button", name="Run it again").click()
             check(wait_text("61 of 61", 120000), "proof: run again not '61 of 61' identical")
             shot("5_proof")
@@ -185,7 +185,6 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
         def import_file():
             page.goto(base + "/", wait_until="networkidle")
             page.locator("label", has_text="Your own file").first.click()
-            page.locator("#run-by").fill("qa-final")
             page.locator("#import-file").set_input_files(files=[{"name": "notes.txt", "mimeType": "text/plain",
                                                                    "buffer": b"hello"}])
             check(wait_text("The file was not imported.") and wait_text("Only these file types can be imported: .csv."),
@@ -203,7 +202,7 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
             page.get_by_role("heading", name="Your check is ready").wait_for(timeout=120000)
             check(wait_text("Your file has 5 rows; AEGIS expected 1,188"), "LoadNote: '5 rows; AEGIS expected 1,188' missing")
             check(wait_text("5 rows received, 1188 expected"), "LoadNote: LD-04 text missing")
-            imp = next(r for r in get_json(f"{base}/api/runs?dataset=imported") if r["run_by"] == "qa-final")
+            imp = next(r for r in get_json(f"{base}/api/runs?dataset=imported") if r["run_by"] == EMAIL)
             state["imp_run"] = imp["run_id"]
             check(imp.get("import_file_name") == "five rows.csv", f"import: run file name {imp.get('import_file_name')}")
             shot("7c_import_result")
@@ -236,7 +235,8 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
                    "evidence.retention_years")  # the 16 settings missing in D-14
             for prm in d14:
                 check(prm in opts, f"D-14: setting {prm} not offered")
-            check(page.locator("#chg-approved").count() == 1, "D-14: 'Approved by' field missing")
+            check(page.locator("#chg-approved").count() == 0 and page.locator("#chg-by").count() == 0,
+                  "D-065: 'Approved by' / name field still asked (the email is requester and approver)")
             info.append(f"D-14: the change form offers {len([o for o in opts if o])} settings")
             page.locator("summary", has_text="list of controls").first.click()
             page.locator("#control-search").fill("DT-03")
@@ -255,13 +255,12 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
             n_before = len(get_json(f"{base}/api/reviewer-time/sessions"))
             for i in range(10):
                 boxes.nth(i).check()
-            page.locator("#rt-who").fill("qa-final")
             page.get_by_role("button", name="Set up and begin").click()
             page.wait_for_function("n => fetch('/api/reviewer-time/sessions').then(r => r.json()).then(x => x.length > n)",
                                    arg=n_before, timeout=15000)
             ses = get_json(f"{base}/api/reviewer-time/sessions")
-            new = [x for x in ses if x.get("reviewer_id") == "qa-final"]
-            check(len(new) == 1, f"D-15: {len(new)} sessions by qa-final after a manual choice")
+            new = [x for x in ses if x.get("reviewer_id") == EMAIL]
+            check(len(new) == 1, f"D-15: {len(new)} sessions by the signed-in email after a manual choice")
             if new:
                 full = get_json(f"{base}/api/reviewer-time/sessions/{new[0]['session_id']}")["session"]
                 check(full.get("run_id") == TEST_ID, f"D-15: session on {full.get('run_id')}, chosen {TEST_ID}")

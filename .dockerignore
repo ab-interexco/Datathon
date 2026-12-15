@@ -31,3 +31,6 @@ app/
 AEGIS_prototype_v1.8/
 .vscode/
 .streamlit/
+
+secrets.local.env
+*.local.env

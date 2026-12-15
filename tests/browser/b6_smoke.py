@@ -48,6 +48,7 @@ from b4_smoke import post_json  # noqa: E402
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REF_ID = "RUN-20261214-152919-reference-539c"
 TEST_ID = "RUN-20261214-152922-test-592b"
+EMAIL = "qa.b6@example.com"
 REAL_FOLDERS = ["runs", "config", "governance", "reviewer_time"]
 # the three official runs: the only runs copied into scratch folders and compared byte for byte
 OFFICIAL_RUN_IDS = [REF_ID, TEST_ID, "RUN-20261214-152928-reference-7c3d"]
@@ -226,10 +227,15 @@ def walk(base: str, sc: dict, code_root: Path, shots: Path | None) -> list[str]:
     new_run = start_practice_run(base)
     check(new_run is not None, "setup: new practice run did not complete")
     cfg_before = snapshot(code_root / "config")
+    have = sorted(tuple(int(x) for x in f.stem.rsplit("_v", 1)[1].split("."))
+                  for f in (code_root / "config").glob("profile_bis_credit_v*.yaml"))
+    NEW_V = f"{have[-1][0]}.{have[-1][1] + 1}"  # next free settings version (v1.1 = M5 profile)
 
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
         ctx = browser.new_context(viewport={"width": 1280, "height": 900}, accept_downloads=True)
+        from signin_helper import sign_in
+        sign_in(ctx, base, EMAIL)  # D-065: every record names this email
         ctx.add_init_script(f"if (!window.localStorage.getItem('aegis.selectedRun')) "
                             f"window.localStorage.setItem('aegis.selectedRun', '{TEST_ID}');")
         page = ctx.new_page()
@@ -292,17 +298,17 @@ def walk(base: str, sc: dict, code_root: Path, shots: Path | None) -> list[str]:
             btn = page.get_by_role("button", name="Lock the answers")
             try:
                 btn.wait_for(state="visible", timeout=15000)
-                page.locator("#lock-by").fill("qa-b6-lock")
+                check(page.locator("#lock-by").count() == 0, "lock: a name field is still asked (D-065)")
                 btn.click()
                 check(wait_text("The alerts were locked"), "lock: locked chip not shown")
                 cmp = page.get_by_role("button", name="Open the answer card and compare")
                 cmp.wait_for(state="visible", timeout=10000)
                 check(cmp.is_enabled(), "lock: compare button not enabled after locking")
-                check("qa-b6-lock" in main.inner_text(), "lock: locked-by name not shown")
+                check(EMAIL in main.inner_text(), "lock: locked-by email not shown")
             except Exception as exc:  # noqa: BLE001
                 problems.append(f"lock flow: {exc}")
             fr = sc["runs"] / new_run / "frozen.json"
-            check(fr.is_file() and json.loads(fr.read_text(encoding="utf-8"))["frozen_by"] == "qa-b6-lock",
+            check(fr.is_file() and json.loads(fr.read_text(encoding="utf-8"))["frozen_by"] == EMAIL,
                   "lock: frozen.json not written by the browser action")
             check(not (sc["runs"] / new_run / "evaluation.json").exists(), "lock: evaluation.json exists (must not)")
             shot("practice_locked")
@@ -349,7 +355,7 @@ def walk(base: str, sc: dict, code_root: Path, shots: Path | None) -> list[str]:
             page.locator("#rt-run").wait_for(state="visible", timeout=15000)
             page.locator("#rt-run").select_option(TEST_ID)
             page.locator("#rt-n").fill("10")
-            page.locator("#rt-who").fill("qa-b6-timer")
+            check(page.locator("#rt-who").count() == 0, "timing: a name field is still asked (D-065)")
             page.locator("input[name='rt-order'][value='AB']").check()
             page.locator("input[name='rt-label'][value='rehearsal']").check()
             page.get_by_role("button", name="Set up and begin").click()
@@ -379,7 +385,7 @@ def walk(base: str, sc: dict, code_root: Path, shots: Path | None) -> list[str]:
             shot("timing_results")
             g = get_json(f"{base}/api/reviewer-time/sessions/{sid}")
             check(g["progress"] == {"A": 10, "B": 10}, f"timing: API progress {g['progress']}")
-            check(g["session"]["reviewer_id"] == "qa-b6-timer" and g["session"]["n_alerts"] == 10,
+            check(g["session"]["reviewer_id"] == EMAIL and g["session"]["n_alerts"] == 10,
                   "timing: session fields")
             check(all(d["seconds"] > 0 for d in g["latest"]), "timing: a decision has 0 seconds")
             check(len(get_json(f"{base}/api/reviewer-time/sessions")) == n_sessions + 1, "timing: session count")
@@ -415,13 +421,13 @@ def walk(base: str, sc: dict, code_root: Path, shots: Path | None) -> list[str]:
         try:
             page.locator("#chg-param").wait_for(state="visible", timeout=10000)
             check(page.locator("#chg-param").is_enabled(), "settings: change form disabled for Control owner")
-            check(page.locator("#rb-version").count() == 0 and
-                  wait_text("There is only one settings version (version 1.0), so there is nothing to go back to."),
-                  "settings: single-version roll-back note missing")
+            # profile v1.1 (M5, D-067) is in config/: the roll-back form lists every other version
+            check(page.locator("#rb-version").count() == 1, "settings: roll-back form missing")
+            check(page.locator("#chg-by").count() == 0 and page.locator("#chg-approved").count() == 0
+                  and page.locator("#rb-by").count() == 0, "settings: a name / approved-by field is still asked (D-065)")
             page.locator("#chg-param").select_option("detection.robust_z.threshold")
             page.locator("#chg-value").fill("3.5")
             page.locator("#chg-reason").fill("QA B6 refused change")
-            page.locator("#chg-by").fill("qa-b6")
             page.get_by_role("button", name="Ask for this change").click()
             page.locator("#chg-value-error").wait_for(state="visible", timeout=30000)
             got = page.locator("#chg-value-error").inner_text().strip()
@@ -436,25 +442,25 @@ def walk(base: str, sc: dict, code_root: Path, shots: Path | None) -> list[str]:
                 page.locator("#chg-param").select_option("detection.robust_z.threshold")
                 page.locator("#chg-value").fill("4.0")
                 page.locator("#chg-reason").fill("QA B6 browser change")
-                page.locator("#chg-by").fill("qa-b6")
                 page.get_by_role("button", name="Ask for this change").click()
                 check(wait_text("now in use", 120000), "settings: successful change not reported as in use")
-                check("version 1.0 → 1.1" in main.inner_text(), "settings: version 1.0 -> 1.1 not shown")
+                check(f"version 1.0 → {NEW_V}" in main.inner_text(), f"settings: version 1.0 -> {NEW_V} not shown")
                 shot("settings_change_done")
                 page.locator("#rb-version").wait_for(state="visible", timeout=15000)
                 page.locator("#rb-version").select_option("1.0")
-                page.locator("#rb-by").fill("qa-b6")
                 page.locator("#rb-reason").fill("QA B6 roll back")
                 page.locator("section[aria-labelledby='rollback-title'] button[type='submit']").click()
                 check(wait_text("Version 1.0 is now active."), "settings: roll-back message missing")
                 log = (sc["gov"] / "change_log.jsonl").read_text(encoding="utf-8").splitlines()
                 act = (sc["gov"] / "active_profile.jsonl").read_text(encoding="utf-8").splitlines()
-                check(len(log) == 1 and json.loads(log[0])["new_version"] == "1.1", "settings: change log")
-                check([json.loads(x)["version"] for x in act] == ["1.1", "1.0"], f"settings: active records {act}")
+                check(len(log) == 1 and json.loads(log[0])["new_version"] == NEW_V
+                      and json.loads(log[0])["requested_by"] == EMAIL == json.loads(log[0])["approved_by"],
+                      "settings: change log (version, requested/approved by the email)")
+                check([json.loads(x)["version"] for x in act] == [NEW_V, "1.0"], f"settings: active records {act}")
                 after = snapshot(code_root / "config")
                 check({k: after.get(k) for k in cfg_before} == cfg_before
-                      and sorted(set(after) - set(cfg_before)) == ["profile_bis_credit_v1.1.yaml"],
-                      "settings: config/ not (only) extended with v1.1")
+                      and sorted(set(after) - set(cfg_before)) == [f"profile_bis_credit_v{NEW_V}.yaml"],
+                      f"settings: config/ not (only) extended with v{NEW_V}")
                 shot("settings_rolled_back")
             except Exception as exc:  # noqa: BLE001
                 problems.append(f"settings change/roll-back flow: {exc}")

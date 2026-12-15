@@ -67,6 +67,8 @@ def walk(base: str, runs: Path, shots: Path | None) -> list[str]:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
         ctx = browser.new_context(viewport={"width": 1280, "height": 900}, accept_downloads=True)
+        from signin_helper import sign_in
+        sign_in(ctx, base, "qa.smoke@example.com")  # D-065
         ctx.add_init_script(f"window.localStorage.setItem('aegis.selectedRun', '{REF_ID}');")
         page = ctx.new_page()
         page.on("console", lambda m: console_errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
@@ -132,7 +134,7 @@ def walk(base: str, runs: Path, shots: Path | None) -> list[str]:
             problems.append("verify: restored copy not reported intact")
 
         # ---- 4. replay live
-        page.locator("#replay-by").fill("qa-b5")
+        check(page.locator("#replay-by").count() == 0, "replay: a name field is still asked (D-065)")
         page.get_by_role("button", name="Run it again").click()
         saw_running = False
         try:

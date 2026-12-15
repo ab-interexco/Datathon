@@ -35,6 +35,8 @@ PASSCODE = "qa-Online-" + secrets.token_hex(6)
 SENTINEL = "QA-SENTINEL-" + secrets.token_hex(6)
 TEST_ID = "RUN-20261214-152922-test-592b"
 REF_ID = "RUN-20261214-152919-reference-539c"
+EMAIL = "qa.online@example.com"
+MASKED = "q***@example.com"
 BANNER = "Online demo – changes are temporary. Anyone can look; editing needs the team passcode."
 
 
@@ -136,6 +138,17 @@ def walk(base: str, shots: Path | None, wait_brake: int) -> list[str]:
 
         time.sleep(wait_brake)  # the global brake from the raw checks must be over before unlocking
         aid = None
+        # ---- D-065 sign-in gate: nothing is shown before sign-in; the sign-in page returns to the page asked for
+        page.goto(base + "/alerts", wait_until="networkidle")
+        check("/sign-in" in page.url and "next=%2Falerts" in page.url, f"sign-in gate: not sent to sign-in ({page.url})")
+        csp_events("/sign-in")
+        page.locator("#signin-email").fill(EMAIL.upper() + "  ")  # trimmed + lower case by the server
+        page.locator("main button[type='submit']").click()
+        page.wait_for_url(lambda u: u.rstrip("/").endswith("/alerts"), timeout=15000)
+        ic = [c for c in ctx.cookies() if c["name"] == "aegis_identity"]
+        check(len(ic) == 1 and ic[0]["httpOnly"] and ic[0]["secure"] and ic[0]["sameSite"] == "Strict",
+              f"identity cookie flags online {ic}")
+        check(EMAIL in page.locator("header").first.inner_text(), "top bar: own email not shown in full")
         for route in list(ROUTES) + ["/alerts", "/decide"]:
             page.goto(base + route, wait_until="networkidle")
             time.sleep(0.5)
@@ -161,7 +174,7 @@ def walk(base: str, shots: Path | None, wait_brake: int) -> list[str]:
         save = page.get_by_role("button", name="Save my decision")
         save.wait_for(state="visible", timeout=15000)
         page.locator("[role='radiogroup'] label").filter(has_text="Normal movement").click()
-        page.locator("#f-reviewer_id").fill("qa-online")
+        check(page.locator("#f-reviewer_id").count() == 0, "decide: name field still asked online (D-065)")
         page.locator("#f-reason").fill("QA online")
         page.locator("#f-why_valid").fill("QA online")
         save.click()
@@ -198,6 +211,24 @@ def walk(base: str, shots: Path | None, wait_brake: int) -> list[str]:
             except Exception:  # noqa: BLE001
                 problems.append("decision not saved after unlocking")
             csp_events("decide after unlock")
+            # masking (D-065): another signed-in visitor sees a***@domain, the author sees the full address
+            other = browser.new_context(viewport={"width": 1280, "height": 900})
+            other.add_init_script(f"window.localStorage.setItem('aegis.selectedRun', '{REF_ID}');")
+            from signin_helper import sign_in
+            sign_in(other, base, "zz.other@example.com")
+            op = other.new_page()
+            op.goto(base + "/decide/" + aid.replace("/", "%2F"), wait_until="networkidle")
+            try:
+                op.locator("section[aria-labelledby='history-title'] li").first.wait_for(timeout=15000)
+            except Exception:  # noqa: BLE001
+                problems.append("masking: decision history not shown to another visitor")
+            ot = op.locator("main").inner_text()
+            check(EMAIL not in ot and MASKED in ot, f"masking: other visitor sees {'full' if EMAIL in ot else 'no'} address")
+            own = page.locator("main").inner_text()
+            check(EMAIL in own, "masking: author does not see own address in full")
+            if shots:
+                op.screenshot(path=str(shots / "online_masked_for_other.png"), full_page=True)
+            other.close()
             if shots:
                 page.screenshot(path=str(shots / "online_saved.png"), full_page=True)
             # a new practice check, locked (frozen) online; Compare is refused (no answer card on the server)
