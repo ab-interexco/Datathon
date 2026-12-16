@@ -44,3 +44,9 @@ users/
 .env
 deploy/.env
 users/
+
+# Training notebooks (documentation only, not needed to run the app)
+models/training/
+
+# Submission package (D-090)
+livrables/

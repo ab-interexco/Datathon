@@ -31,3 +31,6 @@ users/
 .env
 deploy/.env
 !deploy/.env.example
+
+# Submission package (D-090): generated, large, partner logos; not in the public repo
+livrables/

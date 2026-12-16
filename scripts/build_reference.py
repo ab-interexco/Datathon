@@ -6,6 +6,7 @@ What it does, in order:
    Stops if any hash differs.
 3. Reads each zip member directly in memory (nothing is extracted, data/raw/ is never modified).
 4. Cleans headers (text before ":") and codes (text before ": "), drops rows with empty TIME_PERIOD.
+   The BIS format rules are shared with the web import: aegis/data/bis_flat.py.
 5. Applies the series filters, countries and period window of the profile.
 6. Writes the tidy file (columns of SRS 7.1, sorted by series_id then period, values exactly as in
    the source text) and its meta JSON (docs/INTERFACES.md section 1).
@@ -32,13 +33,18 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yaml
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from aegis.data.bis_flat import (COUNTRY_COLUMN, PERIOD_COLUMN, VALUE_COLUMN, clean_cell,  # noqa: E402
+                                 clean_header, quarter_index)
+
 GENERATOR_VERSION = "1.0"
 SCHEMA_VERSION = "1.0"
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PROFILE = PROJECT_ROOT / "config" / "profile_bis_credit_v1.0.yaml"
 DEFAULT_APP_SETTINGS = PROJECT_ROOT / "config" / "app_settings_v1.0.yaml"
 SOURCE_RECORD = PROJECT_ROOT / "data" / "raw" / "SOURCE_RECORD.md"
-PERIOD_RE = re.compile(r"^(\d{4})-Q([1-4])$")
 
 
 class BuildError(Exception):
@@ -63,10 +69,10 @@ def rel(path: Path) -> str:
 
 
 def period_index(period: str) -> int:
-    m = PERIOD_RE.match(period)
-    if not m:
+    idx = quarter_index(period)
+    if idx is None:
         raise BuildError(f"Invalid period '{period}' (expected YYYY-Qn).")
-    return int(m.group(1)) * 4 + int(m.group(2)) - 1
+    return idx
 
 
 def load_yaml(path: Path) -> dict:
@@ -118,13 +124,10 @@ def read_bis_zip(path: Path, member: str) -> pd.DataFrame:
         with zf.open(member) as fh:
             df = pd.read_csv(io.TextIOWrapper(fh, encoding="utf-8"), dtype=str,
                              keep_default_na=False, na_filter=False)
-    df.columns = [c.split(":", 1)[0].strip() for c in df.columns]
+    df.columns = [clean_header(c) for c in df.columns]
     for col in df.columns:
-        if col in ("TIME_PERIOD", "OBS_VALUE"):
-            df[col] = df[col].str.strip()
-        else:
-            df[col] = df[col].str.split(": ", n=1).str[0].str.strip()
-    return df[df["TIME_PERIOD"] != ""].copy()
+        df[col] = df[col].map(lambda v, c=col: clean_cell(c, v))
+    return df[df[PERIOD_COLUMN] != ""].copy()
 
 
 def format_value(x: float, decimals: int) -> str:
@@ -150,18 +153,18 @@ def build(profile: dict, sources: list[dict]) -> tuple[pd.DataFrame, dict]:
             s = src_by_ds[ds]
             raw_cache[ds] = read_bis_zip(PROJECT_ROOT / s["file"], s["member"])
         df = raw_cache[ds]
-        mask = df["BORROWERS_CTY"].isin(list(countries))
+        mask = df[COUNTRY_COLUMN].isin(list(countries))
         for col, val in spec["filters"].items():
             if col not in df.columns:
                 raise BuildError(f"Filter column {col} not found in {ds}")
             mask &= df[col] == str(val)
         sel = df[mask].copy()
-        sel["_pi"] = sel["TIME_PERIOD"].map(period_index)
+        sel["_pi"] = sel[PERIOD_COLUMN].map(period_index)
         sel = sel[(sel["_pi"] >= i_first) & (sel["_pi"] <= i_last)]
 
         src_unit = {}
-        for c in sorted(sel["BORROWERS_CTY"].unique()):
-            part = sel[sel["BORROWERS_CTY"] == c]
+        for c in sorted(sel[COUNTRY_COLUMN].unique()):
+            part = sel[sel[COUNTRY_COLUMN] == c]
             src_unit[c] = {
                 "UNIT_MEASURE": sorted(part["UNIT_MEASURE"].unique().tolist()) if "UNIT_MEASURE" in part else [],
                 "UNIT_MULT": sorted(part["UNIT_MULT"].unique().tolist()) if "UNIT_MULT" in part else [],
@@ -174,13 +177,13 @@ def build(profile: dict, sources: list[dict]) -> tuple[pd.DataFrame, dict]:
             "source_units_by_country": src_unit,
         }
         frames.append(pd.DataFrame({
-            "series_id": sel["BORROWERS_CTY"] + "." + series,
-            "country": sel["BORROWERS_CTY"],
+            "series_id": sel[COUNTRY_COLUMN] + "." + series,
+            "country": sel[COUNTRY_COLUMN],
             "series": series,
             "source_dataset": ds,
             "unit": spec["unit"],
-            "period": sel["TIME_PERIOD"],
-            "value": sel["OBS_VALUE"],
+            "period": sel[PERIOD_COLUMN],
+            "value": sel[VALUE_COLUMN],
         }))
     out = pd.concat(frames, ignore_index=True)
     out = out.sort_values(["series_id", "period"], kind="mergesort").reset_index(drop=True)

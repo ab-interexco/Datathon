@@ -164,8 +164,11 @@ def test_D060_template_and_empty_list(sc) -> None:
     imp = [d for d in ds if d["key"] == "imported"]
     assert len(imp) == 1 and imp[0]["kind"] == "import" and ds[-1]["key"] == "imported"
     assert imp[0]["imports_count"] == 0 and imp[0]["latest_import"] is None and imp[0]["file_found"] is False
-    assert imp[0]["required_columns"] == REQUIRED and imp[0]["allowed_extensions"] == [".csv"]
+    assert imp[0]["required_columns"] == REQUIRED and imp[0]["allowed_extensions"] == [".csv", ".zip"]  # settings v1.1 (BIS import)
     assert imp[0]["max_bytes"] == 10 * 1024 * 1024
+    assert imp[0]["description"] == ("Your own file: the AEGIS template, or the WS_TC / WS_CREDIT_GAP files "
+                                     "downloaded from the BIS data portal (.zip or .csv, several at once).")
+    assert imp[0]["bis_limits"] == {"max_files": 4, "max_zip_bytes": 20971520, "max_csv_bytes": 104857600}
 
 
 # =========================================================================== renamed copy of reference
@@ -276,9 +279,9 @@ def _latin1_bytes() -> bytes:
 
 CASES = [
     # (file name, bytes, field, message)
-    ("data.txt", REF_BYTES, "file", "Only these file types can be imported: .csv."),
-    ("data.xlsx", REF_BYTES, "file", "Only these file types can be imported: .csv."),
-    ("data", REF_BYTES, "file", "Only these file types can be imported: .csv."),
+    ("data.txt", REF_BYTES, "file", "Only these file types can be imported: .csv, .zip."),
+    ("data.xlsx", REF_BYTES, "file", "Only these file types can be imported: .csv, .zip."),
+    ("data", REF_BYTES, "file", "Only these file types can be imported: .csv, .zip."),
     ("empty.csv", b"", "file", "The file is empty."),
     ("blank.csv", b"\n\n  \n", "file", "The file is empty."),
     ("header_only.csv", (REF_LINES[0] + "\n").encode(), "file", "The file has column names but no data rows."),

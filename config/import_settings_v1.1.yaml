@@ -1,0 +1,37 @@
+# AEGIS "Import new data" settings v1.1 (V2: raw BIS downloads accepted). Owner: data-engineer.
+# v1.0 is kept unchanged (rule 4). v1.1 is the default read by api/imports_view.py (DEFAULT_SETTINGS);
+# tests can point elsewhere with AEGIS_IMPORT_SETTINGS (this file) and AEGIS_IMPORTS_DIR (the folder).
+#
+# What changed from v1.0:
+#   - .zip accepted, and one OR SEVERAL files in the same import (section bis below);
+#   - a file downloaded from the BIS data portal (flat CSV, WS_TC / WS_CREDIT_GAP, as .zip or the .csv
+#     inside) is converted by aegis/data/bis_flat.py into the AEGIS 7-column table with the ACTIVE
+#     profile's series filters, countries and period window, then saved like any import.
+# An AEGIS-format file (the template) is still saved byte for byte, with the v1.0 checks and limits.
+# Without the bis section (e.g. v1.0) only one AEGIS-format .csv per import is accepted, as before.
+
+import_settings:
+  version: "1.1"
+  folder: data/imported            # saved imports: <name>_<YYYYMMDD-HHMMSS>.csv + .meta.json, never overwritten
+  allowed_extensions: [.csv, .zip]
+  max_bytes: 10485760              # 10 MB: an AEGIS-format CSV (read in memory for its pre-check), as in v1.0
+  encoding: utf-8                  # a UTF-8 byte order mark (BOM) is tolerated
+  required_columns: [series_id, country, series, source_dataset, unit, period, value]
+  max_name_chars: 40               # length kept from the original file name in the saved name
+  template_rows: 3
+  template_dataset: reference
+  dataset_key: imported
+  downloadable_datasets: [reference]
+
+  # Raw BIS downloads (flat CSV). The converter streams row by row and keeps only the rows of the
+  # profile (about 1,200), so a 75 MB CSV needs about 1 MB of memory. Uploaded originals are NOT kept:
+  # their names, sizes and SHA-256 are written in the import's .meta.json.
+  bis:
+    max_files: 4                   # files in one import (typically WS_TC + WS_CREDIT_GAP)
+    max_zip_bytes: 20971520        # 20 MB per uploaded .zip (WS_TC zip: 1.8 MB, WS_CREDIT_GAP zip: 0.25 MB)
+    max_csv_bytes: 104857600       # 100 MB per uploaded BIS .csv (WS_TC unzipped: 75 MB); an AEGIS-format CSV keeps max_bytes
+    max_unzipped_bytes: 157286400  # 150 MB: declared size of all .csv members of one zip (zip bomb guard)
+    max_zip_members: 10            # entries in one zip (folders and non-CSV files are ignored but counted)
+    max_header_bytes: 65536        # the first line read to recognise the format
+    # Plain words for the import notes ("Only credit and ratio series were found; ...").
+    series_words: {CREDIT: credit, RATIO: ratio, GAP: credit gap}
