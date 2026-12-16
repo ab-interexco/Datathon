@@ -906,6 +906,13 @@ def archive_copy(tmp_path_factory):
     app = root / "config" / "app_settings_v1.0.yaml"
     app.write_text(re.sub(r"(?m)^default_profile:.*$", "default_profile: config/profile_bis_credit_v1.0.yaml",
                           app.read_text(encoding="utf-8"), count=1), encoding="utf-8")
+    # The suite's scratch accounts settings (conftest, AEGIS_ACCOUNTS_SETTINGS) come from the WORKING TREE
+    # and name its roles file (roles_v1.1.yaml since D-088). Before that file is committed, HEAD lacks it:
+    # copy the missing accounts/roles settings files so the archived server can read the roles (QA gate 16 Dec).
+    for pattern in ("roles_v*.yaml", "accounts_settings_v*.yaml"):
+        for f in (PROJECT_ROOT / "config").glob(pattern):
+            if not (root / "config" / f.name).exists():
+                shutil.copy2(f, root / "config" / f.name)
     return root
 
 

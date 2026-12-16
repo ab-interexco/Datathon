@@ -1,0 +1,142 @@
+# AEGIS model service settings (decision D-074). Owner: pipeline-engineer. Read by api/model_service.py only.
+#
+# AEGIS's server can ask the team's own model service (XLM-R controls sorter, XGBoost plausibility and
+# volume-stability models) for an "experimental model opinion" on one alert or on a run's data quality.
+# The opinion is SHOWN ONLY: it never changes alert scores, severity, runs, evidence completeness rules
+# or the evaluation. Calls are made only by the AEGIS server, never from the browser.
+# Every call is appended to runs/<run_id>/model_opinions.jsonl (append-only evidence; never the key).
+# Off on the online demo (public mode) unless enabled_in_public_mode is true.
+#
+# The API key is NEVER written here: only the name of the environment variable, and the name of the
+# git-ignored file the user creates (KEY=VALUE lines) that is read only when the variable is not set.
+# Deployment (Docker, same VPS as the service): set AEGIS_MODEL_API_KEY in the container, and
+# AEGIS_MODEL_SERVICE_URL / AEGIS_MODEL_SERVICE_PREFIX to reach the service on the internal network
+# (e.g. http://aegis-api:8090 with an empty prefix if the service answers at its root). A whole other
+# settings file can be used with AEGIS_MODEL_SERVICE_SETTINGS=<path>.
+# A change to these settings creates a new version file (v1.3, ...); this file is not edited once used.
+#
+# v1.1 (2026-12-15, V2 product decision): v1.0 + enabled_in_public_mode true (in v2, accounts and roles
+# protect the app: asking needs the permission model.ask of config/roles_v1.0.yaml) + the 'model is
+# unsure' hint for the controls sorter (controls.unsure_below_pct, unsure_hint). v1.0 is kept unchanged.
+#
+# v1.2 (2026-12-15, decision D-084): v1.1 + the block llm: the team's fine-tuned language model
+# (Ollama aegis-ministral:v2) as a third experimental opinion on one alert, on click only, as a
+# background job. OFF on practice-data (test) runs. v1.1 is kept unchanged.
+#
+# v1.3 (2026-12-15, decision D-085, user request): v1.2 + the language model also answers on
+# practice-data (test) runs. Its answer is shown only, never read by the evaluation; the official
+# practice run was frozen and evaluated before. v1.2 is kept unchanged.
+#
+# v1.4 (2026-12-16, decision D-087, user request): v1.3 + llm.languages: every language model question
+# carries the screen's language (fr / en). fr = exactly the v1.3 request (no system message: the server's
+# own French Modelfile prompt, as the team tuned it). en = an English system message (it replaces the
+# Modelfile prompt; tested on the real server: asking for English in the user message alone does not work).
+# The English prompt is exactly the one of the training data; no user suffix (as in training). v1.3 kept unchanged.
+
+model_service_settings:
+  version: "1.4"
+  enabled: true                        # false = switched off (status "switched off in the settings")
+  enabled_in_public_mode: true         # v2: shown on the deployed server; permission model.ask decides who may ask
+  base_url: https://ia.blueseatra.com      # scheme + host (+ port); env override: base_url_env
+  base_url_env: AEGIS_MODEL_SERVICE_URL
+  path_prefix: /aegis                      # path before /health, /models, /predict/...; env override: path_prefix_env (empty = root)
+  path_prefix_env: AEGIS_MODEL_SERVICE_PREFIX
+  api_key_env: AEGIS_MODEL_API_KEY
+  api_key_header: X-Api-Key
+  secrets_file: secrets.local.env      # project-root file, git-ignored; read only if the variable is unset
+  connect_timeout_seconds: 5
+  read_timeout_seconds: 30
+  max_retries: 1                       # extra attempts on "cannot connect" only (never on a refused key)
+  models_cache_seconds: 600            # how long the /models answer (model versions) is reused
+  log_file: model_opinions.jsonl       # in the run folder, append-only
+  max_logged_answer_chars: 20000       # a non-JSON answer is logged up to this length
+
+  endpoints:
+    health: /health
+    models: /models
+    controls: /predict/controls
+    plausibility: /predict/plausibility
+    volume_stability: /predict/volume-stability
+
+  controls:
+    engine: xlmr                       # xlmr | tfidf | both
+    allowed_engines: [xlmr, tfidf, both]
+    top_k: 3
+    text_source: summary               # the alert's plain-English summary (stage 4) is sent
+    unsure_below_pct: 50               # top answer below this confidence (%) -> the plain hint below is shown
+    unsure_hint: "The model is unsure: no control stands out for this alert."
+
+  # Labels the service may answer with (an answer without one of them is "not usable")
+  plausibility_labels: [Plausible, Doubtful, Implausible]
+  volume_stability_labels: [Stable, Drifting, Broken]
+
+  # How AEGIS builds the inputs (docs/API.md section 14 lists every mapping and its source)
+  features:
+    credit_change: simple_pct          # simple_pct = 100 x (x_t / x_t-1 - 1) | log_pct = AEGIS M2 change 100 x ln(x_t / x_t-1)
+    ratio_change: relative_pct         # relative_pct = 100 x (r_t / r_t-1 - 1) | pp = difference in percentage points
+    z_kind: signed                     # signed = (change - median) / spread | absolute = the M2 score |change - median| / spread
+    missing_feature_policy: send_null  # send_null = a value AEGIS cannot compute is sent as null | skip_call = no call at all
+    drift_quarters: 4                  # drift_4q_pct compares the last quarter with the quarter this many quarters before
+
+  # Text shown on the screens (plain English)
+  label: "Experimental model opinion – for information only"
+  note: >-
+    This opinion comes from the team's own experimental models. Their training data is not yet
+    documented, so it does not change the alert, its score or severity, the evidence or the results.
+
+  # D-084: the team's fine-tuned language model (Ollama native API on the team's GPU server).
+  # The system prompt (the 31 controls) and temperature 0 are in the server's Modelfile: AEGIS sends only
+  # the user message below, built from ONE alert (public BIS data and AEGIS's own texts).
+  llm:
+    enabled: true
+    model: aegis-ministral:v2
+    api_key_env: MINISTRAL_MODEL_API_KEY   # its own key, never AEGIS_MODEL_API_KEY (they may differ after a rotation);
+                                       # env first, else the same secrets_file as above; header: api_key_header (X-Api-Key)
+    base_url: null                     # null = the model service base_url (and its env override), WITHOUT path_prefix
+    base_url_env: AEGIS_LLM_URL        # optional override for the deployment
+    chat_path: /api/chat               # no /aegis prefix
+    tags_path: /api/tags               # model list (name, digest) for the status check and the digest in the log
+    read_timeout_seconds: 150          # measured 34-49 s per answer on the GPU server
+    keep_alive: "30m"                  # sent in the chat body: Ollama keeps the model loaded between questions
+    transport_retries: 1               # extra attempts after a transport error ("could not be reached") only;
+                                       # never after a read timeout, a refused key or an HTTP error answer
+    transport_retry_pause_seconds: 3   # pause before the retry
+    allowed_datasets: [reference, imported, test]   # v1.3: test (practice data) added (D-085)
+    practice_datasets: []              # v1.3: none refused (D-085); v1.2 refused [test]
+    max_explanation_words: 80          # above it the answer is flagged, never cut
+    required_keys: [control_name, stage, nature, explanation, control_id, recommended_action]
+    max_logged_answer_chars: 20000     # raw answer kept in the log up to this length
+    languages:                         # v1.4 (D-087): answer language = the screen's language
+      allowed: [fr, en]
+      default: fr                      # when the request names no language (older screens)
+      refused: "The answer language must be one of: {allowed}."
+      fr:
+        system_prompt: null            # null = no system message: the server's own French Modelfile prompt
+        user_suffix: ""
+      en:                              # the exact English system prompt of the training data (744 bilingual
+                                       # examples, half with this prompt); no user suffix, as in training
+        system_prompt: 'You are AEGIS, a banking data quality and governance expert. Official 31-control catalogue: [LD-01:Schema | LD-02:Types and formats | LD-03:Source integrity | LD-04:Row count | LD-05:Data age | DQ-01:Completeness | DQ-02:Uniqueness | DQ-03:Validity | DQ-04:Timeliness | DQ-05:Reconciliation | DT-01:Unusual change | DT-02:Stale series | DT-03:Cross-series consistency | DT-04:Peer divergence | EX-01:Explanation completeness | RV-01:Review completeness | RV-02:Deferred follow-up | RV-03:Accepted-proposal sampling | EV-01:Evidence completeness | EV-02:Evidence blockers | EV-03:Integrity re-check | EV-04:Reproduction | HR-01:Payroll headcount and Human Resources system headcount | HR-02:Joiner and leaver consistency | HR-03:Personal data minimisation | FIN-01:Trial balance zero-sum | FIN-02:Intercompany reconciliation | FIN-03:Exchange rate validity | REG-01:Regulatory taxonomy | REG-02:Cross-template consistency | REG-03:Default value usage]. Classify the input and reply ONLY with a valid JSON object containing exact keys in this order: control_name, stage, nature, explanation (<= 80 words), control_id, recommended_action.'
+        user_suffix: ""
+    prompt_template: |
+      Country: {country}
+      Series: {series}
+      Quarter: {period}
+      Why AEGIS flagged it: {reason}. {factors}
+      AEGIS explanation: {summary}
+      Score {score} against a limit of {threshold}.
+      Which control applies and what should the reviewer do?
+    label: "Language model opinion (experimental) – for information only"
+    note: >-
+      This answer comes from the team's own fine-tuned language model (in the language of the screen). It can be wrong; it
+      does not change the alert, its score, the review or the evidence. A person decides.
+    practice_refusal: "The language model is not used on the validation data (known issues), so the detection validation stays independent."   # v1.4: product wording
+    dataset_refusal: "The language model is not used on this kind of data."
+    busy: "The language model is already answering a question. Please wait."
+    key_not_set: "The language model key is not set on this server."
+    switched_off: "The language model is switched off in the settings."
+    unreadable: "The model's answer could not be read."
+    timeout: "The language model took too long to answer. Please try again."
+    no_connection: "The language model could not be reached. Please try again later."
+    key_refused: "The language model server did not accept the access key. Ask the team to check it."
+    model_missing: "The language model named in the settings is not on the server."
+    service_error: "The language model server had a problem (HTTP {code}). Please try again later."

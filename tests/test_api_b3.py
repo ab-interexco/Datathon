@@ -38,7 +38,7 @@ OFFICIAL = {REF_ID: 61, TEST_ID: 82}
 STATUSES = ["New", "Confirmed anomaly", "Expected movement", "False positive", "Deferred"]
 ITEM_KEYS = {"alert_id", "rank", "severity", "country", "country_name", "series", "series_id", "period",
              "reason_code", "anomaly_code", "control_id", "method", "methods", "also_flagged", "score",
-             "threshold", "value", "expected_low", "expected_high", "summary", "explanation_status",
+             "threshold", "value", "expected_low", "expected_high", "summary", "summary_fr", "explanation_status",
              "group_id", "group_size", "review_status", "moved_back_next_quarter"}
 LIST_KEYS = {"run_id", "total", "filtered", "counts", "facets", "alerts"}
 DETAIL_KEYS = {"run_id", "alert", "item", "group", "model_evidence", "review", "chart"}

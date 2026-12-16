@@ -39,6 +39,7 @@ def role_allowed(role: Optional[str]) -> bool:
 # --------------------------------------------------------------------------- rules
 def review_rules(profile: Any, catalogue: Any = None) -> dict:
     """Body of GET /api/review-rules (from the profile and the aegis validator, as stored)."""
+    from aegis.pipeline.explain_fr import control_name_fr
     from aegis.pipeline.review import AUTOMATIC_STATUS, COMMON_REQUIRED, FIELD_LABELS, STATUS_REQUIRED
 
     statuses = list(profile.review.statuses)
@@ -48,7 +49,7 @@ def review_rules(profile: Any, catalogue: Any = None) -> dict:
         for c in getattr(catalogue, "controls", []) or []:
             cid = getattr(c, "id", None)
             if cid in ("RV-01", "RV-02"):
-                controls.append({"id": cid, "name": getattr(c, "name", None),
+                controls.append({"id": cid, "name": getattr(c, "name", None), "name_fr": control_name_fr(cid),
                                  "objective": getattr(c, "objective", None),
                                  "on_failure": getattr(c, "on_failure", None),
                                  "version": str(getattr(c, "version", "") or "") or None})

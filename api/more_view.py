@@ -133,9 +133,16 @@ def settings_payload(active: dict, profile: Any) -> dict:
 
 
 def catalogue_payload(cat: Any, path: Path) -> dict:
+    """Catalogue as stored; each control also gets ``name_fr`` (French display name from
+    config/french_texts_v1.0.yaml, decision D-086; null if none). The catalogue file is unchanged."""
+    from aegis.pipeline.explain_fr import control_names_fr
+
     d = cat.model_dump(mode="json")
+    names_fr = control_names_fr()
+    controls = [dict(c, name_fr=names_fr.get(str(c.get("id")))) if isinstance(c, dict) else c
+                for c in d.get("controls") or []]
     return views.json_safe({"file": Path(path).name, **(d.get("catalogue") or {}),
-                            "severity_levels": d.get("severity_levels"), "controls": d.get("controls") or []})
+                            "severity_levels": d.get("severity_levels"), "controls": controls})
 
 
 # --------------------------------------------------------------------------- message -> field

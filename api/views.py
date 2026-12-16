@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from aegis.pipeline import runs as aegis_runs
+from aegis.pipeline.explain_fr import control_name_fr
 
 log = logging.getLogger("aegis.api")
 
@@ -188,6 +189,7 @@ def run_detail(run_dir: Path, import_key: Optional[str] = None) -> dict:
             # load checks LD-01..05 as written by stage 1 (e.g. the LD-04 row-count warning)
             "expected_rows": stage1.get("expected_rows"),
             "load_checks": [{"control_id": c.get("control_id"), "name": c.get("name"),
+                             "name_fr": control_name_fr(c.get("control_id")),
                              "result": c.get("result"), "detail": c.get("detail")}
                             for c in (stage1.get("checks") or []) if isinstance(c, dict)],
             "warnings": [r.get("message") for r in log

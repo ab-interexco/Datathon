@@ -17,10 +17,21 @@ model, digest (from /api/tags), exact input text, raw answer, parsed fields, fla
 Never a key (both keys are scrubbed). Nothing else changes: no score, ranking, review or evidence rule reads it.
 On practice-data (test) runs too since settings v1.3 (D-085); v1.2 refused them (D-084).
 
-Settings: the ``llm`` block of config/model_service_settings_v1.3.yaml.
+Answer language (D-087, settings v1.4 ``llm.languages``): every question carries the screen's language
+(fr / en). French = exactly the request of v1.3 (no system message: the server's French Modelfile prompt).
+English = an English SYSTEM message (it replaces the Modelfile prompt; asking in the user message alone
+does not work) + a short user suffix. The log records lang and the system prompt's sha256; an answer that
+looks written in the other language is flagged "language_not_followed" (shown, never hidden).
+
+Control names in both languages (D-086): every answer served (also old ones read back from the log) gets
+control_name_en / control_name_fr / stage_en / stage_fr for its control_id, computed when served and never
+written to the log; the model's own fields stay as it wrote them.
+
+Settings: the ``llm`` block of config/model_service_settings_v1.4.yaml.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -140,6 +151,66 @@ def _dataset(run_dir: Path) -> Optional[str]:
     return str(ident.get("dataset")) if isinstance(ident, dict) and ident.get("dataset") else None
 
 
+# --------------------------------------------------------------------------- answer language (D-087)
+LANGUAGE_REFUSED = "The answer language must be one of: {allowed}."
+
+
+def languages(s: dict) -> dict:
+    """{allowed: [...], default: str, <lang>: {system_prompt, user_suffix}} from llm.languages. Without
+    the block (settings up to v1.3): French only behaviour for every language (no system message, no
+    suffix), fr and en accepted, default fr."""
+    m = llm_settings(s) or {}
+    lg = m.get("languages")
+    if not isinstance(lg, dict):
+        return {"allowed": ["fr", "en"], "default": "fr", "fr": {}, "en": {}}
+    allowed = [str(x).strip().lower() for x in lg.get("allowed") or [] if str(x).strip()]
+    out: dict[str, Any] = {"allowed": allowed, "default": str(lg.get("default") or (allowed or ["fr"])[0]).lower(),
+                           "refused": lg.get("refused")}
+    for code in allowed:
+        out[code] = lg.get(code) if isinstance(lg.get(code), dict) else {}
+    return out
+
+
+def resolve_lang(s: dict, lang: Any) -> str:
+    """The answer language: the given one (fr / en, any case) or the default. Raises
+    ms.ModelServiceError(422) with a plain message for a language not allowed."""
+    lg = languages(s)
+    if lang is None or (isinstance(lang, str) and not lang.strip()):
+        return lg["default"]
+    code = str(lang).strip().lower()
+    if code not in lg["allowed"]:
+        msg = str(lg.get("refused") or LANGUAGE_REFUSED).format(allowed=", ".join(lg["allowed"]))
+        raise ms.ModelServiceError(422, msg)
+    return code
+
+
+def lang_request(s: dict, lang: str) -> tuple[Optional[str], str]:
+    """(system prompt or None, user suffix) for this language."""
+    spec = languages(s).get(lang) or {}
+    sp = spec.get("system_prompt")
+    sp = str(sp).strip() if isinstance(sp, str) and sp.strip() else None
+    suffix = spec.get("user_suffix")
+    return sp, (str(suffix).strip() if isinstance(suffix, str) else "")
+
+
+_FR_WORDS = {"le", "la", "les", "des", "du", "de", "est", "et", "une", "un", "pour", "dans", "avec", "sur", "que",
+             "qui", "pas", "ce", "cette", "au", "aux", "en", "ou", "par", "il", "sont", "être", "vérifier"}
+_EN_WORDS = {"the", "and", "is", "of", "to", "with", "for", "this", "that", "should", "are", "be", "in",
+             "check", "data", "it", "was", "which", "from", "by", "an", "has", "not"}
+
+
+def looks_like(text: str) -> Optional[str]:
+    """'fr', 'en' or None (not clear) - a simple heuristic on common words and French accents."""
+    words = re.findall(r"[a-zàâäçéèêëîïôöùûüÿœ']+", str(text or "").lower())
+    fr = sum(1 for w in words if w in _FR_WORDS) + sum(1 for w in words if re.search(r"[àâçéèêëîïôùûœ]", w))
+    en = sum(1 for w in words if w in _EN_WORDS)
+    if fr >= 3 and fr > 2 * en:
+        return "fr"
+    if en >= 3 and en > 2 * fr:
+        return "en"
+    return None
+
+
 # --------------------------------------------------------------------------- input text
 def _fmt(x: Any, nd: int = 2) -> str:
     v = ms._num(x)
@@ -230,9 +301,10 @@ def _retryable(exc: Exception) -> bool:
     return isinstance(exc, httpx.TransportError) and not isinstance(exc, httpx.TimeoutException)
 
 
-def _post_chat(client, s: dict, text: str, info: Optional[dict] = None) -> tuple[Any, float]:
+def _post_chat(client, s: dict, text: str, info: Optional[dict] = None,
+               system: Optional[str] = None) -> tuple[Any, float]:
     """(answer JSON, latency ms of the answered attempt). Body: model, stream false, keep_alive (settings),
-    the user message. One automatic retry (llm.transport_retries, after llm.transport_retry_pause_seconds)
+    the system message (only when ``system`` is given, D-087) and the user message. One automatic retry (llm.transport_retries, after llm.transport_retry_pause_seconds)
     on a transport error only; ``info["retried"]`` says whether it happened. Raises ms.ModelServiceError
     with the plain messages of the llm block."""
     import httpx  # noqa: PLC0415
@@ -240,8 +312,8 @@ def _post_chat(client, s: dict, text: str, info: Optional[dict] = None) -> tuple
     m = llm_settings(s) or {}
     info = info if info is not None else {}
     info.setdefault("retried", False)
-    body: dict[str, Any] = {"model": str(m["model"]), "stream": False,
-                            "messages": [{"role": "user", "content": text}]}
+    messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": text}]
+    body: dict[str, Any] = {"model": str(m["model"]), "stream": False, "messages": messages}
     if m.get("keep_alive") not in (None, ""):
         body["keep_alive"] = m["keep_alive"]
     retries = max(0, int(m.get("transport_retries") or 0))
@@ -362,8 +434,9 @@ class LlmJob:
                "alert_id": self.alert_id, "asked_by": self.asked_by, "created_at": self.created_at,
                "ended_at": self.ended_at}
         if self.status == DONE:
-            out["llm"] = self.llm
-            out["result"] = {"llm": self.llm}      # the UI reads "llm" or "result.llm"
+            llm = with_control_names(self.llm)
+            out["llm"] = llm
+            out["result"] = {"llm": llm}      # the UI reads "llm" or "result.llm"
         elif self.status == FAILED:
             out["detail"] = self.detail
         return out
@@ -379,8 +452,10 @@ def running_job() -> Optional[LlmJob]:
         return next((j for j in _jobs.values() if j.status == RUNNING), None)
 
 
-def start(run_dir: Path, alert_id: str, email: str, public: bool, *, wait: bool = False) -> LlmJob:
-    """Checks, then starts the background answer. Raises ms.ModelServiceError (403/404/409/503)."""
+def start(run_dir: Path, alert_id: str, email: str, public: bool, *, wait: bool = False,
+          lang: Optional[str] = None) -> LlmJob:
+    """Checks, then starts the background answer in ``lang`` (fr / en; None = the default of the settings).
+    Raises ms.ModelServiceError (403/404/409/422/503)."""
     from api import alerts_view  # noqa: PLC0415
 
     ok, reason, code = availability(run_dir, public)
@@ -388,6 +463,7 @@ def start(run_dir: Path, alert_id: str, email: str, public: bool, *, wait: bool 
         raise ms.ModelServiceError(code, reason)
     s = ms.load_settings()
     m = llm_settings(s) or {}
+    code = resolve_lang(s, lang)
     data = alerts_view.load_alerts(run_dir)
     alert = next((a for a in data["alerts"] if a.get("alert_id") == alert_id), None)
     if alert is None:
@@ -398,7 +474,8 @@ def start(run_dir: Path, alert_id: str, email: str, public: bool, *, wait: bool 
         job = LlmJob(Path(run_dir).name, alert_id, email)
         with _jobs_lock:
             _jobs[job.job_id] = job
-        th = threading.Thread(target=_work, args=(job, Path(run_dir), alert, data.get("country_names") or {}, s),
+        th = threading.Thread(target=_work, args=(job, Path(run_dir), alert, data.get("country_names") or {}, s,
+                                                  code),
                               name=job.job_id, daemon=True)
         th.start()
     except Exception:
@@ -409,7 +486,7 @@ def start(run_dir: Path, alert_id: str, email: str, public: bool, *, wait: bool 
     return job
 
 
-def _work(job: LlmJob, run_dir: Path, alert: dict, country_names: dict, s: dict) -> None:
+def _work(job: LlmJob, run_dir: Path, alert: dict, country_names: dict, s: dict, lang: Optional[str] = None) -> None:
     """The background answer. Always ends the job and releases the busy lock; every outcome is logged."""
     m = llm_settings(s) or {}
     key = llm_key(s) or ""
@@ -421,9 +498,14 @@ def _work(job: LlmJob, run_dir: Path, alert: dict, country_names: dict, s: dict)
                parsed=None, problems=None, flags=[], latency_ms=None, retried=False, llm=None,
                service={"url": llm_base_url(s) + "/" + str(m.get("chat_path") or "/api/chat").lstrip("/"),
                         "settings_version": str(s["version"])})
+    lang = lang or languages(s)["default"]
+    system, suffix = lang_request(s, lang)
+    rec.update(lang=lang, system_prompt_sha256=hashlib.sha256(system.encode("utf-8")).hexdigest() if system else None)
     cap = int(m.get("max_logged_answer_chars") or s["max_logged_answer_chars"])
     try:
         text = build_text(run_dir, alert, country_names, s)
+        if suffix:
+            text = f"{text}\n{suffix}"
         rec["input_text"] = text
         with _llm_client(s, key) as client:
             try:
@@ -432,7 +514,7 @@ def _work(job: LlmJob, run_dir: Path, alert: dict, country_names: dict, s: dict)
                 rec["digest"] = None  # the digest is nice to have; the chat call decides
             info: dict[str, Any] = {}
             try:
-                answer, latency = _post_chat(client, s, text, info)
+                answer, latency = _post_chat(client, s, text, info, system)
             finally:
                 rec["retried"] = bool(info.get("retried"))
         rec["latency_ms"] = latency
@@ -457,6 +539,9 @@ def _work(job: LlmJob, run_dir: Path, alert: dict, country_names: dict, s: dict)
         n_words = _words(fields["explanation"])
         if n_words > int(m["max_explanation_words"]):
             flags.append("over_80_words")
+        seen = looks_like(f"{fields['explanation']} {fields['recommended_action']}")
+        if seen is not None and seen != lang:
+            flags.append("language_not_followed")
         aegis_cid = alert.get("control_id")
         llm = {"model": m.get("model"), "digest": rec["digest"], "control_id": cid,
                "control_name": fields["control_name"], "stage": fields["stage"], "nature": fields["nature"],
@@ -465,7 +550,7 @@ def _work(job: LlmJob, run_dir: Path, alert: dict, country_names: dict, s: dict)
                "agrees_with_aegis": bool(aegis_cid) and cid == str(aegis_cid).strip().upper(),
                "aegis_control_id": aegis_cid, "latency_ms": latency, "asked_by": job.asked_by,
                "asked_at": rec["at"], "opinion_id": rec["opinion_id"], "job_id": job.job_id,
-               "label": m.get("label"), "note": m.get("note")}
+               "label": m.get("label"), "note": m.get("note"), "lang": lang}
         rec.update(ok=True, flags=flags, llm=llm)
         ms._finish(run_dir, s, _scrub_keys(rec, s), key)
         job.llm = _scrub_keys(llm, s)
@@ -516,8 +601,44 @@ def latest(run_dir: Path, alert_id: str) -> Optional[dict]:
         return None
     for rec in reversed(ms.read_log(run_dir, s)):
         if rec.get("kind") == KIND and rec.get("ok") and (rec.get("target") or {}).get("alert_id") == alert_id:
-            return rec.get("llm")
+            return with_control_names(rec.get("llm"))
     return None
+
+
+_cat_cache: dict[tuple, Any] = {}
+
+
+def _active_catalogue() -> Any:
+    """The control catalogue of the app settings (cached per file and modification time), or None."""
+    try:
+        from aegis.config import load_app_settings, load_catalogue  # noqa: PLC0415
+
+        p = Path(load_app_settings().catalogue_path)
+        key = (str(p), p.stat().st_mtime_ns)
+        if key not in _cat_cache:
+            _cat_cache.clear()
+            _cat_cache[key] = load_catalogue(p)
+        return _cat_cache[key]
+    except Exception:  # noqa: BLE001 - names are a nicety
+        return None
+
+
+def with_control_names(llm: Optional[dict]) -> Optional[dict]:
+    """Copy of a language-model answer with, for its control_id, ``control_name_en`` / ``control_name_fr``
+    / ``stage_en`` / ``stage_fr`` (active catalogue + config/french_texts_v1.0.yaml, D-086), and
+    ``aegis_control_name_en`` / ``aegis_control_name_fr`` (the alert's own AEGIS control). Computed when served (also for old answers
+    read from the log), never written to the log; the model's own fields are unchanged."""
+    if not isinstance(llm, dict):
+        return llm
+    from aegis.pipeline.explain_fr import control_display  # noqa: PLC0415
+
+    cat = _active_catalogue()
+    own = control_display(llm.get("aegis_control_id"), cat)
+    return {**llm, **control_display(llm.get("control_id"), cat),
+            "aegis_control_name_en": own["control_name_en"], "aegis_control_name_fr": own["control_name_fr"]}
+
+
+with_french_names = with_control_names   # earlier name
 
 
 def latest_block(run_dir: Path, alert_id: str, public: bool) -> dict:
@@ -530,4 +651,5 @@ def latest_block(run_dir: Path, alert_id: str, public: bool) -> dict:
 
 
 __all__ = ["start", "get_job", "running_job", "latest", "latest_block", "availability", "status_block",
+           "with_control_names", "languages", "resolve_lang", "looks_like",
            "check_block", "build_text", "parse_answer", "llm_base_url", "llm_key", "RUNNING", "DONE", "FAILED"]

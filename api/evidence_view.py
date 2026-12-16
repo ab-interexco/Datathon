@@ -16,6 +16,7 @@ from typing import Any, Optional
 import yaml
 
 from aegis.pipeline import runs as aegis_runs
+from aegis.pipeline.explain_fr import control_name_fr
 
 from api.views import json_safe, read_json
 
@@ -99,7 +100,7 @@ def evidence_payload(run_dir: Path, version: Optional[int] = None) -> Optional[d
                     for m in comp.get("missing") or [] if isinstance(m, dict)],
         "blockers": comp.get("blockers") or [],
         "controls": {cid: {"result": c.get("result"), "plain": PLAIN_RESULT.get(c.get("result"), c.get("result")),
-                           "detail": c.get("detail")}
+                           "detail": c.get("detail"), "name_fr": control_name_fr(cid)}
                      for cid, c in controls.items() if isinstance(c, dict)},
         "items": _components(comp, _section_order(run_dir)),
         "an08_alert_id": comp.get("an08_alert_id"),

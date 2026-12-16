@@ -38,13 +38,37 @@ class BadFilter(ValueError):
 
 
 # --------------------------------------------------------------------------- loading
-def _country_names(run_dir: Path) -> dict[str, str]:
+def _run_profile(run_dir: Path) -> Any:
     try:
         from aegis.pipeline.review import run_profile
 
-        return dict(run_profile(run_dir).countries)
+        return run_profile(run_dir)
+    except Exception:  # noqa: BLE001 - names are a nicety; codes still work
+        return None
+
+
+def _country_names(run_dir: Path, profile: Any = None) -> dict[str, str]:
+    try:
+        profile = profile if profile is not None else _run_profile(run_dir)
+        return dict(profile.countries) if profile is not None else {}
     except Exception:  # noqa: BLE001 - names are a nicety; codes still work
         return {}
+
+
+def add_summary_fr(alerts: list[dict], profile: Any) -> list[dict]:
+    """Copies of the alerts with ``summary_fr`` (French display text, decision D-086) computed on demand
+    from the saved fields with the profile the run was made with. Display only: the saved English
+    ``summary`` is unchanged and nothing is written. None when no French text can be made."""
+    from aegis.pipeline.explain_fr import get_french_texts, summary_fr
+
+    fr = get_french_texts()
+    out = []
+    for a in alerts:
+        if isinstance(a, dict):
+            a = dict(a)
+            a["summary_fr"] = summary_fr(a, profile, fr) if fr and profile is not None else None
+        out.append(a)
+    return out
 
 
 def _an08(run: dict) -> Optional[dict]:
@@ -57,8 +81,8 @@ def _an08(run: dict) -> Optional[dict]:
 
 
 def load_alerts(run_dir: Path) -> dict:
-    """{run, alerts (stored dicts + current review_status, AN08 first), groups {group_id: group},
-    country_names}."""
+    """{run, alerts (stored dicts + current review_status + summary_fr for display, AN08 first),
+    groups {group_id: group}, country_names}."""
     run = aegis_runs.load_run(run_dir)
     cur = run.get("current_status") or {}
     alerts: list[dict] = []
@@ -73,7 +97,9 @@ def load_alerts(run_dir: Path) -> dict:
         an08["review_status"] = cur.get(an08["alert_id"], an08.get("review_status") or "New")
         alerts.insert(0, an08)  # no rank: the audit trail has a gap, shown first
     groups = {g["group_id"]: g for g in (run.get("groups") or []) if isinstance(g, dict) and g.get("group_id")}
-    return {"run": run, "alerts": alerts, "groups": groups, "country_names": _country_names(Path(run_dir))}
+    profile = _run_profile(Path(run_dir))
+    return {"run": run, "alerts": add_summary_fr(alerts, profile), "groups": groups,
+            "country_names": _country_names(Path(run_dir), profile)}
 
 
 def _also_flagged(a: dict) -> list[dict]:
@@ -125,6 +151,7 @@ def list_item(a: dict, groups: dict, names: dict) -> dict:
         "expected_low": er[0] if er and len(er) == 2 else None,
         "expected_high": er[1] if er and len(er) == 2 else None,
         "summary": a.get("summary"),
+        "summary_fr": a.get("summary_fr"),
         "explanation_status": a.get("explanation_status"),
         "group_id": a.get("group_id"),
         "group_size": len(g.get("alert_ids") or []) or 1,
@@ -195,7 +222,7 @@ def filter_and_sort(items: list[dict], *, country=None, period_from=None, period
         if text:
             hay = " ".join(str(it.get(k) or "") for k in (
                 "alert_id", "country", "country_name", "series", "series_id", "period", "reason_code",
-                "summary", "review_status", "severity")).lower()
+                "summary", "summary_fr", "review_status", "severity")).lower()
             if text not in hay:
                 continue
         out.append(it)
@@ -511,5 +538,6 @@ def alerts_csv_path(run_dir: Path) -> Optional[Path]:
 
 
 __all__ = ["BadFilter", "alerts_payload", "alert_detail", "alerts_csv_path", "alerts_csv_with_decisions",
+           "add_summary_fr",
            "rebuilt_m2_band", "SORT_KEYS",
            "REVIEW_STATUSES"]

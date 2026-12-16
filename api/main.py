@@ -487,8 +487,11 @@ def get_datasets() -> list[dict]:
             "download_path": None, "imports_count": len(items), "latest_import": items[0] if items else None,
             "required_columns": imp["required_columns"], "allowed_extensions": imp["allowed_extensions"],
             "max_bytes": imp["max_bytes"],
-            "description": "Your own CSV file in the AEGIS format, imported on this computer. It goes "
-                           "through the same load and quality checks as the original data."}))
+            # BIS portal files (import settings v1.1 'bis' section): limits shown on the import screen
+            "bis_limits": ({k: imp["bis"].get(k) for k in ("max_files", "max_zip_bytes", "max_csv_bytes")}
+                           if isinstance(imp.get("bis"), dict) else None),
+            "description": "Your own file: the AEGIS template, or the WS_TC / WS_CREDIT_GAP files downloaded "
+                           "from the BIS data portal (.zip or .csv, several at once)."}))
     return out
 
 
@@ -598,6 +601,10 @@ class DecisionBody(BaseModel):
     follow_up_owner: Optional[str] = None
     target_review_date: Optional[str] = None
     role: Optional[str] = None
+
+
+class LlmAskBody(BaseModel):
+    lang: Optional[str] = None  # D-087: answer language fr / en (the screen's language); missing = default
 
 
 class CloseBody(BaseModel):
@@ -814,8 +821,11 @@ def get_quality_model_opinion(run_id: str, request: Request):
 
 # ---- D-084 language model opinion (background job, on click only)
 @app.post("/api/runs/{run_id}/alerts/{alert_id:path}/model-opinion/llm", status_code=202, tags=["model-service"])
-def post_alert_llm_opinion(run_id: str, alert_id: str, request: Request):
-    """D-084: ask the team's fine-tuned language model which control applies to this alert. Answers at once
+def post_alert_llm_opinion(run_id: str, alert_id: str, request: Request, body: Optional[LlmAskBody] = None,
+                           lang: Optional[str] = None):
+    """D-084: ask the team's fine-tuned language model which control applies to this alert. D-087: optional
+    body {"lang": "en" | "fr"} (or ?lang=; the body wins), missing = the settings default, another value =
+    422 with a plain message; the answer is asked in that language. Answers at once
     with {job_id}; poll GET /api/jobs/{job_id} (or /api/model-opinion/llm/jobs/{job_id}) (one answer takes 34-49 s). 409 when the
     model is already answering; 403 on practice-data (test) runs. Information only; logged in
     runs/<id>/model_opinions.jsonl (kind "llm")."""
@@ -824,7 +834,8 @@ def post_alert_llm_opinion(run_id: str, alert_id: str, request: Request):
         return refused
     run_dir = _run_dir(run_id)
     try:
-        job = llm_opinion.start(run_dir, alert_id, who, public_mode.is_public())
+        job = llm_opinion.start(run_dir, alert_id, who, public_mode.is_public(),
+                                lang=(body.lang if body is not None and body.lang is not None else lang))
     except model_service.ModelServiceError as exc:
         return _model_error(exc)
     return JSONResponse(status_code=202, headers={"Cache-Control": "no-store"}, content={"job_id": job.job_id})
@@ -1031,13 +1042,20 @@ def get_rt_alerts(session_id: str, format: str = "A"):  # noqa: A002 - query nam
     """Alerts of the session in format A (series, period, score) or B (explained, ranked)."""
     rt = _rt()
     try:
-        rt.load_session(session_id)
+        sess = rt.load_session(session_id)
     except rt.ReviewerTimeError as exc:
         raise HTTPException(404, str(exc)) from None
     try:
-        return views.json_safe(rt.session_alerts(session_id, format))
+        rows = rt.session_alerts(session_id, format)
     except rt.ReviewerTimeError as exc:
         return _rt_error(exc)
+    if (format or "").upper() == "B":  # explained alerts: + French display text (D-086), nothing written
+        try:
+            run_dir = _run_dir(str(sess.get("run_id") or ""))
+            rows = alerts_view.add_summary_fr(rows, alerts_view._run_profile(run_dir))
+        except Exception:  # noqa: BLE001 - display only: the English text is still there
+            rows = [dict(r, summary_fr=None) for r in rows]
+    return views.json_safe(rows)
 
 
 @app.post("/api/reviewer-time/sessions/{session_id}/decisions", status_code=201, tags=["reviewer-time"])
@@ -1324,12 +1342,16 @@ def get_imports() -> list[dict]:
 
 
 @app.post("/api/imports", tags=["imports"])
-async def post_import(request: Request, file: Optional[UploadFile] = File(None),
+async def post_import(request: Request, file: Optional[list[UploadFile]] = File(None),
                       uploaded_by: Optional[str] = Form(None), label: Optional[str] = Form(None)):
     """Import a CSV file (D-060): quick pre-checks only (empty, file type, size, encoding, columns),
-    then the bytes are saved unchanged with a meta file (hash, rows, columns, who, when). 201."""
+    then the bytes are saved unchanged with a meta file (hash, rows, columns, who, when). 201.
+    V2: one or several files with the same field name ``file``; BIS downloads (.zip or .csv) are
+    converted by imports_view.save_upload (streamed from the upload's temporary file, in a thread)."""
     from datetime import datetime
     from zoneinfo import ZoneInfo
+
+    from starlette.concurrency import run_in_threadpool
 
     from aegis.config import ConfigError, load_app_settings, load_profile
     from aegis.context import default_profile_path
@@ -1339,19 +1361,17 @@ async def post_import(request: Request, file: Optional[UploadFile] = File(None),
         return refused
     s = _imports_settings()
     fields = []
-    data = b""
-    name = ""
-    if file is None or not (file.filename or "").strip():
+    uploads = [f for f in (file or []) if f is not None and (f.filename or "").strip()]
+    name = ", ".join(f.filename for f in uploads)
+    if not uploads:
         fields.append({"field": "file", "message": "Please choose a file to import."})
-    else:
-        name = file.filename
-        data = await file.read(s["max_bytes"] + 1)
     if fields:
         return _error(422, "Some values are missing or not valid.", fields=fields)
     try:
-        tz = ZoneInfo(load_profile(default_profile_path(load_app_settings())).review.timezone)
-        rec = imports_view.save_import(name, data, who, (label or "").strip() or None,
-                                       datetime.now(tz), s)
+        profile = load_profile(default_profile_path(load_app_settings()))
+        tz = ZoneInfo(profile.review.timezone)
+        rec = await run_in_threadpool(imports_view.save_upload, [(f.filename, f.file) for f in uploads], who,
+                                      (label or "").strip() or None, datetime.now(tz), s, profile)
     except imports_view.ImportRefused as exc:
         return _error(422, "The file cannot be imported.", fields=exc.fields)
     except ConfigError as exc:

@@ -27,8 +27,8 @@ TestClient = fastapi_testclient.TestClient
 RUNS = PROJECT_ROOT / "runs"
 REF_ID = "RUN-20261214-152919-reference-539c"
 SUPER = "admin@societe-generale.fr"
-REAL_SETTINGS = PROJECT_ROOT / "config" / "accounts_settings_v1.0.yaml"
-ROLES_FILE = PROJECT_ROOT / "config" / "roles_v1.0.yaml"
+REAL_SETTINGS = PROJECT_ROOT / "config" / "accounts_settings_v1.1.yaml"   # default since D-088
+ROLES_FILE = PROJECT_ROOT / "config" / "roles_v1.1.yaml"
 NOT_SIGNED_IN = "Please sign in first: type your email address on the sign-in page."
 NO_ACCESS = "This email has no access to AEGIS. Ask your administrator."
 USER_KEYS = {"email", "roles", "permissions", "active", "is_superadmin", "created_at", "created_by", "updated_at",
@@ -133,6 +133,35 @@ def test_D078_settings_hold_the_user_rules() -> None:
     assert r["endpoint_permissions"]["GET /api/model-service/status?check=true"] == "model_opinion.ask"
     for line in (PROJECT_ROOT / ".gitignore", PROJECT_ROOT / ".dockerignore"):
         assert "users/" in line.read_text(encoding="utf-8").splitlines(), line.name
+
+
+def test_D088_roles_v11_is_wording_only() -> None:
+    """roles v1.1 = v1.0 with new user-facing words only; accounts settings v1.1 = v1.0 + roles_file v1.1."""
+    from api import accounts
+
+    v10 = yaml.safe_load((PROJECT_ROOT / "config" / "roles_v1.0.yaml").read_text(encoding="utf-8"))["roles_settings"]
+    v11 = yaml.safe_load(ROLES_FILE.read_text(encoding="utf-8"))["roles_settings"]
+    assert (v10["version"], v11["version"]) == ("1.0", "1.1")
+    assert set(v11["permissions"]) == set(v10["permissions"])
+    assert {k: v["permissions"] for k, v in v11["roles"].items()} == {k: v["permissions"] for k, v in v10["roles"].items()}
+    assert {k: v["label"] for k, v in v11["roles"].items()} == {k: v["label"] for k, v in v10["roles"].items()}
+    for k in v10:
+        if k not in ("version", "permissions", "roles"):
+            assert v11[k] == v10[k], k                          # endpoint map, signed-in / open lists, admin role ...
+    texts = list(v11["permissions"].values()) + [r["description"] for r in v11["roles"].values()]
+    assert not [t for t in texts if "practice" in t.lower() or "answer card" in t.lower()]
+    assert v11["permissions"]["practice.freeze"] == "lock the results of a validation check"
+    assert v11["permissions"]["practice.evaluate"] == "compare a validation check with the sealed list of known issues"
+    changed = {k for k in v10["permissions"] if v10["permissions"][k] != v11["permissions"][k]}
+    assert changed == {"practice.freeze", "practice.evaluate"}
+    assert [k for k in v10["roles"] if v10["roles"][k]["description"] != v11["roles"][k]["description"]] == ["analyst"]
+    a10 = yaml.safe_load((PROJECT_ROOT / "config" / "accounts_settings_v1.0.yaml").read_text(encoding="utf-8"))
+    a11 = yaml.safe_load(REAL_SETTINGS.read_text(encoding="utf-8"))
+    a10, a11 = a10["accounts_settings"], a11["accounts_settings"]
+    assert a10["roles_file"] == "config/roles_v1.0.yaml" and a11["roles_file"] == "config/roles_v1.1.yaml"
+    assert {k: v for k, v in a11.items() if k not in ("version", "roles_file")} == \
+        {k: v for k, v in a10.items() if k not in ("version", "roles_file")}
+    assert accounts.DEFAULT_SETTINGS.endswith("accounts_settings_v1.1.yaml")
 
 
 def test_D078_admin_requires_link_true_is_refused(env) -> None:

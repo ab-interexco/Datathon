@@ -1,0 +1,149 @@
+# AEGIS French display texts v1.0 (decision D-086, 2026-12-16, owner: pipeline-engineer for the Lead)
+# Read by aegis/pipeline/explain_fr.py and the API (api/alerts_view.py, api/main.py, api/more_view.py ...).
+#
+# DISPLAY ONLY. The official alert explanation is the English `summary` saved in stage4_alerts.json
+# (hashed in the evidence pack, compared on replay). The French text `summary_fr` is computed on demand
+# by the API from the same saved alert fields and is NEVER written to a run file, an evidence pack, a
+# manifest, a CSV or a report. Old runs therefore get French too, and nothing saved changes.
+# Control names: `name_fr` next to the catalogue `name` (the official catalogue stays in English).
+# For the language model answer (any of its 31 control IDs): control_name_en / control_name_fr and
+# stage_en / stage_fr (blocks controls_en_extra and stages below; the 22 AEGIS controls take their
+# English name and stage from the active catalogue).
+#
+# An alert is a possible issue to review, never a confirmed error (CLAUDE.md rule 5): the French texts
+# say "peut", "possible", "ce point doit être revu"; the words below are refused in every French text.
+#
+# A change creates a new file (v1.1, ...); this version is never edited once used.
+# Environment override (optional): AEGIS_FRENCH_TEXTS=<path to another file>.
+# If this file is missing or broken, the API returns summary_fr = null and name_fr = null (the screens
+# then show the English text); it never fails.
+
+french_texts:
+  version: "1.0"
+  effective_date: "2026-12-16"
+  owner_role: Control owner
+
+  # Maximum words of a French summary (the lower of this and the profile's explanation.max_words is used).
+  # Words are counted like the English summaries: every group of characters between spaces.
+  max_words: 80
+
+  # Numbers: 4 288,51 ; +28,13 % ; 3,5. Narrow no-break space between thousands, no-break space
+  # before %, before units and before the French ':' and ';'.
+  number_format:
+    decimal_separator: ","
+    thousands_separator: " "
+    unit_space: " "
+    punctuation_space: " "
+
+  # Quarter as written in a French text: 2016-Q1 -> T1 2016.
+  quarter_format: "T{q} {year}"
+
+  # Every country of the active profiles. name / the (with article) / of ("de ...") / for ("pour ...").
+  countries:
+    FR: {name: France, the: la France, of: de la France, for: pour la France}
+    DE: {name: Allemagne, the: l'Allemagne, of: de l'Allemagne, for: pour l'Allemagne}
+    IT: {name: Italie, the: l'Italie, of: de l'Italie, for: pour l'Italie}
+    ES: {name: Espagne, the: l'Espagne, of: de l'Espagne, for: pour l'Espagne}
+    GB: {name: Royaume-Uni, the: le Royaume-Uni, of: du Royaume-Uni, for: pour le Royaume-Uni}
+    US: {name: États-Unis, the: les États-Unis, of: des États-Unis, for: pour les États-Unis}
+
+  # Every series of the active profiles (key = series code). label = with article (sentence subject);
+  # of = "du ..." / "de l'..." form (after "la variation").
+  series:
+    CREDIT:
+      label: "le crédit au secteur privé non financier (milliards, monnaie nationale)"
+      of: "du crédit au secteur privé non financier (milliards, monnaie nationale)"
+    RATIO:
+      label: "le crédit au secteur privé non financier (% du PIB)"
+      of: "du crédit au secteur privé non financier (% du PIB)"
+    GAP:
+      label: "l'écart crédit/PIB (écart à la tendance HP, en points)"
+      of: "de l'écart crédit/PIB (écart à la tendance HP, en points)"
+
+  # Units of a quarterly change: log changes are in %, differences in points.
+  units:
+    percent: "%"
+    points: "points"
+
+  # Method names (only used by the fallback text when no template exists).
+  methods:
+    M0: les règles de qualité des données
+    M1: les contrôles par règles (série figée, cohérence entre séries)
+    M2: le score z robuste
+    M3: la détection de rupture (PELT)
+    M4: la comparaison avec les autres pays
+    M5: la forêt d'isolement (apprentissage automatique)
+    EV: les contrôles du dossier de preuves
+
+  # Never used in a French text (a word starting with one of these is refused too, e.g. "erreurs").
+  forbidden_words:
+    - erreur
+    - erroné
+    - faux
+    - fausse
+    - faute
+    - fraude
+    - frauduleu
+    - incorrect
+    - inexact
+    - anomalie confirmée
+    - certainement
+    - preuve que
+
+  # Stages of the control catalogue (catalogue `stage`, e.g. "3 Detect") as shown, in each language
+  # (the stage labels of the language model's training data).
+  stages:
+    "1 Load": {en: "1. Load", fr: "1. Chargement"}
+    "2 Quality": {en: "2. Quality", fr: "2. Qualité"}
+    "3 Detect": {en: "3. Detection", fr: "3. Détection"}
+    "4 Explain": {en: "4. Explanation", fr: "4. Explication"}
+    "5 Review": {en: "5. Review", fr: "5. Revue"}
+    "6 Evidence": {en: "6. Evidence", fr: "6. Preuves"}
+
+  # English names (as in the language model's training data) of the 9 control IDs it knows that are NOT in the AEGIS catalogue
+  # (the 22 AEGIS controls take their English name from the active catalogue). No stage for these.
+  controls_en_extra:
+    HR-01: Payroll headcount and Human Resources system headcount
+    HR-02: Joiner and leaver consistency
+    HR-03: Personal data minimisation
+    FIN-01: Trial balance zero-sum
+    FIN-02: Intercompany reconciliation
+    FIN-03: Exchange rate validity
+    REG-01: Regulatory taxonomy
+    REG-02: Cross-template consistency
+    REG-03: Default value usage
+
+  # French names of the 31 control IDs (the team's French list, the same as in the language model's
+  # instructions, so the screens and the model agree).
+  controls:
+    LD-01: Schéma
+    LD-02: Types et formats
+    LD-03: Intégrité de la source
+    LD-04: Nombre de lignes
+    LD-05: Âge des données
+    DQ-01: Complétude
+    DQ-02: Unicité
+    DQ-03: Validité
+    DQ-04: Fraîcheur
+    DQ-05: Réconciliation
+    DT-01: Variation inhabituelle
+    DT-02: Série figée
+    DT-03: Cohérence entre séries
+    DT-04: Divergence par rapport aux pairs
+    EX-01: Explication complète
+    RV-01: Revue complète
+    RV-02: Suivi des alertes différées
+    RV-03: Échantillonnage des propositions acceptées
+    EV-01: Complétude des preuves
+    EV-02: Éléments bloquants
+    EV-03: Vérification d'intégrité
+    EV-04: Reproduction
+    HR-01: Effectif paie et effectif du système Ressources Humaines
+    HR-02: Cohérence des entrées et des sorties
+    HR-03: Minimisation des données personnelles
+    FIN-01: Équilibre de la balance
+    FIN-02: Réconciliation intragroupe
+    FIN-03: Validité des taux de change
+    REG-01: Taxonomie réglementaire
+    REG-02: Cohérence entre états
+    REG-03: Usage des valeurs par défaut

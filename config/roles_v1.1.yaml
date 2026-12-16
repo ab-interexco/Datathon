@@ -1,0 +1,99 @@
+# AEGIS roles and permissions (V2, decisions D-076 / D-078). Owner: pipeline-engineer. Read by api/accounts.py.
+#
+# A person can hold several roles; their permissions are the union. Every API address that writes (and
+# the GET addresses that record something) is mapped to ONE permission below; an address that writes but
+# is not listed is refused (fail closed). Reading needs only a signed-in, active account.
+# Addresses are written as "<METHOD> <route template>" exactly as the API declares them; one query condition
+# may follow ("?check=true": that permission applies only when the query matches).
+#
+# v1.1 (2026-12-16, D-088): wording only. The user-facing descriptions say "validation check" (was
+# "practice check") and "sealed list of known issues" (was "answer card"). Permissions, roles and the
+# address -> permission map are identical to v1.0, which is kept unchanged.
+
+roles_settings:
+  version: "1.1"
+  admin_role: admin              # only the superadmin can give or remove it
+  default_roles: [viewer]        # suggested in the "add a person" form
+
+  permissions:                   # permission -> what it allows (plain English, shown in refusals)
+    runs.start: "start a check"
+    runs.replay: "run a check again and compare (replay)"
+    imports.upload: "import a data file"
+    practice.freeze: "lock the results of a validation check"
+    practice.evaluate: "compare a validation check with the sealed list of known issues"
+    reviews.decide: "save a decision on an alert"
+    reviews.close: "close the review of a check"
+    model_opinion.ask: "ask the experimental models for an opinion"
+    timing.run: "take part in the reviewer timing test"
+    settings.request: "request a settings change"
+    settings.approve: "approve, reject or roll back a settings change"
+    users.manage: "manage people and their roles"
+    storage.status: "see the storage status"        # D-083: administrators only (role admin = "*")
+
+  roles:
+    viewer:
+      label: Viewer
+      description: "Can look at every check, alert, decision and evidence pack, but cannot change anything."
+      permissions: []
+    reviewer:
+      label: Reviewer
+      description: "Records a decision on each alert, closes the review of a check, can ask the experimental models for an opinion and take the reviewer timing test."
+      permissions: [reviews.decide, reviews.close, model_opinion.ask, timing.run]
+    analyst:
+      label: Analyst
+      description: "Starts checks, imports data files, replays checks, locks and scores validation checks, asks the experimental models for an opinion and requests settings changes."
+      permissions: [runs.start, runs.replay, imports.upload, practice.freeze, practice.evaluate, model_opinion.ask,
+                    settings.request]
+    approver:
+      label: Approver
+      description: "Approves or rejects settings changes requested by someone else (never their own request) and can roll back to an earlier settings version."
+      permissions: [settings.approve]
+    admin:
+      label: Administrator
+      description: "Adds people, gives them roles and deactivates accounts in Access management. Can do everything. Only the superadmin can make someone an administrator."
+      permissions: ["*"]
+
+  # Address -> permission. Writes not listed here (and not in signed_in_endpoints/open_endpoints) are refused.
+  endpoint_permissions:
+    "POST /api/runs": runs.start
+    "POST /api/runs/{run_id}/replay": runs.replay
+    "POST /api/imports": imports.upload
+    "POST /api/runs/{run_id}/freeze": practice.freeze
+    "POST /api/runs/{run_id}/evaluate": practice.evaluate
+    "POST /api/runs/{run_id}/reviews": reviews.decide
+    "POST /api/runs/{run_id}/close-review": reviews.close
+    "GET /api/runs/{run_id}/quality/model-opinion": model_opinion.ask
+    "GET /api/runs/{run_id}/alerts/{alert_id:path}/model-opinion": model_opinion.ask
+    "POST /api/runs/{run_id}/alerts/{alert_id:path}/model-opinion/llm": model_opinion.ask   # D-084 language model
+    "GET /api/model-service/status?check=true": model_opinion.ask   # check=true calls the model service
+    "POST /api/reviewer-time/sessions": timing.run
+    "POST /api/reviewer-time/sessions/{session_id}/decisions": timing.run
+    "POST /api/changes": settings.request
+    "POST /api/changes/{change_id}/approve": settings.approve
+    "POST /api/changes/{change_id}/reject": settings.approve
+    "POST /api/profiles/activate": settings.approve
+    "GET /api/admin/users": users.manage
+    "POST /api/admin/users": users.manage
+    "PATCH /api/admin/users/{email}": users.manage
+    "GET /api/persistence/status": storage.status
+    "DELETE /api/admin/users/{email}": users.manage   # D-081: real deletion (the change log keeps it)
+
+  # Writes any signed-in, active person may do (they change nothing stored).
+  signed_in_endpoints:
+    - "POST /api/runs/{run_id}/verify"
+
+  # Answer without sign-in.
+  open_endpoints:
+    - "GET /api/health"
+    - "GET /api/session"
+    - "GET /api/identity"
+    - "POST /api/identity"
+    - "POST /api/identity/sign-out"
+    - "POST /api/auth/login"
+    - "POST /api/auth/logout"
+    - "GET /api/auth/me"
+    - "POST /api/unlock"
+    - "POST /api/lock"
+    - "GET /api/docs"
+    - "GET /api/docs/oauth2-redirect"
+    - "GET /api/openapi.json"

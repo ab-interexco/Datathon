@@ -1,11 +1,11 @@
 """AEGIS accounts: people, roles, sign-in by email, sessions (V2, decisions D-076, D-078).
 
 D-078 (final design, at the user's request): no passwords, no links, no emails sent.
-- One superadmin (``superadmin_email`` of config/accounts_settings_v1.0.yaml) exists automatically: it is
+- One superadmin (``superadmin_email`` of config/accounts_settings_v1.1.yaml) exists automatically: it is
   created the first time the accounts are read if it is missing. It can never be deactivated nor lose
   the admin role; only the superadmin gives or removes the admin role.
 - Administrators add people whose address is in ``allowed_domains`` and give them roles
-  (config/roles_v1.0.yaml; several roles per person, permissions are the union).
+  (config/roles_v1.1.yaml; several roles per person, permissions are the union).
 - A person signs in by typing their email (POST /api/auth/login). It works only when the address belongs
   to an ACTIVE account. SECURITY NOTE: this is identification, not proof of identity - anyone who types
   an allowed address (the superadmin's too) is signed in as that person. Accepted by the user for the
@@ -44,7 +44,7 @@ from api import accounts_store
 
 log = logging.getLogger("aegis.accounts")
 
-DEFAULT_SETTINGS = "config/accounts_settings_v1.0.yaml"
+DEFAULT_SETTINGS = "config/accounts_settings_v1.1.yaml"   # v1.1 = v1.0 + roles v1.1 wording (D-088)
 ENV_SETTINGS = "AEGIS_ACCOUNTS_SETTINGS"
 WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 CATCH_ALL_ROUTES = {"/api/{rest:path}", "/{full_path:path}"}

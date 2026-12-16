@@ -479,6 +479,164 @@ def test_settings_v12_llm_block() -> None:
     assert m["api_key_env"] == "MINISTRAL_MODEL_API_KEY" and m["key_not_set"] == KEY_NOT_SET
     assert m["busy"] == BUSY and m["unreadable"] == UNREADABLE
     assert m["keep_alive"] == "30m" and m["transport_retries"] == 1 and m["transport_retry_pause_seconds"] == 3
-    roles = (PROJECT_ROOT / "config" / "roles_v1.0.yaml").read_text(encoding="utf-8")
+    roles = (PROJECT_ROOT / "config" / "roles_v1.1.yaml").read_text(encoding="utf-8")
     assert '"POST /api/runs/{run_id}/alerts/{alert_id:path}/model-opinion/llm": model_opinion.ask' in roles
 
+
+
+# --------------------------------------------------------------------------- answer language (D-087)
+EN = {"control_name": "Peer divergence", "stage": "Detection", "nature": "Detective",
+      "explanation": "The change of this country is far from the change of the other countries in this quarter.",
+      "control_id": "DT-04",
+      "recommended_action": "Check the national publications and write down the cause before you decide."}
+V14 = PROJECT_ROOT / "config" / "model_service_settings_v1.4.yaml"
+# the exact English system prompt of the language model's training data (744 bilingual examples)
+TRAINING_EN_PROMPT = (
+    "You are AEGIS, a banking data quality and governance expert. Official 31-control catalogue: [LD-01:Schema | "
+    "LD-02:Types and formats | LD-03:Source integrity | LD-04:Row count | LD-05:Data age | DQ-01:Completeness | "
+    "DQ-02:Uniqueness | DQ-03:Validity | DQ-04:Timeliness | DQ-05:Reconciliation | DT-01:Unusual change | "
+    "DT-02:Stale series | DT-03:Cross-series consistency | DT-04:Peer divergence | EX-01:Explanation completeness | "
+    "RV-01:Review completeness | RV-02:Deferred follow-up | RV-03:Accepted-proposal sampling | "
+    "EV-01:Evidence completeness | EV-02:Evidence blockers | EV-03:Integrity re-check | EV-04:Reproduction | "
+    "HR-01:Payroll headcount and Human Resources system headcount | HR-02:Joiner and leaver consistency | "
+    "HR-03:Personal data minimisation | FIN-01:Trial balance zero-sum | FIN-02:Intercompany reconciliation | "
+    "FIN-03:Exchange rate validity | REG-01:Regulatory taxonomy | REG-02:Cross-template consistency | "
+    "REG-03:Default value usage]. Classify the input and reply ONLY with a valid JSON object containing exact keys "
+    "in this order: control_name, stage, nature, explanation (<= 80 words), control_id, recommended_action.")
+
+
+def _en_prompt() -> str:
+    import yaml
+
+    return yaml.safe_load(V14.read_text(encoding="utf-8"))["model_service_settings"]["llm"]["languages"]["en"]["system_prompt"]
+
+
+def test_settings_v14_is_v13_plus_languages() -> None:
+    import yaml
+
+    v14 = yaml.safe_load(V14.read_text(encoding="utf-8"))["model_service_settings"]
+    v13 = yaml.safe_load((PROJECT_ROOT / "config" / "model_service_settings_v1.3.yaml").read_text(encoding="utf-8"))[
+        "model_service_settings"]
+    assert v14["version"] == "1.4" and v13["version"] == "1.3"
+    lg = v14["llm"].pop("languages")
+    assert lg["allowed"] == ["fr", "en"] and lg["default"] == "fr"
+    assert lg["fr"] == {"system_prompt": None, "user_suffix": ""} and lg["en"]["user_suffix"] == ""   # as in training
+    assert lg["en"]["system_prompt"] == TRAINING_EN_PROMPT
+    note14, note13 = v14["llm"].pop("note"), v13["llm"].pop("note")
+    assert "language of the screen" in note14 and "(in French)" in note13
+    assert v14["llm"].pop("practice_refusal") == ("The language model is not used on the validation data (known "
+                                                  "issues), so the detection validation stays independent.")
+    assert v13["llm"].pop("practice_refusal") == PRACTICE
+    assert {k: v for k, v in v14.items() if k != "version"} == {k: v for k, v in v13.items() if k != "version"}
+
+
+def test_french_request_is_exactly_as_before(llm) -> None:
+    a = _m2(llm)
+    texts = []
+    for kw in ({}, {"json": {"lang": "fr"}}, {"json": {}}, {"params": {"lang": "FR"}}):
+        r = llm.c.post(f"/api/runs/{REF_ID}/alerts/{a['alert_id']}/model-opinion/llm", **kw)
+        assert r.status_code == 202, (kw, r.text)
+        job = _wait(llm, r.json()["job_id"])
+        assert job["status"] == "DONE" and job["llm"]["lang"] == "fr" and job["llm"]["flags"] == []
+        body = _chats(llm)[-1]["json"]
+        assert [m["role"] for m in body["messages"]] == ["user"], kw
+        texts.append(body["messages"][0]["content"])
+        rec = _llm_lines(llm)[-1]
+        assert rec["lang"] == "fr" and rec["system_prompt_sha256"] is None and rec["input_text"] == texts[-1]
+    assert len(set(texts)) == 1 and texts[0].rstrip().endswith("Which control applies and what should the reviewer do?")
+
+
+def test_english_request_sends_the_system_message_and_suffix(llm) -> None:
+    import hashlib as _h
+
+    llm.fake.answers["/api/chat"] = _chat_answer(json.dumps(EN))
+    a = _m2(llm)
+    r = llm.c.post(f"/api/runs/{REF_ID}/alerts/{a['alert_id']}/model-opinion/llm", json={"lang": "en"})
+    assert r.status_code == 202, r.text
+    job = _wait(llm, r.json()["job_id"])
+    out = job["llm"]
+    assert job["status"] == "DONE" and out["lang"] == "en" and out["flags"] == [] and out["control_id"] == "DT-04"
+    msgs = _chats(llm)[-1]["json"]["messages"]
+    assert [m["role"] for m in msgs] == ["system", "user"] and msgs[0]["content"] == _en_prompt()
+    assert msgs[0]["content"] == TRAINING_EN_PROMPT
+    assert msgs[1]["content"].endswith("Which control applies and what should the reviewer do?")   # no suffix
+    rec = _llm_lines(llm)[-1]
+    assert rec["lang"] == "en" and rec["input_text"] == msgs[1]["content"]
+    assert rec["system_prompt_sha256"] == _h.sha256(_en_prompt().encode("utf-8")).hexdigest()
+    # the query form too (body wins when both are given)
+    r = llm.c.post(f"/api/runs/{REF_ID}/alerts/{a['alert_id']}/model-opinion/llm", params={"lang": "en"})
+    assert _wait(llm, r.json()["job_id"])["llm"]["lang"] == "en"
+    r = llm.c.post(f"/api/runs/{REF_ID}/alerts/{a['alert_id']}/model-opinion/llm", params={"lang": "en"},
+                   json={"lang": "fr"})
+    assert _wait(llm, r.json()["job_id"])["llm"]["lang"] == "fr"
+
+
+@pytest.mark.parametrize("bad", ["de", "english", "x"])
+def test_language_not_allowed_is_422(llm, bad) -> None:
+    a = _m2(llm)
+    before = len(_log(llm))
+    r = llm.c.post(f"/api/runs/{REF_ID}/alerts/{a['alert_id']}/model-opinion/llm", json={"lang": bad})
+    assert r.status_code == 422 and r.json() == {"detail": "The answer language must be one of: fr, en."}
+    assert _chats(llm) == [] and len(_log(llm)) == before and not llm.lo._busy.locked()
+
+
+@pytest.mark.parametrize("lang,answer", [("en", FR), ("fr", EN)])
+def test_answer_in_the_other_language_is_flagged_not_hidden(llm, lang, answer) -> None:
+    llm.fake.answers["/api/chat"] = _chat_answer(json.dumps(answer, ensure_ascii=False))
+    r = llm.c.post(f"/api/runs/{REF_ID}/alerts/{_m2(llm)['alert_id']}/model-opinion/llm", json={"lang": lang})
+    job = _wait(llm, r.json()["job_id"])
+    assert job["status"] == "DONE" and job["llm"]["flags"] == ["language_not_followed"]
+    assert job["llm"]["explanation"] == answer["explanation"]
+    assert _llm_lines(llm)[-1]["flags"] == ["language_not_followed"]
+
+
+def test_looks_like_unit() -> None:
+    from api.llm_opinion import looks_like
+
+    assert looks_like(FR["explanation"] + " " + FR["recommended_action"]) == "fr"
+    assert looks_like(EN["explanation"] + " " + EN["recommended_action"]) == "en"
+    assert looks_like("DT-04") is None and looks_like("") is None and looks_like(" ".join(["mot"] * 95)) is None
+
+
+# --------------------------------------------------------------------------- control names in both languages
+@pytest.mark.parametrize("cid,en,fr,st_en,st_fr", [
+    ("DT-04", "Peer divergence", "Divergence par rapport aux pairs", "3. Detection", "3. Détection"),
+    ("LD-01", "Schema check", "Schéma", "1. Load", "1. Chargement"),
+    ("EV-02", "Evidence blockers", "Éléments bloquants", "6. Evidence", "6. Preuves"),
+    ("HR-01", "Payroll headcount and Human Resources system headcount",
+     "Effectif paie et effectif du système Ressources Humaines",
+     None, None),
+    ("REG-03", "Default value usage", "Usage des valeurs par défaut", None, None),
+    ("FIN-01", "Trial balance zero-sum", "Équilibre de la balance", None, None),
+    ("DQ-04", "Timeliness", "Fraîcheur", "2. Quality", "2. Qualité"),
+    ("ZZ-99", None, None, None, None),
+])
+def test_answer_control_names_in_both_languages(llm, cid, en, fr, st_en, st_fr) -> None:
+    llm.fake.answers["/api/chat"] = _chat_answer(json.dumps({**FR, "control_id": cid}, ensure_ascii=False))
+    a = _m2(llm)
+    job = _wait(llm, _ask(llm, a["alert_id"]).json()["job_id"])
+    out = job["llm"]
+    assert (out["control_name_en"], out["control_name_fr"], out["stage_en"], out["stage_fr"]) == (en, fr, st_en, st_fr)
+    assert out["control_name"] == FR["control_name"] and out["stage"] == FR["stage"]          # the model's own words
+    assert out["aegis_control_name_fr"] == "Variation inhabituelle"                          # DT-01, the alert's control
+    assert out["aegis_control_name_en"] == "Unusual change"
+    rec = _llm_lines(llm)[-1]["llm"]                                                         # never written to the log
+    assert not {"control_name_en", "control_name_fr", "stage_en", "stage_fr", "aegis_control_name_en",
+                "aegis_control_name_fr"} & set(rec)
+    latest = llm.c.get(f"/api/runs/{REF_ID}/alerts/{a['alert_id']}/model-opinion/llm").json()["llm_latest"]
+    assert latest == out                                                                     # computed when served
+
+
+def test_old_answer_in_the_log_gets_names_when_served(llm) -> None:
+    a = _m2(llm)
+    old = {"model": "aegis-ministral:v2", "control_id": "FIN-02", "control_name": "Réconciliation intragroupe",
+           "stage": "Contrôle", "aegis_control_id": "DT-01", "flags": []}
+    line = {"type": "model_opinion", "kind": "llm", "ok": True, "target": {"alert_id": a["alert_id"]}, "llm": old}
+    with open(llm.run / LOG, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(line, ensure_ascii=False) + "\n")
+    raw = (llm.run / LOG).read_bytes()
+    got = llm.c.get(f"/api/runs/{REF_ID}/alerts/{a['alert_id']}/model-opinion/llm").json()["llm_latest"]
+    assert got == {**old, "control_name_en": "Intercompany reconciliation", "control_name_fr": "Réconciliation intragroupe",
+                   "stage_en": None, "stage_fr": None, "aegis_control_name_en": "Unusual change",
+                   "aegis_control_name_fr": "Variation inhabituelle"}
+    assert (llm.run / LOG).read_bytes() == raw

@@ -313,13 +313,13 @@ def isolated(tmp_path, monkeypatch):
 # SCRATCH users folder, never the real users/) with the roles it needs, then signs in by email.
 #
 # The whole suite runs with AEGIS_USERS_DIR = a temporary folder and AEGIS_ACCOUNTS_SETTINGS = a scratch
-# copy of config/accounts_settings_v1.0.yaml whose allowed_domains also hold the test domains below
+# copy of config/accounts_settings_v1.1.yaml whose allowed_domains also hold the test domains below
 # (tests/test_accounts.py checks the real file's domain rule separately). Set in pytest_configure, i.e.
 # before any test module is imported, and inherited by CLI subprocesses.
 QA_EMAIL = "qa.tester@example.com"
 QA_TEST_DOMAINS = ["example.com", "interexco.fr"]
 QA_DEFAULT_ROLES = ["viewer", "reviewer", "analyst", "approver"]  # every permission except users.manage
-REAL_ACCOUNTS_SETTINGS = PROJECT_ROOT / "config" / "accounts_settings_v1.0.yaml"
+REAL_ACCOUNTS_SETTINGS = PROJECT_ROOT / "config" / "accounts_settings_v1.1.yaml"   # default since D-088 (roles v1.1)
 QA_ACCOUNTS: dict = {}
 
 

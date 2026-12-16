@@ -330,11 +330,11 @@ def build_parser() -> argparse.ArgumentParser:
                        description="AEGIS accounts (V2, D-078: sign-in by email, no passwords). 'list' shows "
                                    "every account; 'add <email> --roles reviewer,analyst' adds one; "
                                    "'init-superadmin' makes sure the superadmin of "
-                                   "config/accounts_settings_v1.0.yaml exists.")
+                                   "the active accounts settings (default config/accounts_settings_v1.1.yaml) exists.")
     p.add_argument("action", choices=["list", "add", "init-superadmin"], help="what to do")
     p.add_argument("email", nargs="?", default=None, help="the person's email (add only)")
     p.add_argument("--roles", default=None,
-                   help="comma-separated roles for 'add' (default: the default roles of config/roles_v1.0.yaml)")
+                   help="comma-separated roles for 'add' (default: the default roles of the active roles file, config/roles_v1.1.yaml)")
     p.set_defaults(handler=_cmd_users)
     return parser
 

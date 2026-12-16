@@ -42,7 +42,7 @@ from aegis.config import ConfigError, resolve_path
 
 log = logging.getLogger("aegis.api.model_service")
 
-DEFAULT_SETTINGS = "config/model_service_settings_v1.3.yaml"   # v1.3 = v1.2 + llm on practice data (D-085)
+DEFAULT_SETTINGS = "config/model_service_settings_v1.4.yaml"   # v1.4 = v1.3 + llm answer language (D-087)
 ENV_SETTINGS = "AEGIS_MODEL_SERVICE_SETTINGS"
 
 # Messages shown on the screens (plain English)
@@ -113,6 +113,18 @@ def load_settings() -> dict:
             raise ConfigError(f"In {path.name}, features.{k} must be one of: {', '.join(allowed)}.")
     if int(f.get("drift_quarters") or 0) < 1:
         raise ConfigError(f"In {path.name}, features.drift_quarters must be at least 1.")
+    lg = (s.get("llm") or {}).get("languages") if isinstance(s.get("llm"), dict) else None
+    if lg is not None:  # v1.4 (D-087)
+        allowed = lg.get("allowed") if isinstance(lg, dict) else None
+        if not isinstance(allowed, list) or not allowed or str(lg.get("default")) not in [str(x) for x in allowed]:
+            raise ConfigError(f"In {path.name}, llm.languages needs a list 'allowed' and a 'default' among them.")
+        for code in allowed:
+            spec = lg.get(code)
+            if not isinstance(spec, dict) or not (spec.get("system_prompt") is None
+                                                  or isinstance(spec.get("system_prompt"), str)) \
+                    or not isinstance(spec.get("user_suffix", ""), str):
+                raise ConfigError(f"In {path.name}, llm.languages.{code} needs system_prompt (text or null) "
+                                  f"and user_suffix (text).")
     return s
 
 
@@ -981,11 +993,28 @@ def alert_opinion(run_dir: Path, alert_id: str, email: str, public: bool) -> dic
     _finish(run_dir, s, rec, key)
     if err is not None:
         raise err
+    _team_french_names(c)  # after the log is written: display only (D-086)
     out = {"opinion_id": rec["opinion_id"], "run_id": rec["run_id"], "alert_id": alert_id, "at": rec["at"],
            "label": s["label"], "note": s["note"], "experimental": True, "changes_nothing": True,
            "plausibility": plaus, "controls": controls, "model_versions": rec["model_versions"],
            "messages": messages}
     return _scrub(out, key)
+
+
+def _team_french_names(engines: list[dict]) -> None:
+    """French control names of the team's list (config/french_texts_v1.0.yaml, D-086) on the screen
+    answer, so the screens, the catalogue and the language model use the same names; the service's
+    own French name is kept when the list has none. Never written to the log."""
+    try:
+        from aegis.pipeline.explain_fr import control_names_fr  # noqa: PLC0415
+
+        names = control_names_fr()
+    except Exception:  # noqa: BLE001
+        return
+    for eng in engines or []:
+        for item in eng.get("top") or []:
+            if isinstance(item, dict) and names.get(str(item.get("control_id") or "").upper()):
+                item["name_fr"] = names[str(item["control_id"]).upper()]
 
 
 def _aegis_control_names(run_dir: Path) -> dict[str, str]:

@@ -30,7 +30,7 @@ RUNS = PROJECT_ROOT / "runs"
 REF_ID = "RUN-20261215-145947-reference-0bb2"          # official reference run, profile v1.1
 FAKE_KEY = "sk-model-FAKE-test-key-0123456789abcdef"
 FAKE_LLM_KEY = "sk-llm-FAKE-test-key-fedcba9876543210"   # MINISTRAL_MODEL_API_KEY (D-084), a different key
-SETTINGS = PROJECT_ROOT / "config" / "model_service_settings_v1.3.yaml"      # active (v1.2 + llm on practice data, D-085)
+SETTINGS = PROJECT_ROOT / "config" / "model_service_settings_v1.4.yaml"      # active (v1.3 + llm answer language, D-087)
 SETTINGS_V11 = PROJECT_ROOT / "config" / "model_service_settings_v1.1.yaml"  # on in public mode (D-079)
 SETTINGS_V10 = PROJECT_ROOT / "config" / "model_service_settings_v1.0.yaml"
 LOG = "model_opinions.jsonl"
@@ -222,8 +222,8 @@ def test_settings_file_is_complete_and_has_no_key() -> None:
     assert s["base_url_env"] == "AEGIS_MODEL_SERVICE_URL" and s["path_prefix_env"] == "AEGIS_MODEL_SERVICE_PREFIX"
     assert "sk-" not in text
     assert "secrets.local.env" in (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8")
-    assert model_service.load_settings()["version"] == "1.3"
-    assert model_service.DEFAULT_SETTINGS.endswith("model_service_settings_v1.3.yaml")
+    assert model_service.load_settings()["version"] == "1.4"
+    assert model_service.DEFAULT_SETTINGS.endswith("model_service_settings_v1.4.yaml")
 
 
 @pytest.mark.parametrize("bad", [{"features": {"z_kind": "both"}}, {"controls": {"engine": "gpt"}}])
@@ -241,7 +241,7 @@ def test_status_available_with_key_from_secrets_file(env) -> None:
     assert r.json() == {"available": True, "reason_if_not": None,
                         "label": "Experimental model opinion – for information only",
                         "note": yaml.safe_load(SETTINGS.read_text(encoding="utf-8"))["model_service_settings"]["note"],
-                        "engine": "xlmr", "top_k": 3, "service_host": "ia.blueseatra.com", "settings_version": "1.3",
+                        "engine": "xlmr", "top_k": 3, "service_host": "ia.blueseatra.com", "settings_version": "1.4",
                         "llm": {"available": True, "reason_if_not": None, "model": "aegis-ministral:v2",
                                 "label": "Language model opinion (experimental) – for information only",
                                 "note": yaml.safe_load(SETTINGS.read_text(encoding="utf-8"))["model_service_settings"]["llm"]["note"],
@@ -724,7 +724,7 @@ def test_log_record_content(env) -> None:
     rec = _log(env)[-1]
     assert rec["type"] == "model_opinion" and rec["by"] == QA_EMAIL and rec["run_id"] == REF_ID
     assert rec["target"]["kind"] == "alert" and rec["target"]["alert_id"] == a["alert_id"]
-    assert rec["service"] == {"url": "https://ia.blueseatra.com/aegis", "settings_version": "1.3"}
+    assert rec["service"] == {"url": "https://ia.blueseatra.com/aegis", "settings_version": "1.4"}
     mv = rec["model_versions"]
     assert mv == {"service": "aegis-models-api", "runtime_device": "cpu", "registry_created_at": "2026-12-15T13:13:23Z",
                   "registry_gpu_device": "Tesla T4", "registry_random_seed": 42,
