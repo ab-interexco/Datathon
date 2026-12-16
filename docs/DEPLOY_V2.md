@@ -11,7 +11,7 @@ This page explains how the team puts AEGIS V2 on its own OVH VPS. A VPS (virtual
 - **Caddy** (a web server that handles HTTPS and certificates by itself) already runs for the model service. It also forwards `https://<your-domain>` to AEGIS. `<your-domain>` is a placeholder for the team's address, for example `aegis.example.com`.
 - **The model service** (container `aegis-api`, port 8090) is already running. AEGIS calls it over the internal Docker network. The browser never calls it.
 
-**What is on the server.** The app, the public BIS data, the official runs, and the people the admin adds. The answer key (`data/sealed/`) is never copied there. The app refuses to start in public mode if that folder is in the container.
+**What is on the server.** The app, the public BIS data, the official runs, and the people the admin adds. The sealed list of known issues (`data/sealed/`, the answer key of the detection validation) is never copied there. The app refuses to start in public mode if that folder is in the container.
 
 Files used: [deploy/docker-compose.aegis.yaml](../deploy/docker-compose.aegis.yaml), [deploy/.env.example](../deploy/.env.example), [deploy/Caddyfile.snippet](../deploy/Caddyfile.snippet). Every environment variable below was checked against the code (`api/`, `aegis/`) and the settings files that name them.
 
@@ -29,9 +29,9 @@ Files used: [deploy/docker-compose.aegis.yaml](../deploy/docker-compose.aegis.ya
 
 ---
 
-## 1. Get the code (branch v2, without the answer key)
+## 1. Get the code (branch v2, without the sealed list of known issues)
 
-Clone the `v2` branch (`git clone -b v2`). The answer key (`data/sealed/`) is in git, and it must not sit on the server, not even outside the container. So clone without checking files out, then use a *sparse checkout*, which fetches everything except that folder.
+Clone the `v2` branch (`git clone -b v2`). The sealed list of known issues (`data/sealed/`) is in git, and it must not sit on the server, not even outside the container. So clone without checking files out, then use a *sparse checkout*, which fetches everything except that folder.
 
 ```bash
 cd /opt                                   # or any folder you use for apps
@@ -69,14 +69,14 @@ nano deploy/.env                          # or vi
 | Variable | Value | Read by | Why |
 |---|---|---|---|
 | `AEGIS_MODELS_NETWORK` | name of the model stack network (`docker network ls`) | the compose file only | AEGIS joins this existing network, so it can reach `aegis-api` and Caddy can reach AEGIS |
-| `AEGIS_MODEL_API_KEY` | the model service key | `api/model_service.py` through `api_key_env` in [config/model_service_settings_v1.1.yaml](../config/model_service_settings_v1.1.yaml) | Sent as `X-Api-Key`. Never logged, never written to a run, never returned |
+| `AEGIS_MODEL_API_KEY` | the model service key | `api/model_service.py` through `api_key_env` in [config/model_service_settings_v1.4.yaml](../config/model_service_settings_v1.4.yaml) (V2 default; earlier versions kept) | Sent as `X-Api-Key`. Never logged, never written to a run, never returned |
 | `AEGIS_MODEL_SERVICE_URL` | `http://aegis-api:8090` | `api/model_service.py` (`base_url_env`) | Internal address of the service. It replaces the public `https://ia.blueseatra.com` of the settings |
 | `AEGIS_MODEL_SERVICE_PREFIX` | empty, or `/aegis`, decided in step 6 | `api/model_service.py` (`path_prefix_env`) | Path before `/health`, `/models`, `/predict/...`. **Empty value = no prefix. Missing line = `/aegis`** (the settings value) |
-| `AEGIS_USERS_DIR` | `/app/users` (keep this path: it exists in the image and belongs to the app user, so the volume is writable; a new path such as `/data/users` would be owned by root) | `api/accounts.py` (`users_dir_env` in [config/accounts_settings_v1.0.yaml](../config/accounts_settings_v1.0.yaml)) | Where the accounts are kept: the `aegis-users` volume |
+| `AEGIS_USERS_DIR` | `/app/users` (keep this path: it exists in the image and belongs to the app user, so the volume is writable; a new path such as `/data/users` would be owned by root) | `api/accounts.py` (`users_dir_env` in [config/accounts_settings_v1.1.yaml](../config/accounts_settings_v1.1.yaml), the default; v1.0 kept) | Where the accounts are kept: the `aegis-users` volume |
 | `AEGIS_TRUST_PROXY` | `1` | `api/accounts.py` (`trust_proxy_env`) | Caddy is a trusted proxy: AEGIS reads `X-Forwarded-Proto` and `X-Forwarded-For` |
 | `AEGIS_SESSION_SECRET` | **set it:** a long random value (`openssl rand -hex 32`) | `api/accounts.py`, `api/public_mode.py` (`session_secret_env` in [config/deploy_settings_v1.1.yaml](../config/deploy_settings_v1.1.yaml)) | Signs the sign-in cookie. Set, a restart or rebuild does not sign everybody out. (If empty, AEGIS falls back to the random key kept in the users volume, `users/session.key`.) Changing it later signs everybody out |
 | `AEGIS_ALLOWED_HOSTS` | `<your-domain>` (a full URL is accepted too; several names comma-separated) | `api/public_mode.py` (`allowed_hosts_env` in [config/deploy_settings_v1.1.yaml](../config/deploy_settings_v1.1.yaml), D-080) | Public mode answers only to known host names. Without this line every page says "This address is not allowed for this application." (HTTP 400) |
-| `AEGIS_PUBLIC_MODE` | `1` | `api/public_mode.py` | Already set by the Dockerfile. Public mode: answer key refused, other people's emails masked, security headers. Settings changes are allowed online with four-eyes approval (deploy settings v1.1, the default, D-080) |
+| `AEGIS_PUBLIC_MODE` | `1` | `api/public_mode.py` | Already set by the Dockerfile. Public mode: sealed list of known issues refused, other people's emails masked, security headers. Settings changes are allowed online with four-eyes approval (deploy settings v1.1, the default, D-080) |
 
 Not needed on the server: `PORT` (the image listens on 8000), `AEGIS_BIND_HOST` (the Dockerfile binds `0.0.0.0` itself), `AEGIS_MODEL_SERVICE_SETTINGS`, `AEGIS_ACCOUNTS_SETTINGS`, `AEGIS_DEPLOY_SETTINGS`, `AEGIS_IDENTITY_SETTINGS`, `AEGIS_APP_SETTINGS`, `AEGIS_IMPORT_SETTINGS`, `AEGIS_RUNS_DIR`, `AEGIS_IMPORTS_DIR` (optional overrides for other settings files or folders). `AEGIS_EDITOR_PASSCODE` (the old team passcode) is no longer used in V2.
 
@@ -235,7 +235,7 @@ Do **not** use `down -v`: it deletes the volumes (checks, decisions, accounts). 
 |---|---|---|
 | "This address is not allowed for this application." | Public mode does not know your domain | `AEGIS_ALLOWED_HOSTS=<your-domain>` in `deploy/.env` (step 7), then `up -d` |
 | Caddy answers 502 | AEGIS not running or not on the network | `docker compose ... ps`, `logs`; check `AEGIS_MODELS_NETWORK` |
-| "Public mode refused to start: these folders must not be on the server: data/sealed" | the answer key got into the image | rebuild from a sparse checkout (step 1); `.dockerignore` must exclude `data/sealed` |
+| "Public mode refused to start: these folders must not be on the server: data/sealed" | the sealed list of known issues got into the image | rebuild from a sparse checkout (step 1); `.dockerignore` must exclude `data/sealed` |
 | "The model service is not set up on this computer (no access key)." | `AEGIS_MODEL_API_KEY` empty or missing | step 3, then `up -d` |
 | "The model service could not be reached …" | wrong URL, prefix or network | step 6 |
 | "The model service did not accept the access key." | wrong key | fix the key in `deploy/.env`, then `up -d` |
@@ -243,7 +243,7 @@ Do **not** use `down -v`: it deletes the volumes (checks, decisions, accounts). 
 | Everybody signed out after an update | `AEGIS_SESSION_SECRET` not set or changed, or the `aegis-users` volume was lost | set the secret once and keep it; keep the volume |
 | "Settings can only be changed on the team PC." | the server uses deploy settings v1.0 (`AEGIS_DEPLOY_SETTINGS` points to it) | remove `AEGIS_DEPLOY_SETTINGS` so v1.1 is used |
 | After an update, a settings change made on the server is gone | expected: `config/` and `governance/` are not volumes (step 7) | make lasting settings changes in git |
-| "The answer card is not on this server. Compare on the team PC." | the answer key is never on the server | expected: stored practice results still show |
+| "The sealed list of known issues is not on this server. Compare on the team PC." | the sealed list is never on the server | expected: the stored detection validation results still show |
 
 Limits of the deployment: [LIMITATIONS.md](LIMITATIONS.md) §0. Not tested here: this guide was written from the code and settings. The compose file was checked as valid YAML, but Docker was not available on the team PC to run it.
 

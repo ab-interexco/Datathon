@@ -1,6 +1,8 @@
 # AEGIS – Live demo script (new interface, v1)
 
 > **This is the v1 script** (branch `v1`, the datathon submission). It shows the Anthropic AI suggestion and the online passcode, which V2 removes. For the V2 presentation use [DEMO_SCRIPT_V2.md](DEMO_SCRIPT_V2.md).
+>
+> **Words changed in V2 (16 December 2026, D-088).** This script keeps the v1 words, because the v1 app shows them. In the V2 app: "Practice results" is **Detection validation** (`/validation`), "Practice data" is **Validation data (known issues)**, "Lock the answers" is **Lock the results**, "Open the answer card and compare" is **Compare with the sealed list**, "Hidden mistakes found" is **Known issues found**, "Alerts that pointed at a hidden mistake" is **Alerts that matched a known issue**, and "Mistake by mistake" is **Result by kind of issue**. In V2 the alert explanations are also shown in French on French screens (D-086). Numbers are unchanged.
 
 Brief §6.4 · owner: tech-writer · 15 December 2026, updated for v1 (sign-in, French, M5, AI suggestion, RV-03, official runs of profile v1.1). The previous Streamlit script is in git history, branch `v0`.
 

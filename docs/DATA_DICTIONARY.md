@@ -33,6 +33,12 @@ The raw files are read directly inside the zip; they are never extracted or edit
 
 It refuses to overwrite an existing output (nothing is ever overwritten; a change makes a new version).
 
+The BIS format rules of steps 2–5 live in one place, `aegis/data/bis_flat.py`, shared by this script and by the web import below (the script's output is byte-identical to before the move).
+
+### 2.1 Importing a BIS download (V2, "Import new data")
+
+You can import the files exactly as downloaded from the BIS data portal: `WS_TC_csv_flat.zip` (total credit: gives CREDIT and RATIO) and/or `WS_CREDIT_GAP_csv_flat.zip` (gives GAP), or the `.csv` inside each zip, one or several files in the same import (settings `config/import_settings_v1.1.yaml`, section `bis`). AEGIS recognises a BIS download from its header (`TIME_PERIOD` and `OBS_VALUE` columns) and which dataset it is from the `STRUCTURE_ID` column (`BIS:WS_TC(2.0)` → `WS_TC`). It then applies steps 2–5 with the **active** profile (series filters, countries, period window), reading the file row by row so the 75 MB WS_TC file needs only about 2 MB of memory (about 2 seconds). The result is the same 7-column table as `reference_v1.csv` (with profile v1.0 and the two zips of `data/raw/` it is byte-identical) and is saved in `data/imported/` with its `.meta.json` (`source: "BIS download"`, each original file name, size and SHA-256, rows read and kept, converter and profile version). The uploaded originals are not kept. If only WS_TC is given, the GAP rows are simply absent (nothing is invented) and the import says so; the load and quality checks then report the missing rows as for any file. A file in the AEGIS format (the template) is still saved unchanged. A semicolon-separated file (French Excel) is refused with an explanation rather than converted, because its decimals may also use a comma.
+
 ## 3. Dataset files
 
 | File | Rows | Purpose |
@@ -41,8 +47,8 @@ It refuses to overwrite an existing output (nothing is ever overwritten; a chang
 | `data/reference/reference_v1.meta.json` | – | Description and fingerprint of the reference file (section 7). |
 | `data/test/test_v1.csv` | 1,188 | A copy of the reference with 11 deliberate data problems added at random places (section 8). Used to measure how many problems AEGIS finds. |
 | `data/test/test_v1.meta.json` | – | Description and fingerprint of the test file. Contains no information about the deliberate problems. |
-| `data/sealed/error_register_v1.json` | – | The answer key (sealed). Not described here on purpose (section 8). |
-| `data/sealed/REGISTER_HASH.txt` | – | The SHA-256 of the answer key, so anyone can later prove it was not changed. |
+| `data/sealed/error_register_v1.json` | – | The sealed list of known issues (the answer key of the detection validation). Not described here on purpose (section 8). |
+| `data/sealed/REGISTER_HASH.txt` | – | The SHA-256 of the sealed list of known issues, so anyone can later prove it was not changed. |
 
 File format: UTF-8 text, comma separator, dot as decimal mark, one header line, Unix line endings. An empty cell in `value` means "missing value".
 
@@ -143,7 +149,7 @@ Rules followed: only quarters 2015-Q1 to 2026-Q1 (so there are at least 20 quart
 
 Modified values follow the same number format as the reference (rounded to the decimals of the series, trailing zeros dropped), so the format does not give away which values were changed.
 
-The answer key `data/sealed/error_register_v1.json` lists, for each problem: its id, series, country, period(s), type, expected anomaly code, original and new values (for a deleted row: its identifying fields), and the parameters used. Its SHA-256 is in `data/sealed/REGISTER_HASH.txt`. **Sealing rule:** nothing in the pipeline or detection code reads this folder; it is opened only by the evaluation step after the test run's alerts are frozen.
+The sealed list of known issues (error register) `data/sealed/error_register_v1.json` lists, for each problem: its id, series, country, period(s), type, expected anomaly code, original and new values (for a deleted row: its identifying fields), and the parameters used. Its SHA-256 is in `data/sealed/REGISTER_HASH.txt`. **Sealing rule:** nothing in the pipeline or detection code reads this folder; it is opened only by the evaluation step after the test run's alerts are frozen.
 
 ### 8.1 Register format (keys and types only, no content)
 
@@ -253,7 +259,7 @@ An **alert** is a possible issue for a person to review, never a confirmed error
 | **`UNUSUAL_COMBINATION`** | **Unusual mix of movements** | **AN03** | **M5 isolation forest** ("Machine learning: unusual mix") | **DT-01** |
 | `EVIDENCE_GAP` | Something missing in the proof | AN08 | EV | EV-01 / EV-02 |
 
-Checked against the alerts of the official v1.1 runs (reference and practice). Severity: M0 and M1 follow the catalogue (e.g. DUPLICATE and CROSS_SERIES_INCONSISTENCY High); M2 is High or Medium depending on the score; M3 is High and M4 Medium in these runs; M5 is always Low.
+Checked against the alerts of the official v1.1 runs (reference and validation data). Severity: M0 and M1 follow the catalogue (e.g. DUPLICATE and CROSS_SERIES_INCONSISTENCY High); M2 is High or Medium depending on the score; M3 is High and M4 Medium in these runs; M5 is always Low.
 
 ### 10.1 Method M5 – isolation forest (profile v1.1)
 
@@ -394,7 +400,7 @@ The key is never in the file. The log joins the proof folder, with its fingerpri
 
 ## 14. Accounts (`users/`) – V2
 
-A git-ignored folder on the server (path from `users_dir` in [config/accounts_settings_v1.0.yaml](../config/accounts_settings_v1.0.yaml), or the environment variable `AEGIS_USERS_DIR`; on the team's server a Docker volume). It is not part of any run's evidence pack and never goes into git or the Docker image. Decisions D-076, D-078; [API.md](API.md) §15.
+A git-ignored folder on the server (path from `users_dir` in [config/accounts_settings_v1.1.yaml](../config/accounts_settings_v1.1.yaml) (the default; v1.0 kept), or the environment variable `AEGIS_USERS_DIR`; on the team's server a Docker volume). It is not part of any run's evidence pack and never goes into git or the Docker image. Decisions D-076, D-078; [API.md](API.md) §15.
 
 **`users.json`** – current state (format `aegis-users-1`, written atomically), with one entry per email under `users`:
 

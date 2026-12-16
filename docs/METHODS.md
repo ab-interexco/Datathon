@@ -381,3 +381,45 @@ all 11 errors. Several types were flagged by more than one method, so those aler
 - DT-03 cannot say which of credit or ratio is off.
 - These results come from one test set with 11 errors. Other error sizes or positions could give
   different results.
+
+## 11. Experimental model opinions (V2) – not detection methods
+
+Added by the tech-writer on 16 December 2026 at the Lead's request. The model opinions of V2 are
+**not** detection methods. They create no alert, change no score, rank, review, evidence rule or
+evaluation, and are shown "for information only" (D-074, D-084). How AEGIS calls them, what it
+sends and what it logs: [API.md](API.md) §14. Their limits: [LIMITATIONS.md](LIMITATIONS.md) §0.
+
+### 11.1 Ministral: how it was trained
+
+Source: the team's two Google Colab notebooks, now in this repository in
+[models/training/](../models/training/) (`AEGIS_Ministral_8B_FineTuning_T4.ipynb` = data and
+fine-tuning, `AEGIS_Export_Ollama_GGUF.ipynb` = merge and export; overview in
+[models/training/README.md](../models/training/README.md)). They can be read and audited. They were
+saved **without outputs**, so the results below (final loss 0.2274, 10 of 10) come from the team's
+own runs on Colab and were not re-run here. Re-running needs a GPU on Colab (and a download of the
+base model). AEGIS itself never runs them: the model is served by Ollama and called as an API.
+
+- **Base model:** `mistralai/Ministral-3-8B-Instruct-2512`, an 8-billion-parameter language model
+  (a model that reads and writes text).
+- **Fine-tuning:** LoRA (low-rank adaptation: a small set of extra weights trained on top of the
+  frozen base model), rank r = 64, alpha = 64, BF16 precision, on one Colab A100 GPU, 4 epochs
+  (4 passes over the training data), with the Unsloth and TRL libraries.
+- **Training data:** 744 **synthetic** examples, written for training, not taken from real cases:
+  31 controls × 24 phrasings each (12 in French + 12 in English), including hard cases that sit
+  between two close controls. Split 85 % training / 15 % validation. Final training loss 0.2274.
+- **Check after training:** 10 of 10 correct on 10 unseen hard cases. This is a small benchmark;
+  it does not measure accuracy on AEGIS alerts.
+- **Served as:** the fine-tuned weights were merged into the base model and exported to GGUF
+  Q4_K_M (a compressed 4-bit format, about 4.9 GB), served by Ollama (a program that runs language
+  models) on the team's GPU server as `aegis-ministral:v2`, temperature 0 (the most likely answer
+  every time).
+- **Instructions (system prompts):** a French one and an English one, both from training. The
+  server's model file uses the French one. When the screen is in English, AEGIS sends the English
+  one with the question, exactly as used in training (D-087, `config/model_service_settings_v1.4.yaml`).
+
+**What its answer is.** The model **sorts the case into one of 31 controls**. The "explanation" and
+"next step" it writes are the control's standard definition, an illustrative example and a standard
+action, as in its training table. They are **not specific to the alert**. The illustrative example
+is why the screen shows an "invented example" apart from the rest of the answer: it is not about
+the alert being reviewed. 9 of the 31 controls (HR-01..03, FIN-01..03, REG-01..03) are outside
+AEGIS; an answer naming one of them does not fit BIS credit data.

@@ -1,10 +1,10 @@
 # AEGIS – Roadmap for v2
 
-Owner: tech-writer · 15 December 2026, updated the same evening for V2 (branch `v2`) · What v1 and V2 do and do not do: [LIMITATIONS.md](LIMITATIONS.md) (§0 for V2).
+Owner: tech-writer · 15 December 2026, updated the same evening for V2 (branch `v2`) and on 16 December 2026 (D-084 to D-089) · What v1 and V2 do and do not do: [LIMITATIONS.md](LIMITATIONS.md) (§0 for V2).
 
 v1 is the datathon submission (branch `v1`, official runs of profile v1.1). V2 (branch `v2`) builds on it. This page shows what V2 has done and what is still to come.
 
-## Done in V2 (15 December 2026)
+## Done in V2 (15–16 December 2026)
 
 | Item | Status | Where |
 |---|---|---|
@@ -14,6 +14,11 @@ v1 is the datathon submission (branch `v1`, official runs of profile v1.1). V2 (
 | **Accounts and roles** (D-076, D-078). Superadmin `admin@societe-generale.fr`; an admin adds `@societe-generale.fr` people with roles (viewer, reviewer, analyst, approver, admin) in Settings → Access management. Sign-in by typing the email, no password. Every account change is logged. | Done. **Known risk:** identification, not proof of identity | [API.md](API.md) §15 |
 | **Real four-eyes approval of settings changes** (requester ≠ approver), also online (D-076, D-080). | Done | `governance/change_approvals.jsonl` |
 | **Permanent online service at no cost**: Render free + Neon free (Frankfurt), live at <https://aegis-v2-vys8.onrender.com>; data copied to Neon and restored at each start (D-082, D-083). The models stay on the team's server, called as an API. | Done, tested live on 15 December ([qa/live_render_run1.txt](../qa/live_render_run1.txt)) | [render.yaml](../render.yaml); option not used: [DEPLOY_V2.md](DEPLOY_V2.md) |
+| **Language model opinion (Ministral)** (D-084, D-085). The team's fine-tuned `aegis-ministral:v2` on the team's GPU server names a control and a recommended action for one alert, on click, in the background. Also on the validation data since settings v1.3. Information only, logged in `model_opinions.jsonl`. | Done | [API.md](API.md) §14 |
+| **Ministral answers in the screen's language** (D-087). French uses the French instructions built into the model; English sends the English instructions with the question, exactly the ones used in training (settings v1.4). Training facts: [METHODS.md](METHODS.md) §11.1. Measured: ~48 s FR, ~62 s EN on the team's server. | Done | `config/model_service_settings_v1.4.yaml` |
+| **French alert explanations and control names** (D-086). Built on display from the saved values; the official English text stays in the proof folder. Old checks get French too. | Done | `config/french_texts_v1.0.yaml`, `aegis/pipeline/explain_fr.py` |
+| **"Detection validation"** replaces "Practice results" (D-088): validation data (known issues), sealed list of known issues, a "Validation result" panel. Wording only; numbers unchanged (11 of 11). | Done | [GLOSSARY.md](GLOSSARY.md) |
+| **Import BIS portal downloads directly** (D-089): `WS_TC`, `WS_CREDIT_GAP`, .zip or .csv, several at once, converted with the profile's rules. | Done | [README.md](../README.md) §1.1, [DATA_DICTIONARY.md](DATA_DICTIONARY.md) §2.1 |
 
 ## Still to do
 
@@ -22,6 +27,8 @@ v1 is the datathon submission (branch `v1`, official runs of profile v1.1). V2 (
 - **Document the training data** of the three models: source, period, labels, and proof that none of it comes from the sealed error register (CLAUDE.md rule 3). Until then the opinion stays experimental.
 - **Measure the models on AEGIS data.** For example: on the reference run, how often the plausibility model agrees with reviewer decisions, and whether the control sorter's top 3 contains the control AEGIS itself names. The sorter answered only 19 % on a real AEGIS alert text, so it may need training on AEGIS-style texts.
 - **Agree the input definitions** with the model team (for example whether a ratio change is in % or in points). The setting already exists in `config/model_service_settings_v1.1.yaml`.
+- **Ministral:** re-run the training notebooks of [models/training/](../models/training/) on a Colab GPU and keep their outputs, so the reported loss and 10-of-10 result can be checked; measure it on real AEGIS alerts (the only benchmark is 10 unseen synthetic cases), and measure the quality of its English answers (and the share flagged "language not followed") before relying on them. Reduce the answer time (about 1 minute).
+- **French explanations:** have a French-speaking reviewer read a sample of the generated French texts and confirm the team's French control names with the control owner.
 - Only after that, decide through a governed change whether an opinion may influence anything (for example the order of the list). A person would still decide every alert.
 
 ### 2. Real sign-in

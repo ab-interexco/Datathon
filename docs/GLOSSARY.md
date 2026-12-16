@@ -43,10 +43,12 @@ Plain-English meaning of every technical term used in AEGIS, its interface and i
 | **Docker, container, volume** | Docker runs an app inside a sealed box called a *container*, built from a recipe (the `Dockerfile`). A *volume* is storage that Docker keeps when the container is rebuilt; AEGIS keeps checks, decisions and accounts in volumes on the server ([DEPLOY_V2.md](DEPLOY_V2.md) §5). |
 | **Duplicate** | Two rows for the same series and quarter (anomaly AN02). |
 | **Endpoint** | One address of the web API, e.g. `GET /api/runs` (list the checks). |
-| **Error register** | The answer key listing every deliberate change made to the test dataset. Sealed: detection never reads it. Only the evaluation step opens it, after freezing. |
+| **Detection validation (Validation de la détection)** | V2 name of the page once called "Practice results" (address `/validation`; `/practice` still leads there; D-088). It measures how well AEGIS finds known issues: AEGIS checks the validation data without seeing the sealed list of known issues; the results are locked (freeze), then compared with the list (evaluate). It shows issues found and missed, recall and precision. Official term: Evaluation. Official result: 11 of 11 found, recall 100 %, precision 29 % (25 of 85 alerts) ([evaluation.md](../runs/RUN-20261215-145950-test-4bf3/evaluation.md)). |
+| **Error register (sealed list of known issues)** | The list of every deliberate change made to the test dataset (the validation data). On screen it is called the **sealed list of known issues**. Sealed: detection never reads it. Only the evaluation step opens it, after freezing. |
 | **Evidence pack** | All files of a run that prove what was done: input, settings, results, decisions, software versions, report, file index. Stored in `runs/<run_id>/evidence_v<k>/` plus the run folder files. |
 | **Evidence version (v1, v2 …)** | A new pack is built after each change (e.g. after review). Older versions are kept unchanged. |
 | **Exclusion (checklist)** | An item that does not apply, with a written reason (e.g. no seed for a method without randomness; review fields for an alert still New). Excluded items are not counted in the denominator. |
+| **Explanation in French (display translation)** | V2 (D-086). The French text of an alert explanation shown on French screens. AEGIS builds it from the values saved with the alert, with fixed sentence templates ([config/french_texts_v1.0.yaml](../config/french_texts_v1.0.yaml), [aegis/pipeline/explain_fr.py](../aegis/pipeline/explain_fr.py)). It is never saved: the official explanation is the English one in the proof folder. |
 | **Expected movement** | Review status: the value is unusual but valid and explained (e.g. COVID). No correction needed. |
 | **Expected range** | The band of values a method considered normal for that quarter. A value outside it raised the alert. |
 | **Experimental model opinion** | V2. The answer of the team's own models on one alert (plausibility, matching controls) or on a check's amount of data (volume stability), shown as "Experimental model opinion – for information only". Asked only on a click; logged in `model_opinions.jsonl`. It **changes no score, importance, alert ID or evaluation**, because the models' training data is not yet documented (D-074). It is not a decision and not a proposed status. |
@@ -61,11 +63,13 @@ Plain-English meaning of every technical term used in AEGIS, its interface and i
 | **HP trend** | Hodrick–Prescott trend: a smooth long-term line computed by the BIS; the GAP is the ratio's distance from it. |
 | **Identification vs authentication** | Identification = saying who you are (AEGIS: typing your email at sign-in). Authentication = proving it (a password or company sign-on). AEGIS v1 does identification only. V2 does identification too: only people an admin added can sign in, but anyone who types an allowed email is signed in as that person (known risk, D-078). |
 | **Implied GDP** | CREDIT ÷ RATIO × 100. Used to check that credit and ratio move consistently. |
-| **Imported dataset (your own file)** | A CSV file the user uploads with **Import new data** (D-060), checked like the original data. Dataset name `imported` in run IDs and saved files. Saved as a new copy in `data/imported/` with a meta file; never overwritten, stays on this PC, ignored by git. Must use the same format as the original data; no answer card, so no practice results. Limits: [LIMITATIONS.md](LIMITATIONS.md) §7.2. |
+| **Imported dataset (your own file)** | A CSV file the user uploads with **Import new data** (D-060), checked like the original data. Dataset name `imported` in run IDs and saved files. Saved as a new copy in `data/imported/` with a meta file; never overwritten, stays on this PC, ignored by git. Must use the same format as the original data, or be BIS portal downloads (`WS_TC`, `WS_CREDIT_GAP`; .zip or .csv) that AEGIS converts with the profile's rules (V2, D-089). No sealed list of known issues, so no detection validation. Limits: [LIMITATIONS.md](LIMITATIONS.md) §7.2. |
+| **Known issues** | The 11 deliberate, recorded changes in the validation data (e.g. a spike, a duplicate row, a missing quarter). Their list is sealed. They are known to the team, not to AEGIS while it searches. An alert that matches none of them is still a possible issue to review. |
 | **Isolation forest (M5)** | A machine-learning method that builds many random "trees", each cutting the data at random places. A quarter that is cut off from the others in few cuts is unusual. Its score is between 0 and 1 (about 0.5 = ordinary); AEGIS raises a "For info" alert above 0.70 ("isolated about twice as fast as an ordinary quarter"). It looks at four movements of a country in a quarter together. On in profile v1.1, written with numpy only ([METHODS.md](METHODS.md) §5b, D-067). |
 | **Job (background job)** | A long action (start a check, run it again, a settings change) that the web API runs in the background while the page shows progress. Jobs are kept in memory only ([LIMITATIONS.md](LIMITATIONS.md) §7.1). |
 | **JSON / JSONL** | Text formats that software reads easily. JSONL = one JSON record per line. |
-| **LLM (large language model)** | An AI model that reads and writes text, such as Claude. v1 used one (Claude) only for the optional AI suggestion, never for detection or explanations. V2 calls no external AI provider; its control sorter (XLM-RoBERTa) runs on the team's own server and only gives an experimental opinion. |
+| **LLM (large language model)** | An AI model that reads and writes text, such as Claude. v1 used one (Claude) only for the optional AI suggestion, never for detection or explanations. V2 calls no external AI provider; its control sorter (XLM-RoBERTa) and the Ministral model run on the team's own servers and only give an experimental opinion. |
+| **Ministral (language model opinion)** | V2. The team's own fine-tuned language model (`aegis-ministral:v2`, Ministral 8B, on the team's GPU server). On a click it says which of 31 controls applies to one alert and what the reviewer should do (D-084). It answers in the screen's language (D-087): with the French or English instructions (system prompt) it was trained with. How it was trained: [METHODS.md](METHODS.md) §11.1. About 48 s in French, 62 s in English (measured on the team's server). Information only; logged in `model_opinions.jsonl` with the language asked. |
 | **Log change** | 100 × ln(value ÷ previous value): close to the % change; used for CREDIT. |
 | **M0 … M5** | Method codes: M0 data-quality rules, M1 rule checks (stale, cross-series), M2 robust z-score, M3 change-point, M4 peer divergence, M5 isolation forest (profile v1.1). EV = evidence check. |
 | **MAD** | Median absolute deviation: the middle distance of values from their median. A measure of spread that ignores extreme values. |
@@ -82,18 +86,18 @@ Plain-English meaning of every technical term used in AEGIS, its interface and i
 | **Peer divergence** | A country's quarterly change differs from the median of the other 5 countries much more than usual (method M4, AN06). |
 | **PELT** | Pruned Exact Linear Time: a fast change-point algorithm (library `ruptures`) used by M3. |
 | **Percentage point (pp)** | The difference between two percentages (from 150% to 155% = +5 pp). |
-| **Permission** | V2. One thing a person may do in AEGIS, such as `reviews.decide` (save a decision), `model_opinion.ask` (ask the models), `settings.approve` or `users.manage`. Roles bundle permissions. The server checks the permission of every action, so a hidden button is not the only protection ([config/roles_v1.0.yaml](../config/roles_v1.0.yaml)). |
+| **Permission** | V2. One thing a person may do in AEGIS, such as `reviews.decide` (save a decision), `model_opinion.ask` (ask the models), `settings.approve` or `users.manage`. Roles bundle permissions. The server checks the permission of every action, so a hidden button is not the only protection ([config/roles_v1.1.yaml](../config/roles_v1.1.yaml), the default; v1.0 kept, same permissions). |
 | **Persistent shift** | A series moves to a new level and stays there for at least 4 quarters (AN04). |
 | **Pinned versions** | Exact library versions written in `requirements.txt`, so every installation is the same. |
 | **Plausibility (model)** | V2. An XGBoost model of the team's model service that says whether a country's movement in a quarter looks **Plausible**, **Doubtful** or **Implausible**, with a probability for each. Information only. |
 | **Port** | The number after `localhost:` in the address. 8501 = the new app, 8502 = the classic app. |
-| **Precision** | Share of alerts that match a deliberate error in the test run. Alerts that match none may still be genuine unusual movements. |
+| **Precision** | Share of alerts that match a known issue (a deliberate error) in the validation run. On screen: "Alerts that matched a known issue". Alerts that match none may still be genuine unusual movements. |
 | **Profile** | The use-case settings file: data mapping, countries, series, thresholds, windows, severities, statuses, seeds, retention. Active version: [config/profile_bis_credit_v1.1.yaml](../config/profile_bis_credit_v1.1.yaml) (v1.0 + M5 on); [v1.0](../config/profile_bis_credit_v1.0.yaml) is kept. |
-| **Public mode (online demo)** | The way the app runs on the online server (`AEGIS_PUBLIC_MODE=1`): anyone can look, changes need the passcode and a sign-in, settings changes, AI and "Compare" are off, the answer key is never there. V2: every page needs a signed-in account, there is no passcode, the model opinion works for people with the permission to ask, settings changes are allowed with four-eyes approval (D-080). |
+| **Public mode (online demo)** | The way the app runs on the online server (`AEGIS_PUBLIC_MODE=1`): anyone can look, changes need the passcode and a sign-in, settings changes, AI and "Compare" are off, the sealed list of known issues is never there. V2: every page needs a signed-in account, there is no passcode, the model opinion works for people with the permission to ask, settings changes are allowed with four-eyes approval (D-080). |
 | **Rank** | Position of an alert group in the review list: by severity, then normalised score, then number of methods agreeing. |
 | **React** | The JavaScript library used to build the new interface (`web/`). Its built copy is `web/dist`; Node.js is needed only to rebuild it. |
 | **Reason code** | Short code naming the type of issue, e.g. `POINT_SPIKE`, `MISSING_PERIOD`, `STALE_SERIES`. |
-| **Recall** | Share of deliberate errors found by at least one matching alert. |
+| **Recall** | Share of known issues (deliberate errors) found by at least one matching alert. On screen: "Known issues found". |
 | **Reference dataset** | The untouched selection of BIS data (6 countries × 3 series × 66 quarters = 1,188 values). Untouched does not mean free of unusual movements. |
 | **Rehearsal (label)** | A reviewer-time session done to test the tool, not a real measurement. Results labelled "rehearsal" must never be presented as real. |
 | **Replay** | Rerunning a saved run from its saved input and settings and comparing alert IDs and scores (control EV-04). |
@@ -102,12 +106,13 @@ Plain-English meaning of every technical term used in AEGIS, its interface and i
 | **Robust spread** | 1.4826 × MAD. Comparable to a standard deviation but not pulled by extreme values. |
 | **Robust z-score** | \|value − median\| ÷ robust spread: how many typical spreads a change is from normal (method M2). Alert above 3.5. |
 | **Role selector** (v1 only; V2 uses roles given by an admin) | "You are:" in the top bar of the new app (sidebar in the classic app). Your role decides what you can do. It is separate from the sign-in and it is not a login: anyone can choose any role. |
-| **Role (V2)** | A named set of permissions an administrator gives a person: **viewer** (looks only), **reviewer** (decides on alerts, closes the review, asks the models), **analyst** (starts checks, imports, replays, practice results, asks the models, requests settings changes), **approver** (approves or rejects someone else's settings change), **admin** (everything, including Access management). A person can hold several roles. In v1 the role was picked in a selector. |
+| **Role (V2)** | A named set of permissions an administrator gives a person: **viewer** (looks only), **reviewer** (decides on alerts, closes the review, asks the models), **analyst** (starts checks, imports, replays, locks and compares validation checks (detection validation), asks the models, requests settings changes), **approver** (approves or rejects someone else's settings change), **admin** (everything, including Access management). A person can hold several roles. In v1 the role was picked in a selector. |
 | **Run** | One execution of the stages on one saved dataset with one profile version. Has a unique run ID. |
 | **Run ID** | `RUN-YYYYMMDD-HHMMSS-<dataset>-<4 hex characters>`, e.g. `RUN-20261214-153012-test-a1f3`. |
 | **RV-03 (accepted-proposal check)** (V2: Not active) | Control that watches the AI suggestions: the share of suggestions a person accepted without any change. At 80% or more it shows ALERT, because people may be approving suggestions without checking ("rubber-stamping"); a second review is advised. Shown on the Proof folder page. |
 | **Score** | The number a method computed for an observation (e.g. a robust z-score of 5.8). Not a percentage or a probability. |
 | **Sealed** | Kept out of reach of detection. `data/sealed/` is never read by the pipeline or detection code; a test checks this. |
+| **Sealed list (of known issues)** | Screen name of the sealed error register (see **Error register**). "Compare with the sealed list" = evaluate. |
 | **Secrets file (`secrets.local.env`)** | A small text file you create in the project folder with one line per key: `AEGIS_MODEL_API_KEY=…` in V2 (the model service key), `ANTHROPIC_API_KEY=…` in v1. git ignores it; never commit or share it. On the server the key is set in `deploy/.env` instead. |
 | **Seed (random seed)** | The number that makes a random process repeatable. Recorded in the evidence. |
 | **Severity** | High, Medium or Low, set per control in the profile and catalogue. Colours: High red, Medium orange, Low grey. M5 alerts are always Low ("For info"). |
@@ -127,9 +132,11 @@ Plain-English meaning of every technical term used in AEGIS, its interface and i
 | **Unresolved** | Alerts still New or Deferred (review) — or, in the reviewer-time test, alerts without a decision or marked Deferred. |
 | **Unusual combination (UNUSUAL_COMBINATION)** | The reason code of M5 alerts: the country's movements in that quarter, taken together, are unlike its usual quarters. Filed under anomaly code AN03 and control DT-01. |
 | **UTF-8** | The usual way to store text in a file. Imported CSV files must use it (in Excel: save as "CSV UTF-8"). |
+| **Validation data (known issues)** | Screen name of the test dataset (before 16 December: "practice data"): a copy of the original data with a sealed list of 11 known issues, to measure how well AEGIS finds them. In files, run IDs and the command line it keeps the key `test`. |
 | **Virtual environment (.venv)** | A private Python folder for this project, so its libraries do not affect the rest of the PC. |
 | **Volume stability (model)** | V2. An XGBoost model of the team's model service that says whether the amount of data received in a check is **Stable**, **Drifting** or **Broken**, from four numbers (rows received vs expected, missing values, duplicates, change in rows over 4 quarters). Information only. |
 | **VPS (virtual private server)** | A rented server that the team runs itself. AEGIS V2 and the model service run on the team's OVH VPS ([DEPLOY_V2.md](DEPLOY_V2.md)). |
+| **WS_TC, WS_CREDIT_GAP (BIS downloads)** | The names of the two BIS data-portal datasets AEGIS uses: credit to the non-financial sector (`WS_TC`, gives Credit and Credit ÷ GDP) and the credit-to-GDP gap (`WS_CREDIT_GAP`). V2: **Import new data** accepts these downloads (.zip or .csv) and converts them to the AEGIS format with the profile's rules (D-089). |
 | **XGBoost** | A widely used machine-learning method that combines many small decision trees. The team's plausibility and volume-stability models use it. |
 | **YAML** | A simple text format for settings files. |
 
@@ -149,12 +156,15 @@ The new app shows the simple word first and the official term in small grey text
 | Fingerprint | SHA-256 hash |
 | Check nothing was changed | Verify integrity (EV-03) |
 | Run it again and compare | Replay (EV-04) |
-| Practice results | Evaluation |
-| Lock the answers | Freeze |
-| Open the answer card and compare | Evaluate (opens the sealed error register) |
-| Answer card | Error register (sealed) |
-| Hidden mistakes found | Recall |
-| Alerts that pointed at a hidden mistake | Precision |
+| Detection validation (Validation de la détection; before 16 Dec: Practice results) | Evaluation |
+| Validation result | Evaluation summary (found, recall, precision) |
+| Lock the results (before: Lock the answers) | Freeze |
+| Compare with the sealed list (before: Open the answer card and compare) | Evaluate (opens the sealed error register) |
+| Sealed list of known issues (before: answer card) | Error register (sealed) |
+| Known issues found (before: Hidden mistakes found) | Recall |
+| Alerts that matched a known issue (before: Alerts that pointed at a hidden mistake) | Precision |
+| Result by kind of issue (before: Mistake by mistake) | Evaluation by error type (`by_error_type`) |
+| Validation check | A run on the test dataset |
 | Reviewer timing test | Reviewer-time test |
 | Trends over time | Monitoring |
 | Settings & changes | Governance |
@@ -165,6 +175,8 @@ The new app shows the simple word first and the official term in small grey text
 | Ask AI for a suggestion · AI suggestion – you decide · Use this suggestion · Ignore (v1 only) | AI suggestion (`POST …/suggest`), outcome accepted unchanged / edited / rejected (D-070) |
 | AI suggestions in this check (v1 only) | RV-03 accepted-proposal check |
 | Ask the models · Experimental model opinion – for information only · What was sent · The model is unsure (V2) | Model opinion (`GET …/model-opinion`, D-074); request log `model_opinions.jsonl` |
+| Language model opinion (experimental) – for information only (V2) | Ministral opinion (`POST …/model-opinion/llm` with `lang`, D-084, D-087) |
+| Voir le texte officiel (anglais)… (V2, French screens) | The official English `summary` saved in the proof folder (D-086) |
 | Access management / Gestion d'accès · Add a person · Deactivate · Delete (V2) | Accounts and roles (`/api/admin/users`, D-076, D-078) |
 | Approve · Reject · Waiting for approval (V2) | Four-eyes approval of a settings change (`POST /api/changes/{id}/approve`) |
 | Unlock editing (v1 only) · Online demo – changes are temporary | Team passcode · public mode (D-064) |
@@ -175,7 +187,8 @@ The new app shows the simple word first and the official term in small grey text
 | Simple word in the app | Official term |
 |---|---|
 | Original data | Reference dataset |
-| Practice data | Test dataset |
+| Validation data (known issues) (before: Practice data) | Test dataset (dataset key `test` in files and run IDs) |
+| (O) · (V) in the Trends legend | Reference run · test run |
 | Your own file | Imported dataset (dataset `imported`) |
 | Check first / Check soon / For info | High / Medium / Low (severity) |
 | Not decided yet | New |
@@ -230,6 +243,6 @@ The new app shows the simple word first and the official term in small grey text
 
 The six steps shown live on "Start a check": Open the file (load) · Check quality (quality) · Find unusual values (detect) · Explain (explain) · You decide (review) · Save the proof (evidence).
 
-In French, the app shows the French word for each simple word above; the official terms do not change.
+In French, the app shows the French word for each simple word above; the official terms do not change. V2: the alert explanations and control names are shown in French too (D-086), e.g. DT-01 "Variation inhabituelle", DT-03 "Cohérence entre séries", DT-04 "Divergence par rapport aux pairs"; the saved files keep the English.
 
 The review error messages are shown word for word as AEGIS writes them, so they may use the official status name (e.g. "Why the movement is valid is required when the status is 'Expected movement'.", D-052).

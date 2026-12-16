@@ -1,6 +1,6 @@
 # AEGIS – Reviewer-time test: protocol and results
 
-SRS FR-UI-08, FR-EVAL-05 · brief §7.3 · owner: tech-writer · 14 December 2026, updated 15 December 2026 (participant = signed-in email, D-065/D-069; new official practice check)
+SRS FR-UI-08, FR-EVAL-05 · brief §7.3 · owner: tech-writer · 14 December 2026, updated 15 December 2026 (participant = signed-in email, D-065/D-069; new official validation check)
 
 > **Status on 15 December 2026: no real human session has happened yet. No human timings exist.**
 > Only an **automated tool rehearsal** was run (section 5). It shows that the tool works. It does **not** measure reviewer time and supports **no time-saving claim**.
@@ -19,7 +19,7 @@ Statuses (brief §5.3): Confirmed anomaly, Expected movement, False positive, De
 
 | Item | Rule | Where it is set or recorded |
 |---|---|---|
-| Run | The official practice (test) check `RUN-20261215-145950-test-4bf3` (profile v1.1, 85 alerts in 55 groups). The rehearsal of section 5 used the previous official test run `RUN-20261214-152922-test-592b`; use the same check for every real reviewer | Session file `run_id` |
+| Run | The official validation (test) check `RUN-20261215-145950-test-4bf3` (profile v1.1, 85 alerts in 55 groups). The rehearsal of section 5 used the previous official test run `RUN-20261214-152922-test-592b`; use the same check for every real reviewer | Session file `run_id` |
 | Number of alerts | 10 to 20 (default 12); one alert per alert group, so the same observation is not shown twice | [config/reviewer_time_test_v1.0.yaml](../config/reviewer_time_test_v1.0.yaml) |
 | Choice of alerts | "Automatic": a reproducible random choice using the profile seed (42), so every reviewer gets the **same** alerts. "Choose them" is also possible | Session `selection` |
 | Same alerts in both formats | Yes: each reviewer decides every chosen alert once in A and once in B | `alert_ids` |
@@ -39,7 +39,7 @@ Reviewers: at least 2 people, ideally 4 or more, not involved in building the de
 2. The reviewer **signs in with their own work email** (if someone else is signed in, click the email in the top bar → **Sign out** first). In the top bar ("You are:"), choose the role **Reviewer**.
 3. In the menu, under "More", open **Reviewer timing test** (classic app: page 6 Reviewer time test).
 4. In "Set up a test":
-   - **Check to use**: the official practice check **`RUN-20261215-145950-test-4bf3`** ("Practice data · 15 Dec … · 85 alerts").
+   - **Check to use**: the official validation check **`RUN-20261215-145950-test-4bf3`** ("Validation data (known issues) · 15 Dec … · 85 alerts"; in the v1 app: "Practice data · 15 Dec …").
    - **Number of alerts**: 12 (keep the same number for every reviewer). AEGIS picks the alerts, one per number, the same way for everyone.
    - **Reviewer**: nothing to type. The page shows "Recorded as <email>" – check it is the reviewer's own email.
    - **Order of the two formats**: reviewer 1 → **A first, then B**, reviewer 2 → **B first, then A**, and so on (alternate).

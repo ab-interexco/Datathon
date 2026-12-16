@@ -166,9 +166,9 @@ The other 33 groups (episodes A, B, C except ranks 25 and 29) have a plausible e
 
 ## 6. Link with the test run
 
-The official practice (test) run `RUN-20261215-145950-test-4bf3` (profile v1.1) raised 85 alerts. Its evaluation ([evaluation.md](../runs/RUN-20261215-145950-test-4bf3/evaluation.md)) found all 11 deliberate changes (recall 1.0; precision 25 of 85 = 0.2941). Of the 60 test-run alerts that match no deliberate change, **59 have exactly the same alert IDs** as alerts of this reference run. They are the same genuine movements of the original BIS data, and the notes above apply to them too. The 60th is an M5 alert that the reference run does not have. M5 scores every country-quarter with one forest built on all the data, so changing a few values in the practice data can move the scores of other quarters a little. That is also why the 4 M5 alerts of this reference run do not appear in the practice run. None of these alerts is assumed to be a false positive.
+The official validation run (test dataset; "Detection validation" in the app) `RUN-20261215-145950-test-4bf3` (profile v1.1) raised 85 alerts. Its evaluation ([evaluation.md](../runs/RUN-20261215-145950-test-4bf3/evaluation.md)) found all 11 deliberate changes (recall 1.0; precision 25 of 85 = 0.2941). Of the 60 test-run alerts that match no deliberate change, **59 have exactly the same alert IDs** as alerts of this reference run. They are the same genuine movements of the original BIS data, and the notes above apply to them too. The 60th is an M5 alert that the reference run does not have. M5 scores every country-quarter with one forest built on all the data, so changing a few values in the practice data can move the scores of other quarters a little. That is also why the 4 M5 alerts of this reference run do not appear in the practice run. None of these alerts is assumed to be a false positive.
 
-Previous official practice run (profile v1.0): `RUN-20261214-152922-test-592b`, 82 alerts, 11 of 11 found, precision 23 of 82; its 59 unmatched alerts were all reference alerts.
+Previous official validation run (profile v1.0): `RUN-20261214-152922-test-592b`, 82 alerts, 11 of 11 found, precision 23 of 82; its 59 unmatched alerts were all reference alerts.
 
 ## 7. Limits of these notes
 
