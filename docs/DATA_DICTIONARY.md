@@ -325,7 +325,7 @@ Since the email sign-in (decisions D-065, D-069), the new app fills every "who" 
 - "Who will follow up?" (`follow_up_owner`, required for Deferred / "Decide later") stays free text: it names another person (D-068).
 - Who closed a review or asked for a comparison is written to the server log only, not to a run file.
 - The command line and the classic Streamlit app still take a typed name or ID (`--run-by`, `--requested-by`, the Review page field). Records made before 15 December keep their typed names (e.g. `lead-official`); the official v1.1 runs were made from the command line (`run_by` = `aegis-lead`, `replay`; `frozen_by` = `cli`).
-- **Online demo:** other people's emails are masked in every answer and download, e.g. `a***@interexco.fr` (first character + `***` + domain); you see your own in full. The stored files are not changed.
+- **Online demo:** other people's emails are masked in every answer and download, e.g. `a***@example.com` (first character + `***` + domain); you see your own in full. The stored files are not changed.
 
 ## 12. AI suggestion log (`runs/<id>/ai_suggestions.jsonl`) – v1 only
 

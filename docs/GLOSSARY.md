@@ -74,7 +74,7 @@ Plain-English meaning of every technical term used in AEGIS, its interface and i
 | **M0 … M5** | Method codes: M0 data-quality rules, M1 rule checks (stale, cross-series), M2 robust z-score, M3 change-point, M4 peer divergence, M5 isolation forest (profile v1.1). EV = evidence check. |
 | **MAD** | Median absolute deviation: the middle distance of values from their median. A measure of spread that ignores extreme values. |
 | **Manifest** | The file index of an evidence version: every file with path, format, SHA-256, creation time and status. |
-| **Masking (online)** | On the online demo, other people's emails are shown as first letter + `***` + domain (e.g. `a***@interexco.fr`). You see your own in full. A masked download no longer matches its stored fingerprint. |
+| **Masking (online)** | On the online demo, other people's emails are shown as first letter + `***` + domain (e.g. `a***@example.com`). You see your own in full. A masked download no longer matches its stored fingerprint. |
 | **Matching rule** | The rule, fixed before the first comparison, deciding when an alert "matches" a deliberate error ([config/matching_rule_v1.0.yaml](../config/matching_rule_v1.0.yaml)). |
 | **Median** | The middle value of a sorted list (or the average of the two middle values). |
 | **Missing period / missing value** | A quarter with no row at all (MISSING_PERIOD) versus a row with an empty value (MISSING_VALUE). Both are AN01, with different reason codes. |

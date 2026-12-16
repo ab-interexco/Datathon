@@ -131,7 +131,7 @@ The first time you open the app, the **Sign in** page asks for your **work email
 - **Plain work emails only:** letters a–z, digits and `. _ % + -` before the @, a normal domain after it. Accents and other special characters are refused with a message (defect D-21).
 - **How long it lasts:** 12 hours ([config/identity_settings_v1.0.yaml](config/identity_settings_v1.0.yaml)). On this PC you also sign in again after restarting `run_app.bat`, unless the environment variable `AEGIS_SESSION_SECRET` is set.
 - **Sign out:** click your email in the top bar → **Sign out**. Use it when another person takes over the PC (for example in the reviewer timing test).
-- **Online** (§1.5), other people's emails are masked, e.g. `a***@interexco.fr`; you see your own in full.
+- **Online** (§1.5), other people's emails are masked, e.g. `a***@example.com`; you see your own in full.
 - The classic Streamlit app has no sign-in: it still asks for a typed name or ID.
 
 ### 1.3 AI suggestion for reviewers (optional) – v1 only
