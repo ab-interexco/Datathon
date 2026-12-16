@@ -1,0 +1,293 @@
+{
+  "dataset": "demo_all_anomalies_v1.csv",
+  "sha256": "1b837c182ae22495cf445429e57eabfceb4493e10682dd823cc7c110b9161ed8",
+  "generator_version": "1.0",
+  "created_at": "2026-12-15T15:49:16+01:00",
+  "injections": [
+    {
+      "id": "DEMO-01",
+      "kind": "missing_period",
+      "label": "Missing row (a quarter is absent)",
+      "series_id": "FR.GAP",
+      "country": "FR",
+      "series": "GAP",
+      "periods": [
+        "2019-Q2"
+      ],
+      "original_values": {
+        "2019-Q2": "4.3207"
+      },
+      "new_values": "row deleted",
+      "parameters": {},
+      "expected_flag": "AN01 MISSING_PERIOD (DQ-01)"
+    },
+    {
+      "id": "DEMO-02",
+      "kind": "missing_latest_period",
+      "label": "Latest quarter missing (late data)",
+      "series_id": "US.GAP",
+      "country": "US",
+      "series": "GAP",
+      "periods": [
+        "2026-Q2"
+      ],
+      "original_values": {
+        "2026-Q2": "-9.4095"
+      },
+      "new_values": "row deleted",
+      "parameters": {},
+      "expected_flag": "AN01 MISSING_PERIOD, High because it is the latest quarter (DQ-01) + timeliness note (DQ-04)"
+    },
+    {
+      "id": "DEMO-03",
+      "kind": "missing_value",
+      "label": "Empty value (row kept, number blank)",
+      "series_id": "DE.GAP",
+      "country": "DE",
+      "series": "GAP",
+      "periods": [
+        "2017-Q1"
+      ],
+      "original_values": {
+        "2017-Q1": "-5.8953"
+      },
+      "new_values": {
+        "2017-Q1": ""
+      },
+      "parameters": {},
+      "expected_flag": "AN01 MISSING_VALUE (DQ-01)"
+    },
+    {
+      "id": "DEMO-04",
+      "kind": "duplicate_row",
+      "label": "Duplicate row (same series and quarter twice)",
+      "series_id": "ES.RATIO",
+      "country": "ES",
+      "series": "RATIO",
+      "periods": [
+        "2021-Q3"
+      ],
+      "original_values": {
+        "2021-Q3": "162.8"
+      },
+      "new_values": "row duplicated",
+      "parameters": {},
+      "expected_flag": "AN02 DUPLICATE (DQ-02)"
+    },
+    {
+      "id": "DEMO-05",
+      "kind": "out_of_limits",
+      "label": "Value outside plausible limits",
+      "series_id": "GB.GAP",
+      "country": "GB",
+      "series": "GAP",
+      "periods": [
+        "2016-Q2"
+      ],
+      "original_values": {
+        "2016-Q2": "-20.124"
+      },
+      "new_values": {
+        "2016-Q2": "180"
+      },
+      "parameters": {},
+      "expected_flag": "OUT_OF_LIMITS (DQ-03): GAP limits are -150..150; value excluded from detection"
+    },
+    {
+      "id": "DEMO-06",
+      "kind": "spike",
+      "label": "Single-value spike (up)",
+      "series_id": "IT.GAP",
+      "country": "IT",
+      "series": "GAP",
+      "periods": [
+        "2016-Q4"
+      ],
+      "original_values": {
+        "2016-Q4": "-16.5366"
+      },
+      "new_values": {
+        "2016-Q4": "-11.7982"
+      },
+      "parameters": {
+        "robust_spread": 0.592299,
+        "spreads": 8.0,
+        "shift": 4.73839
+      },
+      "expected_flag": "AN03 UNUSUAL_CHANGE (M2 robust z, DT-01); peer divergence AN06 may also appear"
+    },
+    {
+      "id": "DEMO-07",
+      "kind": "drop",
+      "label": "Single-value drop (down)",
+      "series_id": "ES.GAP",
+      "country": "ES",
+      "series": "GAP",
+      "periods": [
+        "2023-Q2"
+      ],
+      "original_values": {
+        "2023-Q2": "-36.8093"
+      },
+      "new_values": {
+        "2023-Q2": "-62.6054"
+      },
+      "parameters": {
+        "robust_spread": 3.224507,
+        "spreads": 8.0,
+        "shift": -25.796054
+      },
+      "expected_flag": "AN03 UNUSUAL_CHANGE (M2 robust z, DT-01); peer divergence AN06 may also appear"
+    },
+    {
+      "id": "DEMO-08",
+      "kind": "level_shift",
+      "label": "Sustained level shift (+25% for 8 quarters)",
+      "series_id": "GB.CREDIT",
+      "country": "GB",
+      "series": "CREDIT",
+      "periods": [
+        "2017-Q1",
+        "2017-Q2",
+        "2017-Q3",
+        "2017-Q4",
+        "2018-Q1",
+        "2018-Q2",
+        "2018-Q3",
+        "2018-Q4"
+      ],
+      "original_values": {
+        "2017-Q1": "3278.583",
+        "2017-Q2": "3286.335",
+        "2017-Q3": "3334.091",
+        "2017-Q4": "3385.171",
+        "2018-Q1": "3363.469",
+        "2018-Q2": "3374.783",
+        "2018-Q3": "3371.683",
+        "2018-Q4": "3380.01"
+      },
+      "new_values": {
+        "2017-Q1": "4098.229",
+        "2017-Q2": "4107.919",
+        "2017-Q3": "4167.614",
+        "2017-Q4": "4231.464",
+        "2018-Q1": "4204.336",
+        "2018-Q2": "4218.479",
+        "2018-Q3": "4214.604",
+        "2018-Q4": "4225.013"
+      },
+      "parameters": {
+        "multiplier": 1.25,
+        "applied_to": [
+          "GB.CREDIT",
+          "GB.RATIO"
+        ]
+      },
+      "expected_flag": "AN04 LEVEL_SHIFT (M3 change-point, DT-01) on GB.CREDIT and GB.RATIO, + M5 isolation forest 'For info' alert; implied GDP unchanged so no AN07"
+    },
+    {
+      "id": "DEMO-09",
+      "kind": "stale",
+      "label": "Repeated value (series not refreshed)",
+      "series_id": "FR.RATIO",
+      "country": "FR",
+      "series": "RATIO",
+      "periods": [
+        "2023-Q1",
+        "2023-Q2",
+        "2023-Q3"
+      ],
+      "original_values": {
+        "2023-Q1": "223.1",
+        "2023-Q2": "219.8",
+        "2023-Q3": "217"
+      },
+      "new_values": {
+        "2023-Q1": "224.9",
+        "2023-Q2": "224.9",
+        "2023-Q3": "224.9"
+      },
+      "parameters": {
+        "repeated_value": "224.9",
+        "from_period": "2022-Q4"
+      },
+      "expected_flag": "AN05 STALE_SERIES (M1 rule DT-02): 4 identical values in a row from 2022-Q4"
+    },
+    {
+      "id": "DEMO-10",
+      "kind": "peer_divergence",
+      "label": "Country jumps unlike its 5 peers (+6%, level kept)",
+      "series_id": "DE.CREDIT",
+      "country": "DE",
+      "series": "CREDIT",
+      "periods": [
+        "2024-Q3"
+      ],
+      "original_values": {
+        "2024-Q3": "5967.091"
+      },
+      "new_values": {
+        "2024-Q3": "6325.116"
+      },
+      "parameters": {
+        "extra_growth_pct_per_quarter": 6.0,
+        "quarters": 1,
+        "applied_to": [
+          "DE.CREDIT",
+          "DE.RATIO"
+        ],
+        "note": "later quarters keep the higher level"
+      },
+      "expected_flag": "AN06 PEER_DIVERGENCE (M4, DT-04); may also show as AN03/AN04; implied GDP unchanged"
+    },
+    {
+      "id": "DEMO-11",
+      "kind": "cross_series",
+      "label": "Credit and ratio disagree",
+      "series_id": "ES.CREDIT",
+      "country": "ES",
+      "series": "CREDIT",
+      "periods": [
+        "2019-Q3"
+      ],
+      "original_values": {
+        "2019-Q3": "1912.547"
+      },
+      "new_values": {
+        "2019-Q3": "2103.802"
+      },
+      "parameters": {
+        "multiplier": 1.1,
+        "ratio_unchanged": "ES.RATIO"
+      },
+      "expected_flag": "AN07 CROSS_SERIES (M1 rule DT-03): implied GDP moves about 10% (limit 6%); AN03 may also appear"
+    },
+    {
+      "id": "DEMO-12",
+      "kind": "unusual_combination",
+      "label": "Unusual mix of movements (all 3 series at once)",
+      "series_id": "US.CREDIT",
+      "country": "US",
+      "series": "CREDIT",
+      "periods": [
+        "2015-Q3"
+      ],
+      "original_values": {
+        "2015-Q3": "27356.492"
+      },
+      "new_values": {
+        "2015-Q3": "28450.752"
+      },
+      "parameters": {
+        "multiplier": 1.04,
+        "gap_shift": 3.215092,
+        "applied_to": [
+          "US.CREDIT",
+          "US.RATIO",
+          "US.GAP"
+        ]
+      },
+      "expected_flag": "AN03 (M2) on the 3 US series at once + AN06 (M4); the M5 'For info' alert is shown on DEMO-08"
+    }
+  ]
+}
