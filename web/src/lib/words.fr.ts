@@ -11,8 +11,8 @@
  *  3. FR_FIELD_LABELS: French for the aegis review field names used in API messages.
  *
  * Rules: plain French, vouvoiement, short sentences. An alert is a point to check, never an error
- * ("alerte" / "point à vérifier", never "erreur" for an alert). "Erreur cachée" is only used for the
- * mistakes hidden on purpose in the test data. Codes stay as they are (M2, DT-01, AN03, EV-03, run IDs,
+ * ("alerte" / "point à vérifier", never "erreur" for an alert). "Point connu" is only used for the
+ * known, recorded issues of the validation data (sealed list). Codes stay as they are (M2, DT-01, AN03, EV-03, run IDs,
  * file names). Write a normal space before : ; ? ! and inside « » – i18n.tsx turns it into the
  * non-breaking space French typography needs.
  */
@@ -36,7 +36,7 @@ export const SCREENS_FR: Record<ScreenKey, string> = {
   alerts: "Points à vérifier",
   decide: "Vous décidez",
   proof: "Dossier de preuves",
-  practice: "Résultats du test",
+  practice: "Validation de la détection",
   checks: "Toutes les vérifications",
   timing: "Test de chronométrage",
   trends: "Évolution dans le temps",
@@ -156,8 +156,8 @@ export const FR_DICTS = {
   dataset: {
     reference: { label: "Données d'origine", help: "Les vrais chiffres de la BRI, sans aucune modification." },
     test: {
-      label: "Données de test",
-      help: "Une copie avec des erreurs cachées exprès, pour voir si AEGIS les trouve.",
+      label: "Données de validation (points connus)",
+      help: "Une copie des données d'origine avec une liste scellée de points connus, pour mesurer dans quelle mesure AEGIS les trouve.",
     },
     imported: {
       label: "Votre fichier",
@@ -318,10 +318,10 @@ export const FR_DICTS = {
     hash: { label: "Empreinte" },
     verify: { label: "Vérifier que rien n'a changé" },
     replay: { label: "Relancer et comparer" },
-    freeze: { label: "Verrouiller les réponses" },
-    recall: { label: "Erreurs cachées trouvées" },
-    precision: { label: "Alertes qui visaient une erreur cachée" },
-    evaluation: { label: "Résultats du test" },
+    freeze: { label: "Verrouiller les résultats" },
+    recall: { label: "Points connus trouvés" },
+    precision: { label: "Alertes correspondant à un point connu" },
+    evaluation: { label: "Validation de la détection" },
     governance: { label: "Réglages et modifications" },
     monitoring: { label: "Évolution dans le temps" },
     runs: { label: "Toutes les vérifications" },
@@ -395,7 +395,7 @@ export const UI_FR = {
   "See the list": "Voir la liste",
   "Things to check": "Points à vérifier",
   "Proof folder": "Dossier de preuves",
-  "Practice results": "Résultats du test",
+  "Detection validation": "Validation de la détection",
   "Importance": "Importance",
   "Where": "Où",
   "Why it was flagged": "Pourquoi elle a été signalée",
@@ -456,6 +456,9 @@ export const UI_FR = {
   "Original text (English)": "Texte d'origine (anglais)",
   "This text comes from the AEGIS engine and is part of the official, fingerprinted record, so it is not translated.":
     "Ce texte vient du moteur AEGIS et fait partie de l'enregistrement officiel protégé par empreinte : il n'est donc pas traduit.",
+  "See the official text (English), as saved in the proof folder": "Voir le texte officiel (anglais), tel qu'enregistré dans le dossier de preuves",
+  "The French text is a translation for reading only. The official text saved in the proof folder stays in English.":
+    "Le texte en français est une traduction pour la lecture seulement. Le texte officiel enregistré dans le dossier de preuves reste en anglais.",
 
   /* ---------- PageHeader / States / Placeholders */
   "STEP {n} OF 4": "ÉTAPE {n} SUR 4",
@@ -523,10 +526,8 @@ export const UI_FR = {
   "{n} numbers": "{n} chiffres",
   "{from} to {to}": "{from} à {to}",
   "The real BIS numbers, untouched.": "Les vrais chiffres de la BRI, sans aucune modification.",
-  "A copy of the original data with mistakes hidden on purpose, to test if AEGIS finds them.":
-    "Une copie des données d'origine avec des erreurs cachées exprès, pour voir si AEGIS les trouve.",
-  "A CSV file of your own, in the same format as the original data.":
-    "Votre propre fichier CSV, au même format que les données d'origine.",
+  "A copy of the original data with a sealed list of known issues, to measure how well AEGIS finds them.": "Une copie des données d'origine avec une liste scellée de points connus, pour mesurer dans quelle mesure AEGIS les trouve.",
+  "A file in the AEGIS format (CSV), or the files downloaded from the BIS data portal.": "Un fichier au format AEGIS (CSV), ou les fichiers téléchargés sur le portail de données de la BRI.",
   "AEGIS lost track of this check, probably because the app was restarted. Look for it in All past checks, or start it again.":
     "AEGIS a perdu la trace de cette vérification, sans doute parce que l'application a redémarré. Cherchez-la dans Toutes les vérifications, ou relancez-la.",
   "Please type your name or ID, so the proof folder says who ran the check.":
@@ -584,11 +585,18 @@ export const UI_FR = {
   "Use another file": "Utiliser un autre fichier",
   "Uploading {name}…": "Import de {name}…",
   "the file": "le fichier",
-  "Drag your CSV file here, or": "Glissez votre fichier CSV ici, ou",
-  "Choose a file": "Choisir un fichier",
-  "CSV only. Saved with the file as uploaded by {email}.": "CSV uniquement. Enregistré avec le fichier comme importé par {email}.",
-  "CSV only. Your name or ID (below) is saved with the file.":
-    "CSV uniquement. Votre nom ou identifiant (ci-dessous) est enregistré avec le fichier.",
+  "Drag your file(s) here, or": "Glissez votre ou vos fichiers ici, ou",
+  "Choose file(s)": "Choisir le(s) fichier(s)",
+  "Your AEGIS file (see the template), or the files downloaded from the BIS data portal: WS_TC and WS_CREDIT_GAP (.zip or .csv, you can choose both at once).":
+    "Votre fichier AEGIS (voir le modèle), ou les fichiers téléchargés sur le portail de données de la BRI : WS_TC et WS_CREDIT_GAP (.zip ou .csv, vous pouvez choisir les deux à la fois).",
+  "Saved with the import as uploaded by {email}.": "Enregistré avec l'import comme importé par {email}.",
+  "Your name or ID (below) is saved with the import.": "Votre nom ou identifiant (ci-dessous) est enregistré avec l'import.",
+  "You can also import the files downloaded from the BIS data portal as they are: AEGIS converts them with the active settings.":
+    "Vous pouvez aussi importer tels quels les fichiers téléchargés sur le portail de données de la BRI : AEGIS les convertit avec les réglages en vigueur.",
+  "BIS download, converted by AEGIS": "Téléchargement de la BRI, converti par AEGIS",
+  "AEGIS file, saved as uploaded": "Fichier AEGIS, enregistré tel qu'importé",
+  "AEGIS format": "format AEGIS",
+  "{kept} rows kept of {read}": "{kept} lignes gardées sur {read}",
   "The file was not imported.": "Le fichier n'a pas été importé.",
   "Files already imported ({n})": "Fichiers déjà importés ({n})",
   "by {name}": "par {name}",
@@ -670,7 +678,7 @@ export const UI_FR = {
   "Start one first: AEGIS will then list here the numbers that look unusual.":
     "Lancez-en d'abord une : AEGIS listera ensuite ici les chiffres qui semblent inhabituels.",
   "the original data": "les données d'origine",
-  "the practice data": "les données de test",
+  "the validation data": "les données de validation",
   "your file: {name}": "votre fichier : {name}",
   "this check": "cette vérification",
   "AEGIS found {n} alert in {data}. The most important are at the top. Pick one to see why it was flagged.":
@@ -839,80 +847,89 @@ export const UI_FR = {
   "Fingerprint": "Empreinte",
 
   /* ---------- Practice */
-  "We hid {mistakes} in a copy of the data and locked the answer card away. AEGIS searched without seeing it. Then we open the card and compare.":
-    "Nous avons caché {mistakes} dans une copie des données et mis la fiche réponse sous clé. AEGIS a cherché sans la voir. Ensuite, nous ouvrons la fiche et comparons.",
-  "{n} mistakes": "{n} erreurs",
-  "mistakes": "des erreurs",
-  "Start a check on the practice data first.": "Lancez d'abord une vérification sur les données de test.",
-  "Show the official practice check": "Afficher la vérification de test officielle",
-  "Loading the practice results…": "Chargement des résultats du test…",
+  "AEGIS is tested on a copy of the data that contains {n} known, recorded issues. Their list is sealed: AEGIS searches without seeing it. Once the results are locked, the list is opened and compared: issues found, missed, precision and recall.":
+    "AEGIS est testé sur une copie des données contenant {n} points connus et enregistrés. Leur liste est scellée : AEGIS cherche sans la voir. Une fois les résultats verrouillés, la liste est ouverte et comparée : points trouvés, manqués, précision et rappel.",
+  "AEGIS is tested on a copy of the data that contains known, recorded issues. Their list is sealed: AEGIS searches without seeing it. Once the results are locked, the list is opened and compared: issues found, missed, precision and recall.":
+    "AEGIS est testé sur une copie des données contenant des points connus et enregistrés. Leur liste est scellée : AEGIS cherche sans la voir. Une fois les résultats verrouillés, la liste est ouverte et comparée : points trouvés, manqués, précision et rappel.",
+  "Start a check on the validation data first.": "Lancez d'abord une vérification sur les données de validation.",
+  "Show the official validation check": "Afficher la vérification de validation officielle",
+  "Loading the validation results…": "Chargement des résultats de validation…",
   "This check used your own file": "Cette vérification a utilisé votre propre fichier",
   "This check used the {data}": "Cette vérification a utilisé les {data}",
-  "Imported files have no answer card: nobody hid mistakes in them on purpose, so there is nothing to compare with.":
-    "Les fichiers importés n'ont pas de fiche réponse : personne n'y a caché d'erreurs exprès, il n'y a donc rien à comparer.",
+  "Imported files have no sealed list of known issues, so there is nothing to compare with.": "Les fichiers importés n'ont pas de liste scellée des points connus : il n'y a donc rien à comparer.",
   "Its alerts are still things to check, and its proof folder works as usual.":
     "Ses alertes restent des points à vérifier, et son dossier de preuves fonctionne normalement.",
-  "Practice results need the {data}: a copy of the original data with mistakes hidden on purpose. Only there can AEGIS be compared with the answer card. Choose a practice check above, or start one.":
-    "Les résultats du test demandent les {data} : une copie des données d'origine avec des erreurs cachées exprès. C'est seulement là qu'AEGIS peut être comparé à la fiche réponse. Choisissez une vérification de test ci-dessus, ou lancez-en une.",
-  "Start a practice check →": "Lancer une vérification de test →",
-  "The alerts were locked before the answer card was opened": "Les alertes ont été verrouillées avant l'ouverture de la fiche réponse",
-  "The alerts were locked {when} by {name}": "Les alertes ont été verrouillées {when} par {name}",
+  "Detection validation needs the {data}: a copy of the original data with a sealed list of known issues. Only there can AEGIS be compared with that list. Choose a validation check above, or start one.": "La validation de la détection demande les {data} : une copie des données d'origine avec une liste scellée de points connus. C'est seulement là qu'AEGIS peut être comparé à cette liste. Choisissez une vérification de validation ci-dessus, ou lancez-en une.",
+  "Start a validation check →": "Lancer une vérification de validation →",
+  "The results were locked before the sealed list was opened": "Les résultats ont été verrouillés avant l'ouverture de la liste scellée",
+  "The results were locked {when} by {name}": "Les résultats ont été verrouillés {when} par {name}",
   "Part 1 of 2": "Partie 1 sur 2",
   "Part 2 of 2": "Partie 2 sur 2",
-  "Lock the answers": "Verrouiller les réponses",
-  "Locking saves this check's list of {n} alerts with a fingerprint. After that, nobody can change the alerts without it showing, so the comparison with the answer card is fair.":
-    "Le verrouillage enregistre la liste des {n} alertes de cette vérification avec une empreinte. Ensuite, personne ne peut modifier les alertes sans que cela se voie : la comparaison avec la fiche réponse est donc équitable.",
-  "This check did not finish, so its answers cannot be locked. Start a new practice check.":
-    "Cette vérification ne s'est pas terminée : ses réponses ne peuvent donc pas être verrouillées. Lancez une nouvelle vérification de test.",
+  "Lock the results": "Verrouiller les résultats",
+  "Locking saves this check's list of {n} alerts with a fingerprint. After that, nobody can change the alerts without it showing, so the comparison with the sealed list is fair.": "Le verrouillage enregistre la liste des {n} alertes de cette vérification avec une empreinte. Ensuite, personne ne peut modifier les alertes sans que cela se voie : la comparaison avec la liste scellée est donc équitable.",
+  "This check did not finish, so its results cannot be locked. Start a new validation check.": "Cette vérification ne s'est pas terminée : ses résultats ne peuvent donc pas être verrouillés. Lancez une nouvelle vérification de validation.",
   "This check has no alerts to lock.": "Cette vérification n'a aucune alerte à verrouiller.",
-  "Open the answer card and compare": "Ouvrir la fiche réponse et comparer",
-  "The answer card is not on this server: the comparison is done on the team PC.":
-    "La fiche réponse n'est pas sur ce serveur : la comparaison se fait sur le PC de l'équipe.",
+  "Compare with the sealed list": "Comparer avec la liste scellée",
+  "The sealed list of known issues is not on this server: the comparison is done on the team PC.": "La liste scellée des points connus n'est pas sur ce serveur : la comparaison se fait sur le PC de l'équipe.",
   " Below: the official result.": " Ci-dessous : le résultat officiel.",
-  "The official practice check, compared on the team PC:": "La vérification de test officielle, comparée sur le PC de l'équipe :",
-  "AEGIS opens the sealed list of hidden mistakes for the first time and compares it with the locked alerts. The result is saved with the check.":
-    "AEGIS ouvre pour la première fois la liste scellée des erreurs cachées et la compare aux alertes verrouillées. Le résultat est enregistré avec la vérification.",
+  "The official validation check, compared on the team PC:": "La vérification de validation officielle, comparée sur le PC de l'équipe :",
+  "AEGIS opens the sealed list of known issues for the first time and compares it with the locked alerts. The result is saved with the check.": "AEGIS ouvre pour la première fois la liste scellée des points connus et la compare aux alertes verrouillées. Le résultat est enregistré avec la vérification.",
   "{evaluation} (FR-EVAL-03) · matching rule {id} v{v}": "{evaluation} (FR-EVAL-03) · règle de correspondance {id} v{v}",
-  "The alerts changed after they were locked, so the comparison is not allowed. Start a new practice check.":
-    "Les alertes ont changé après leur verrouillage : la comparaison n'est donc pas autorisée. Lancez une nouvelle vérification de test.",
+  "The alerts changed after they were locked, so the comparison is not allowed. Start a new validation check.": "Les alertes ont changé après leur verrouillage : la comparaison n'est donc pas autorisée. Lancez une nouvelle vérification de validation.",
   "This check cannot be compared right now.": "Cette vérification ne peut pas être comparée pour l'instant.",
-  "Hidden mistakes found": "Erreurs cachées trouvées",
-  "Alerts that pointed at a hidden mistake": "Alertes qui visaient une erreur cachée",
-  "of {total} ({pct})": "sur {total} ({pct})",
-  "None missed.": "Aucune manquée.",
-  "{n} missed. The table below shows which kind.": "{n} manquée(s). Le tableau ci-dessous montre de quel type.",
+  "Known issues found": "Points connus trouvés",
+  "Validation result": "Résultat de la validation",
+  "Answer given in French (asked while the screen was in French)": "Réponse donnée en français (demandée alors que l'écran était en français)",
+  "Answer given in English (asked while the screen was in English)": "Réponse donnée en anglais (demandée alors que l'écran était en anglais)",
+  "Answer given in French.": "Réponse donnée en français.",
+  "The model did not answer in the requested language.": "Le modèle n'a pas répondu dans la langue demandée.",
+  "Check validated: started {when} on the validation data.": "Vérification validée : lancée {when} sur les données de validation.",
+  "How this validation works": "Comment fonctionne cette validation",
+  "The validation data is a copy of the original data that contains known, recorded issues. Their list is sealed: AEGIS never reads it while it searches.":
+    "Les données de validation sont une copie des données d'origine contenant des points connus et enregistrés. Leur liste est scellée : AEGIS ne la lit jamais pendant sa recherche.",
+  "AEGIS runs its usual check. Its alerts are then locked with a fingerprint, so they cannot change without it showing.":
+    "AEGIS fait sa vérification habituelle. Ses alertes sont ensuite verrouillées avec une empreinte : elles ne peuvent pas changer sans que cela se voie.",
+  "Only then is the sealed list opened and compared with the locked alerts, with a fixed matching rule.":
+    "Ce n'est qu'ensuite que la liste scellée est ouverte et comparée aux alertes verrouillées, selon une règle de correspondance fixe.",
+  "Recall is the share of the known issues that AEGIS found. Precision is the share of the alerts that matched a known issue. An alert that matches no known issue is still a possible issue for a person to review.":
+    "Le rappel est la part des points connus qu'AEGIS a trouvés. La précision est la part des alertes qui correspondaient à un point connu. Une alerte qui ne correspond à aucun point connu reste un problème possible qu'une personne doit examiner.",
+  "Compared {when} with the sealed list of {n} known issues.": "Comparé {when} avec la liste scellée de {n} points connus.",
+  "Compared with the sealed list of {n} known issues.": "Comparé avec la liste scellée de {n} points connus.",
+  "of {total}": "sur {total}",
+  "Recall": "Rappel",
+  "Share of the known issues that AEGIS found.": "Part des points connus qu'AEGIS a trouvés.",
+  "Precision": "Précision",
+  "{a} of {b} alerts matched a known issue.": "{a} alertes sur {b} correspondaient à un point connu.",
+  "Alerts that matched a known issue": "Alertes correspondant à un point connu",
+  "None missed.": "Aucun manqué.",
+  "{n} missed. The table below shows which kind.": "{n} manqué(s). Le tableau ci-dessous montre de quel type.",
   "Official measure: recall {pct} · stored value {value}": "Mesure officielle : rappel (recall) {pct} · valeur enregistrée {value}",
   "Official measure: precision {pct} · stored value {value}": "Mesure officielle : précision {pct} · valeur enregistrée {value}",
   "See what they are below.": "Voyez ci-dessous de quoi il s'agit.",
   " · counted by number instead of by alert: {match} of {total} (stored value {value})":
     " · compté par chiffre au lieu de par alerte : {match} sur {total} (valeur enregistrée {value})",
-  "Mistake by mistake": "Erreur par erreur",
-  "Hidden mistakes by kind: how many were hidden and how many AEGIS found.":
-    "Erreurs cachées par type : combien ont été cachées et combien AEGIS en a trouvé.",
-  "Kind of mistake": "Type d'erreur",
-  "Hidden": "Cachées",
-  "Found": "Trouvées",
-  "✓ All found": "✓ Toutes trouvées",
-  "None found": "Aucune trouvée",
-  "{n} of {total} found": "{n} trouvée(s) sur {total}",
+  "Result by kind of issue": "Résultat par type de point",
+  "Known issues by kind: how many are in the sealed list and how many AEGIS found.": "Points connus par type : combien figurent dans la liste scellée et combien AEGIS en a trouvé.",
+  "Kind of issue": "Type de point",
+  "Known": "Connus",
+  "Found": "Trouvés",
+  "✓ All found": "✓ Tous trouvés",
+  "None found": "Aucun trouvé",
   "Total": "Total",
-  "See each hidden mistake and the alerts that pointed at it": "Voir chaque erreur cachée et les alertes qui la visaient",
-  "found": "trouvée",
-  "missed": "manquée",
+  "See each known issue and the alerts that matched it": "Voir chaque point connu et les alertes correspondantes",
+  "found": "trouvé",
+  "missed": "manqué",
   " by {methods}": " par {methods}",
   "Register entry {id}": "Entrée du registre {id}",
-  "With only {n} hidden mistakes, these results show the idea works. They do not prove how it would do on every dataset.":
-    "Avec seulement {n} erreurs cachées, ces résultats montrent que l'idée fonctionne. Ils ne prouvent pas ce que donnerait chaque jeu de données.",
+  "With {n} known issues, this validation shows that the approach works on this data. It does not prove how it would perform on every dataset.": "Avec {n} points connus, cette validation montre que l'approche fonctionne sur ces données. Elle ne prouve pas ce que donnerait chaque jeu de données.",
   "The {n} other alerts": "Les {n} autres alertes",
-  "These alerts did not point at a hidden mistake. That does not make them wrong: each one is still something unusual to look at.":
-    "Ces alertes ne visaient pas une erreur cachée. Elles ne sont pas fausses pour autant : chacune reste un point inhabituel à examiner.",
   "Other alerts by year": "Autres alertes par année",
   "Note saved with the comparison": "Note enregistrée avec la comparaison",
-  "Alerts that did not point at a hidden mistake": "Alertes qui ne visaient pas une erreur cachée",
+  "Alerts that did not match a known issue": "Alertes sans point connu correspondant",
   "Downloads and technical detail": "Téléchargements et détail technique",
-  "Download the comparison report (Markdown)": "Télécharger le rapport de comparaison (Markdown)",
+  "Download the validation report (Markdown)": "Télécharger le rapport de validation (Markdown)",
   "Download the results (JSON)": "Télécharger les résultats (JSON)",
-  "answer card (sealed register) {file} fingerprint": "fiche réponse (registre scellé) {file} empreinte",
+  "sealed list of known issues (sealed register) {file} fingerprint": "liste scellée des points connus (registre scellé) {file} empreinte",
   "not checked": "non contrôlée",
   "matching rule": "règle de correspondance",
 
@@ -934,7 +951,7 @@ export const UI_FR = {
   "Start a check: it will appear here.": "Lancez une vérification : elle apparaîtra ici.",
   "Past checks, newest first": "Vérifications passées, les plus récentes d'abord",
   "Started by": "Lancée par",
-  "Practice": "Test",
+  "Validation": "Validation",
   "by": "par",
   "things to check": "points à vérifier",
   "proof": "preuve",
@@ -954,7 +971,7 @@ export const UI_FR = {
   "No finished check matches this choice. Start a check to see trends.":
     "Aucune vérification terminée ne correspond à ce choix. Lancez une vérification pour voir les évolutions.",
   "{title}. The numbers are in the table “See the numbers” below.": "{title}. Les chiffres sont dans le tableau « Voir les chiffres » ci-dessous.",
-  " (P)": " (T)",
+  " (V)": " (V)",
   " (O)": " (O)",
   " again": " relancée",
   "Things to check per check": "Points à vérifier par vérification",
@@ -965,10 +982,9 @@ export const UI_FR = {
   "Decisions made": "Décisions prises",
   "For each check: alerts already decided by a person and alerts not decided yet.":
     "Pour chaque vérification : les alertes déjà décidées par une personne et celles pas encore décidées.",
-  "Checks on the practice data that were compared with the answer card.":
-    "Vérifications sur les données de test qui ont été comparées à la fiche réponse.",
-  "No practice check has been compared yet.": "Aucune vérification de test n'a encore été comparée.",
-  "Open Practice results": "Ouvrir les résultats du test",
+  "Validation checks that were compared with the sealed list of known issues.": "Vérifications de validation comparées à la liste scellée des points connus.",
+  "No validation check has been compared yet.": "Aucune vérification de validation n'a encore été comparée.",
+  "Open Detection validation": "Ouvrir la validation de la détection",
   "See the numbers": "Voir les chiffres",
   "Numbers behind the charts, oldest check first": "Chiffres derrière les graphiques, la plus ancienne vérification d'abord",
   "Check": "Vérification",
@@ -1149,17 +1165,15 @@ export const UI_FR = {
 
   /* ---------- Practice (step 2) */
   "Working…": "En cours…",
-  "The other {n} did not point at a hidden mistake.": "Les {n} autres ne visaient pas une erreur cachée.",
-  "{n} missed": "{n} manquée(s)",
+  "The other {n} did not match a known issue.": "Les {n} autres ne correspondaient à aucun point connu.",
+  "{n} missed": "{n} manqué(s)",
   "{year}: {n} alert": "{year} : {n} alerte",
   "{year}: {n} alerts": "{year} : {n} alertes",
-  "These alerts did not point at a hidden mistake. That does not make them wrong: each one is still something unusual for a person to look at in {link}. Here is when they happened:":
-    "Ces alertes ne visaient pas une erreur cachée. Elles ne sont pas fausses pour autant : chacune reste un point inhabituel qu'une personne doit examiner dans {link}. Voici quand elles ont eu lieu :",
+  "These alerts did not match a known issue. That does not make them wrong: each one is still a possible issue for a person to look at in {link}. Here is when they happened:": "Ces alertes ne correspondaient à aucun point connu. Elles ne sont pas fausses pour autant : chacune reste un problème possible qu'une personne doit examiner dans {link}. Voici quand elles ont eu lieu :",
   "{term} (FR-EVAL-01)": "{term} (FR-EVAL-01)",
   "{term} (FR-EVAL-03) · not available on the online demo (D-064)":
     "{term} (FR-EVAL-03) · non disponible sur la démo en ligne (D-064)",
-  " · alerts locked {when} by {name} · locked list fingerprint":
-    " · alertes verrouillées {when} par {name} · empreinte de la liste verrouillée",
+  " · results locked {when} by {name} · locked list fingerprint": " · résultats verrouillés {when} par {name} · empreinte de la liste verrouillée",
   " · compared {when}": " · comparée {when}",
 
   /* ---------- Checks (step 2) */
@@ -1181,7 +1195,7 @@ export const UI_FR = {
     "Seulement {n} vérification pour l'instant : les évolutions prennent du sens après plusieurs vérifications.",
   "Only {n} checks so far: trends become meaningful after more checks.":
     "Seulement {n} vérifications pour l'instant : les évolutions prennent du sens après plusieurs vérifications.",
-  "(O) = {o} · (P) = {p}": "(O) = {o} · (T) = {p}",
+  "(O) = {o} · (V) = {p}": "(O) = {o} · (V) = {p}",
   "Share of the proof folder that is complete; the dashed line is the minimum ({pct}).":
     "Part du dossier de preuves qui est complète ; la ligne pointillée est le minimum ({pct}).",
   "Share of the proof folder that is complete.": "Part du dossier de preuves qui est complète.",

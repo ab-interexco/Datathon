@@ -244,7 +244,7 @@ export const ACCOUNT_ROLES_FR: Record<string, { label: string; help: string }> =
   reviewer: { label: "Réviseur", help: "Décide sur les alertes, clôture les revues, passe le test de chronométrage." },
   analyst: {
     label: "Analyste",
-    help: "Lance des vérifications, importe des fichiers, relance des vérifications, verrouille et compare les vérifications d'entraînement, demande des modifications de réglages.",
+    help: "Lance des vérifications, importe des fichiers, relance des vérifications, verrouille et compare les vérifications de validation, demande des modifications de réglages.",
   },
   approver: { label: "Approbateur", help: "Approuve les modifications de réglages – jamais celles qu'il ou elle a demandées." },
   admin: { label: "Administrateur", help: "Gère les personnes et leurs rôles ; peut tout faire." },

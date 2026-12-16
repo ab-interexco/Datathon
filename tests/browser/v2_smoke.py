@@ -42,7 +42,7 @@ PROJECT_ROOT = HERE.parents[1]
 
 # --- scratch accounts with the REAL rules, set BEFORE signin_helper is imported (it keeps what is set)
 _ACC = Path(tempfile.mkdtemp(prefix="qa_v2_accounts_"))
-_acc = yaml.safe_load((PROJECT_ROOT / "config" / "accounts_settings_v1.0.yaml").read_text(encoding="utf-8"))
+_acc = yaml.safe_load((PROJECT_ROOT / "config" / "accounts_settings_v1.1.yaml").read_text(encoding="utf-8"))   # D-088
 _acc["accounts_settings"]["users_dir"] = (_ACC / "users").as_posix()
 (_ACC / "accounts.yaml").write_text(yaml.safe_dump(_acc, allow_unicode=True, sort_keys=False), encoding="utf-8")
 os.environ["AEGIS_USERS_DIR"] = str(_ACC / "users")

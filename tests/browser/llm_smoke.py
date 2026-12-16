@@ -173,7 +173,7 @@ def walk(base: str, sc: dict, fake: FakeOllama, shots: Path | None) -> tuple[lis
             time.sleep(0.5)
         txt = pg.locator("main").inner_text()
         check("Example given by the model" in txt, "EN: the invented example is not shown apart")
-        check("Divergence par rapport aux pairs" in txt, "EN: control name not shown")
+        check("Peer divergence" in txt, "EN: control name not shown in English")
         check("Different control from AEGIS" in txt or "Same control" in txt or "same control" in txt.lower(),
               "EN: agrees/different-from-AEGIS line missing")
         shot(pg, "2_answer_en")
@@ -190,6 +190,7 @@ def walk(base: str, sc: dict, fake: FakeOllama, shots: Path | None) -> tuple[lis
             pf.get_by_text("Exemple donné par le modèle").first.wait_for(timeout=15000)
         except Exception:  # noqa: BLE001
             problems.append("FR: 'Exemple donné par le modèle' not shown")
+        check("Divergence par rapport aux pairs" in pf.locator("main").inner_text(), "FR: control name not shown in French")
         check(pf.get_by_role("button", name="Interroger à nouveau le modèle de langage (environ 40 s)").count() == 1,
               "FR: 'Interroger à nouveau' button missing")
         sw = pf.evaluate("document.documentElement.scrollWidth")
@@ -257,6 +258,17 @@ def walk(base: str, sc: dict, fake: FakeOllama, shots: Path | None) -> tuple[lis
     check(all(c["key"] == LLM_KEY for c in chats), "chat: not the language-model key")
     check(all(c["body"].get("keep_alive") for c in chats), "chat: keep_alive not sent")
     check(all(c["body"].get("stream") is False for c in chats), "chat: stream not false")
+    # D-087: the English screen asks in English (system message = the English training prompt, from the
+    # settings), a request without a language is French (no system message, as before)
+    if len(chats) == 2:
+        import yaml as _yaml_mod
+
+        cfg = _yaml_mod.safe_load((PROJECT_ROOT / "config" / "model_service_settings_v1.4.yaml").read_text(encoding="utf-8"))
+        en_prompt = cfg["model_service_settings"]["llm"]["languages"]["en"]["system_prompt"]
+        m0, m1 = chats[0]["body"].get("messages") or [], chats[1]["body"].get("messages") or []
+        check([m.get("role") for m in m0] == ["system", "user"] and m0[0].get("content") == en_prompt,
+              f"D-087: the English screen did not send the English system prompt (roles {[m.get('role') for m in m0]})")
+        check([m.get("role") for m in m1] == ["user"], "D-087: a request without a language carried a system message")
     info.append(f"fake calls: {sorted({c['path'] for c in fake.calls})}; answers checked {len(bodies)}")
     check(not page_errors, f"page errors: {page_errors[:2]}")
     del scores
@@ -272,7 +284,10 @@ def run(shots: Path | None) -> list[str]:
     try:
         root = archive_head(tmp)
         sc = scratch(tmp, root)
-        ms = yaml.safe_load((root / "config" / "model_service_settings_v1.3.yaml").read_text(encoding="utf-8"))
+        ms_file = root / "config" / "model_service_settings_v1.4.yaml"      # D-087 (v1.3 in an older archive)
+        if not ms_file.is_file():
+            ms_file = root / "config" / "model_service_settings_v1.3.yaml"
+        ms = yaml.safe_load(ms_file.read_text(encoding="utf-8"))
         ms["model_service_settings"]["secrets_file"] = str(tmp / "qa_no_secrets.env")
         (tmp / "ms.yaml").write_text(yaml.safe_dump(ms, allow_unicode=True, sort_keys=False), encoding="utf-8")
         fake = FakeOllama(delay=8)

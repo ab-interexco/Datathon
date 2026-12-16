@@ -132,7 +132,7 @@ function StepCard({
 }
 
 /* ------------------------------------------------------- results */
-function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
+function Results({ ev, runId, startedAt }: { ev: Evaluation; runId: string; startedAt?: string | null }) {
   const c = ev.counts;
   const { t, tn, tr, label, official, entries, fmt } = useT();
   const formatNumber = fmt.number;
@@ -154,46 +154,66 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <section className="panel flex flex-col gap-2 p-6" aria-label={t("Hidden mistakes found")}>
-          <span className="text-sm text-ink-muted">{label("term", "recall")}</span>
-          <span className={`font-title text-[56px] font-extrabold leading-tight ${c.errors_missed === 0 ? "text-done" : "text-ink"}`}>
-            {c.errors_found} <span className="text-[28px] text-ink-muted">{t("of {total} ({pct})", { total: c.errors_total, pct: pctWhole(ev.recall) })}</span>
-          </span>
-          <span className="text-sm leading-normal">
-            {c.errors_missed === 0
-              ? t("None missed.")
-              : t("{n} missed. The table below shows which kind.", { n: c.errors_missed })}
-          </span>
-          <span className="auditor">{t("Official measure: recall {pct} · stored value {value}", { pct: pctWhole(ev.recall), value: exact(ev.recall) })}</span>
-        </section>
-        <section className="panel flex flex-col gap-2 p-6" aria-label={t("Alerts that pointed at a hidden mistake")}>
-          <span className="text-sm text-ink-muted">{label("term", "precision")}</span>
-          <span className="font-title text-[56px] font-extrabold leading-tight text-ink">
-            {c.alerts_matching} <span className="text-[28px] text-ink-muted">{t("of {total} ({pct})", { total: c.alerts_total, pct: pctWhole(ev.precision) })}</span>
-          </span>
-          <span className="text-sm leading-normal">
-            {t("The other {n} did not point at a hidden mistake.", { n: formatNumber(c.alerts_unmatched) })}{" "}
-            {unmatched.length > 0 && <a href="#unmatched-title">{t("See what they are below.")}</a>}
-          </span>
+      <section className="panel flex flex-col gap-5 p-6" aria-labelledby="headline-title">
+        <div className="flex flex-col gap-1">
+          <h2 id="headline-title" className="m-0 text-[22px] font-extrabold">
+            {t("Validation result")}
+          </h2>
+          <p className="m-0 text-[15px] text-ink-muted">
+            {startedAt && <>{t("Check validated: started {when} on the validation data.", { when: fmt.when(startedAt) })} </>}
+            {ev.evaluated_at
+              ? t("Compared {when} with the sealed list of {n} known issues.", { when: fmt.when(ev.evaluated_at), n: c.errors_total })
+              : t("Compared with the sealed list of {n} known issues.", { n: c.errors_total })}
+          </p>
           <span className="auditor">
-            {t("Official measure: precision {pct} · stored value {value}", { pct: pctWhole(ev.precision), value: exact(ev.precision) })}
-            {typeof ev.group_precision === "number" &&
-              t(" · counted by number instead of by alert: {match} of {total} (stored value {value})", { match: c.groups_matching ?? "—", total: c.groups_total ?? "—", value: exact(ev.group_precision) })}
+            {t("run")} <span className="mono break-all">{runId}</span>
           </span>
-        </section>
-      </div>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div role="group" aria-label={label("term", "recall")} className="flex flex-col gap-1.5 rounded-xl bg-page p-4">
+            <span className="text-sm font-semibold text-ink-muted">{label("term", "recall")}</span>
+            <span className={`font-title text-[44px] font-extrabold leading-tight ${c.errors_missed === 0 ? "text-done" : "text-ink"}`}>
+              {c.errors_found} <span className="text-[22px] text-ink-muted">{t("of {total}", { total: c.errors_total })}</span>
+            </span>
+            <span className="text-sm leading-normal">
+              {c.errors_missed === 0
+                ? t("None missed.")
+                : t("{n} missed. The table below shows which kind.", { n: c.errors_missed })}
+            </span>
+          </div>
+          <div role="group" aria-label={t("Recall")} className="flex flex-col gap-1.5 rounded-xl bg-page p-4">
+            <span className="text-sm font-semibold text-ink-muted">{t("Recall")}</span>
+            <span className="font-title text-[44px] font-extrabold leading-tight text-ink">{pctWhole(ev.recall)}</span>
+            <span className="text-sm leading-normal">{t("Share of the known issues that AEGIS found.")}</span>
+            <span className="auditor">{t("Official measure: recall {pct} · stored value {value}", { pct: pctWhole(ev.recall), value: exact(ev.recall) })}</span>
+          </div>
+          <div role="group" aria-label={t("Precision")} className="flex flex-col gap-1.5 rounded-xl bg-page p-4">
+            <span className="text-sm font-semibold text-ink-muted">{t("Precision")}</span>
+            <span className="font-title text-[44px] font-extrabold leading-tight text-ink">{pctWhole(ev.precision)}</span>
+            <span className="text-sm leading-normal">
+              {t("{a} of {b} alerts matched a known issue.", { a: formatNumber(c.alerts_matching), b: formatNumber(c.alerts_total) })}{" "}
+              {t("The other {n} did not match a known issue.", { n: formatNumber(c.alerts_unmatched) })}{" "}
+              {unmatched.length > 0 && <a href="#unmatched-title">{t("See what they are below.")}</a>}
+            </span>
+            <span className="auditor">
+              {t("Official measure: precision {pct} · stored value {value}", { pct: pctWhole(ev.precision), value: exact(ev.precision) })}
+              {typeof ev.group_precision === "number" &&
+                t(" · counted by number instead of by alert: {match} of {total} (stored value {value})", { match: c.groups_matching ?? "—", total: c.groups_total ?? "—", value: exact(ev.group_precision) })}
+            </span>
+          </div>
+        </div>
+      </section>
 
       <section className="panel flex flex-col gap-3 overflow-x-auto p-6" aria-labelledby="kinds-title">
         <h2 id="kinds-title" className="m-0 text-[22px] font-extrabold">
-          {t("Mistake by mistake")}
+          {t("Result by kind of issue")}
         </h2>
         <table className="stack-sm w-full min-w-[520px] border-collapse text-sm">
-          <caption className="sr-only">{t("Hidden mistakes by kind: how many were hidden and how many AEGIS found.")}</caption>
+          <caption className="sr-only">{t("Known issues by kind: how many are in the sealed list and how many AEGIS found.")}</caption>
           <thead>
             <tr className="text-left text-xs text-ink-muted">
-              <th scope="col" className="w-[46%] border-b border-line p-3 font-semibold">{t("Kind of mistake")}</th>
-              <th scope="col" className="w-[14%] border-b border-line p-3 text-center font-semibold">{t("Hidden")}</th>
+              <th scope="col" className="w-[46%] border-b border-line p-3 font-semibold">{t("Kind of issue")}</th>
+              <th scope="col" className="w-[14%] border-b border-line p-3 text-center font-semibold">{t("Known")}</th>
               <th scope="col" className="w-[14%] border-b border-line p-3 text-center font-semibold">{t("Found")}</th>
               <th scope="col" className="w-[26%] border-b border-line p-3 font-semibold">{t("Result")}</th>
             </tr>
@@ -205,7 +225,7 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
                   {label("errorType", code)}
                   <span className="block text-xs font-normal text-ink-muted">{officialKind(code)}</span>
                 </th>
-                <td data-label={t("Hidden")} className="border-b border-chip p-3 text-center">{k.errors}</td>
+                <td data-label={t("Known")} className="border-b border-chip p-3 text-center">{k.errors}</td>
                 <td data-label={t("Found")} className="border-b border-chip p-3 text-center">{k.found}</td>
                 <td className="border-b border-chip p-3 max-sm:pt-1.5">
                   {k.missed === 0 ? (
@@ -222,7 +242,7 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
           <tfoot>
             <tr>
               <th scope="row" className="p-3 text-left font-bold">{t("Total")}</th>
-              <td data-label={t("Hidden")} className="p-3 text-center font-bold">{c.errors_total}</td>
+              <td data-label={t("Known")} className="p-3 text-center font-bold">{c.errors_total}</td>
               <td data-label={t("Found")} className="p-3 text-center font-bold">{c.errors_found}</td>
               <td className="p-3" />
             </tr>
@@ -232,7 +252,7 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
         {(ev.errors?.length ?? 0) > 0 && (
           <details className="rounded-xl border border-line px-4 py-2">
             <summary className="min-h-[44px] cursor-pointer py-2.5 text-[15px] font-semibold">
-              {t("See each hidden mistake and the alerts that pointed at it")}
+              {t("See each known issue and the alerts that matched it")}
             </summary>
             <ul className="m-0 flex list-none flex-col gap-3 p-0 pb-3">
               {ev.errors!.map((e) => (
@@ -260,7 +280,7 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
           </details>
         )}
         <span className="text-[13px] text-ink-muted">
-          {t("With only {n} hidden mistakes, these results show the idea works. They do not prove how it would do on every dataset.", { n: c.errors_total })}
+          {t("With {n} known issues, this validation shows that the approach works on this data. It does not prove how it would perform on every dataset.", { n: c.errors_total })}
         </span>
       </section>
 
@@ -270,7 +290,7 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
             {t("The {n} other alerts", { n: formatNumber(unmatched.length) })}
           </h2>
           <p className="m-0 max-w-[760px] text-[15px] leading-relaxed text-ink-body">
-            {tr("These alerts did not point at a hidden mistake. That does not make them wrong: each one is still something unusual for a person to look at in {link}. Here is when they happened:", {
+            {tr("These alerts did not match a known issue. That does not make them wrong: each one is still a possible issue for a person to look at in {link}. Here is when they happened:", {
               link: <Link to="/alerts">{t("Things to check")}</Link>,
             })}
           </p>
@@ -292,7 +312,7 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
             {showAll && (
               <div className="overflow-x-auto pb-2">
                 <table className="stack-sm w-full min-w-[520px] border-collapse text-sm">
-                  <caption className="sr-only">{t("Alerts that did not point at a hidden mistake")}</caption>
+                  <caption className="sr-only">{t("Alerts that did not match a known issue")}</caption>
                   <thead>
                     <tr className="text-left text-xs text-ink-muted">
                       <th scope="col" className="border-b border-line p-2 font-semibold">#</th>
@@ -323,10 +343,24 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
         </section>
       )}
 
+      <section className="panel flex flex-col gap-3 p-6" aria-labelledby="how-title">
+        <h2 id="how-title" className="m-0 text-[22px] font-extrabold">
+          {t("How this validation works")}
+        </h2>
+        <ol className="m-0 flex max-w-[760px] list-decimal flex-col gap-2 pl-5 text-[15px] leading-relaxed text-ink-body">
+          <li>{t("The validation data is a copy of the original data that contains known, recorded issues. Their list is sealed: AEGIS never reads it while it searches.")}</li>
+          <li>{t("AEGIS runs its usual check. Its alerts are then locked with a fingerprint, so they cannot change without it showing.")}</li>
+          <li>{t("Only then is the sealed list opened and compared with the locked alerts, with a fixed matching rule.")}</li>
+        </ol>
+        <p className="m-0 max-w-[760px] text-[15px] leading-relaxed text-ink-body">
+          {t("Recall is the share of the known issues that AEGIS found. Precision is the share of the alerts that matched a known issue. An alert that matches no known issue is still a possible issue for a person to review.")}
+        </p>
+      </section>
+
       <section className="flex flex-col gap-2" aria-label={t("Downloads and technical detail")}>
         <div className="flex flex-wrap gap-3">
           <a className="btn-secondary min-h-[44px] px-4 py-2 text-sm" href={runFileUrl(runId, "evaluation.md")} download>
-            {t("Download the comparison report (Markdown)")}
+            {t("Download the validation report (Markdown)")}
           </a>
           <a className="btn-secondary min-h-[44px] px-4 py-2 text-sm" href={runFileUrl(runId, "evaluation.json")} download>
             {t("Download the results (JSON)")}
@@ -339,7 +373,7 @@ function Results({ ev, runId }: { ev: Evaluation; runId: string }) {
 
 /* ------------------------------------------------------- page */
 /** Online demo without the answer card (D-064): the stored result of the official practice check. */
-function OfficialResult({ runId }: { runId: string }) {
+function OfficialResult({ runId, startedAt }: { runId: string; startedAt?: string | null }) {
   const [ev, setEv] = useState<Evaluation | null>(null);
   useEffect(() => {
     const ctrl = new AbortController();
@@ -349,7 +383,7 @@ function OfficialResult({ runId }: { runId: string }) {
     return () => ctrl.abort();
   }, [runId]);
   if (!ev) return null;
-  return <Results ev={ev} runId={runId} />;
+  return <Results ev={ev} runId={runId} startedAt={startedAt} />;
 }
 
 export default function Practice() {
@@ -431,9 +465,11 @@ export default function Practice() {
   const header = (
     <PageHeader
       title={screen("practice")}
-      purpose={t("We hid {mistakes} in a copy of the data and locked the answer card away. AEGIS searched without seeing it. Then we open the card and compare.", {
-        mistakes: nMistakes ? t("{n} mistakes", { n: nMistakes }) : t("mistakes"),
-      })}
+      purpose={
+        nMistakes
+          ? t("AEGIS is tested on a copy of the data that contains {n} known, recorded issues. Their list is sealed: AEGIS searches without seeing it. Once the results are locked, the list is opened and compared: issues found, missed, precision and recall.", { n: nMistakes })
+          : t("AEGIS is tested on a copy of the data that contains known, recorded issues. Their list is sealed: AEGIS searches without seeing it. Once the results are locked, the list is opened and compared: issues found, missed, precision and recall.")
+      }
     />
   );
 
@@ -459,7 +495,7 @@ export default function Practice() {
         {header}
         <section className="panel flex flex-col items-start gap-3">
           <h2 className="m-0 text-2xl font-extrabold">{t("No check yet")}</h2>
-          <p className="m-0 text-[15px] text-ink-muted">{t("Start a check on the practice data first.")}</p>
+          <p className="m-0 text-[15px] text-ink-muted">{t("Start a check on the validation data first.")}</p>
           <Link to="/" className="btn-primary">
             {t("Start a check →")}
           </Link>
@@ -470,7 +506,7 @@ export default function Practice() {
   const showOfficial =
     comparedRun && comparedRun.run_id !== runId ? (
       <button type="button" className="btn-secondary" onClick={() => selectRun(comparedRun.run_id)}>
-        {t("Show the official practice check")}
+        {t("Show the official validation check")}
       </button>
     ) : null;
 
@@ -484,7 +520,7 @@ export default function Practice() {
       {error && <ErrorBox message={error} onRetry={() => setTick((t) => t + 1)} />}
       {!error && !current && (
         <div className="panel">
-          <Loading text={t("Loading the practice results…")} />
+          <Loading text={t("Loading the validation results…")} />
         </div>
       )}
 
@@ -497,17 +533,17 @@ export default function Practice() {
           </h2>
           {current.dataset === "imported" && (
             <p className="m-0 max-w-[720px] text-[15px] leading-relaxed text-ink-body">
-              {t("Imported files have no answer card: nobody hid mistakes in them on purpose, so there is nothing to compare with.")}{" "}
+              {t("Imported files have no sealed list of known issues, so there is nothing to compare with.")}{" "}
               {t("Its alerts are still things to check, and its proof folder works as usual.")}
             </p>
           )}
           <p className="m-0 max-w-[720px] text-[15px] leading-relaxed text-ink-body">
-            {t("Practice results need the {data}: a copy of the original data with mistakes hidden on purpose. Only there can AEGIS be compared with the answer card. Choose a practice check above, or start one.", { data: label("dataset", st.practice_dataset ?? "test").toLowerCase() })}
+            {t("Detection validation needs the {data}: a copy of the original data with a sealed list of known issues. Only there can AEGIS be compared with that list. Choose a validation check above, or start one.", { data: label("dataset", st.practice_dataset ?? "test").toLowerCase() })}
           </p>
           <div className="flex flex-wrap gap-3">
             {showOfficial}
             <Link to="/" className="btn-primary">
-              {t("Start a practice check →")}
+              {t("Start a validation check →")}
             </Link>
           </div>
         </section>
@@ -519,8 +555,8 @@ export default function Practice() {
             <span className="self-start rounded-full bg-chip px-3.5 py-2 text-[13px] font-semibold">
               <LockIcon />
               {st.evaluated
-                ? t("The alerts were locked before the answer card was opened")
-                : t("The alerts were locked {when} by {name}", { when: formatWhen(current.frozen.frozen_at), name: current.frozen.frozen_by ?? "—" })}
+                ? t("The results were locked before the sealed list was opened")
+                : t("The results were locked {when} by {name}", { when: formatWhen(current.frozen.frozen_at), name: current.frozen.frozen_by ?? "—" })}
             </span>
           )}
 
@@ -530,15 +566,15 @@ export default function Practice() {
                 id="lock"
                 perm="practice.freeze"
                 step={t("Part 1 of 2")}
-                title={t("Lock the answers")}
-                text={t("Locking saves this check's list of {n} alerts with a fingerprint. After that, nobody can change the alerts without it showing, so the comparison with the answer card is fair.", { n: formatNumber(selected.alerts_total ?? null) })}
+                title={t("Lock the results")}
+                text={t("Locking saves this check's list of {n} alerts with a fingerprint. After that, nobody can change the alerts without it showing, so the comparison with the sealed list is fair.", { n: formatNumber(selected.alerts_total ?? null) })}
                 official={t("{term} (FR-EVAL-01)", { term: official("term", "freeze") })}
-                button={t("Lock the answers")}
+                button={t("Lock the results")}
                 disabledReason={
                   st.can_freeze
                     ? null
                     : selected.status !== "COMPLETED"
-                      ? t("This check did not finish, so its answers cannot be locked. Start a new practice check.")
+                      ? t("This check did not finish, so its results cannot be locked. Start a new validation check.")
                       : t("This check has no alerts to lock.")
                 }
                 onSubmit={(n) => act("freeze", n)}
@@ -556,10 +592,10 @@ export default function Practice() {
               <section className="panel flex flex-col gap-3" aria-labelledby="compare-title">
                 <span className="text-[13px] font-semibold text-ink-muted">{t("Part 2 of 2")}</span>
                 <h2 id="compare-title" className="m-0 text-[22px] font-extrabold">
-                  {t("Open the answer card and compare")}
+                  {t("Compare with the sealed list")}
                 </h2>
                 <p className="m-0 rounded-xl bg-chip px-4 py-3 text-[15px]">
-                  {t("The answer card is not on this server: the comparison is done on the team PC.")}
+                  {t("The sealed list of known issues is not on this server: the comparison is done on the team PC.")}
                   {comparedRun ? t(" Below: the official result.") : ""}
                 </p>
                 <span className="auditor">{t("Official: {term}", { term: t("{term} (FR-EVAL-03) · not available on the online demo (D-064)", { term: official("term", "evaluation") }) })}</span>
@@ -567,12 +603,12 @@ export default function Practice() {
               {comparedRun && (
                 <>
                   <p className="m-0 flex flex-col gap-0.5 text-[15px] text-ink-muted">
-                    {t("The official practice check, compared on the team PC:")}
+                    {t("The official validation check, compared on the team PC:")}
                     <span className="auditor">
                       {text("auditorPrefix")} {t("run")} <span className="font-mono">{comparedRun.run_id}</span>
                     </span>
                   </p>
-                  <OfficialResult runId={comparedRun.run_id} />
+                  <OfficialResult runId={comparedRun.run_id} startedAt={comparedRun.started_at} />
                 </>
               )}
             </>
@@ -584,15 +620,15 @@ export default function Practice() {
                 id="compare"
                 perm="practice.evaluate"
                 step={t("Part 2 of 2")}
-                title={t("Open the answer card and compare")}
-                text={t("AEGIS opens the sealed list of hidden mistakes for the first time and compares it with the locked alerts. The result is saved with the check.")}
+                title={t("Compare with the sealed list")}
+                text={t("AEGIS opens the sealed list of known issues for the first time and compares it with the locked alerts. The result is saved with the check.")}
                 official={t("{evaluation} (FR-EVAL-03) · matching rule {id} v{v}", { evaluation: official("term", "evaluation"), id: current.matching_rule?.id ?? "", v: current.matching_rule?.version ?? "" })}
-                button={t("Open the answer card and compare")}
+                button={t("Compare with the sealed list")}
                 disabledReason={
                   st.can_evaluate
                     ? null
                     : st.alerts_unchanged_since_freeze === false
-                      ? t("The alerts changed after they were locked, so the comparison is not allowed. Start a new practice check.")
+                      ? t("The alerts changed after they were locked, so the comparison is not allowed. Start a new validation check.")
                       : t("This check cannot be compared right now.")
                 }
                 onSubmit={(n) => act("evaluate", n)}
@@ -608,14 +644,14 @@ export default function Practice() {
           {st.evaluated && current.evaluation && (
             <>
               {message && <p className="m-0 text-[15px] font-semibold text-done">{message}</p>}
-              <Results ev={current.evaluation} runId={current.run_id} />
+              <Results ev={current.evaluation} runId={current.run_id} startedAt={selected.started_at} />
               <p className="auditor m-0 break-words">
-                {text("auditorPrefix")} {t("answer card (sealed register) {file} fingerprint", { file: current.evaluation.register?.file ?? "" })}{" "}
+                {text("auditorPrefix")} {t("sealed list of known issues (sealed register) {file} fingerprint", { file: current.evaluation.register?.file ?? "" })}{" "}
                 <span className="font-mono">{current.evaluation.register?.sha256 ?? "—"}</span> (
                 {current.evaluation.register?.hash_check ? apiMsg(current.evaluation.register.hash_check) : t("not checked")}) · {t("matching rule")}{" "}
                 {current.evaluation.matching_rule?.id ?? current.matching_rule?.id} v
                 {current.evaluation.matching_rule?.version ?? current.matching_rule?.version}
-                {t(" · alerts locked {when} by {name} · locked list fingerprint", { when: current.frozen?.frozen_at ?? current.evaluation.frozen?.frozen_at ?? "—", name: current.frozen?.frozen_by ?? "—" })}{" "}
+                {t(" · results locked {when} by {name} · locked list fingerprint", { when: current.frozen?.frozen_at ?? current.evaluation.frozen?.frozen_at ?? "—", name: current.frozen?.frozen_by ?? "—" })}{" "}
                 <span className="font-mono">{current.frozen?.sha256 ?? current.evaluation.frozen?.sha256 ?? "—"}</span> ·
                 {t(" · compared {when}", { when: current.evaluation.evaluated_at ?? "—" }).replace(/^ · /, " ")}
               </p>

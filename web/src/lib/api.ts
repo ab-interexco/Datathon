@@ -337,8 +337,10 @@ export interface AlertRow {
   value?: number | null;
   expected_low?: number | null;
   expected_high?: number | null;
-  /** Backend explanation, shown verbatim. */
+  /** Backend explanation, shown verbatim (the official English text saved in the proof folder). */
   summary: string;
+  /** French explanation for display only (null or absent = show the English summary). */
+  summary_fr?: string | null;
   review_status?: string | null;
   [key: string]: unknown;
 }
@@ -881,6 +883,8 @@ export interface ProfilesAnswer {
 export interface Control {
   id: string;
   name?: string;
+  /** French name for display only (null or absent = show the English name). */
+  name_fr?: string | null;
   objective?: string;
   type?: string;
   stage?: string;
@@ -970,7 +974,24 @@ export interface ImportInfo {
   sha256?: string | null;
   uploaded_by?: string | null;
   uploaded_at?: string | null;
+  /** V2: "BIS download" (converted) or "AEGIS file" (saved as uploaded); absent on older servers. */
+  source?: string | null;
+  /** V2: every uploaded file name, in upload order. */
+  original_names?: string[] | null;
+  /** V2: one entry per CSV read (the uploaded file, or the CSV inside its ZIP). */
+  converted_from?: ImportSource[] | null;
+  /** V2: plain sentences from the server, shown as they are (French when known). */
+  notes?: string[] | null;
   [key: string]: unknown;
+}
+export interface ImportSource {
+  name?: string | null;
+  member?: string | null;
+  format?: string | null;
+  dataset?: string | null;
+  rows_read?: number | null;
+  rows_kept?: number | null;
+  sha256?: string | null;
 }
 
 export async function listImports(signal?: AbortSignal): Promise<ImportInfo[]> {
@@ -978,10 +999,11 @@ export async function listImports(signal?: AbortSignal): Promise<ImportInfo[]> {
   return Array.isArray(d) ? d : Array.isArray(d?.imports) ? d.imports : [];
 }
 
-/** POST /api/imports (multipart: file + uploaded_by). 422 = refused with fields, message verbatim. */
-export async function uploadImport(file: File, uploadedBy: string): Promise<ImportInfo> {
+/** POST /api/imports (multipart: one "file" field per file + uploaded_by; several files = BIS downloads,
+ *  the server checks the limit). 422 = refused with fields, message verbatim. */
+export async function uploadImport(files: File | File[], uploadedBy: string): Promise<ImportInfo> {
   const form = new FormData();
-  form.append("file", file);
+  for (const f of Array.isArray(files) ? files : [files]) form.append("file", f);
   form.append("uploaded_by", uploadedBy);
   let res: Response;
   try {
@@ -1116,7 +1138,14 @@ export interface LlmOpinion {
   model?: string | null;
   control_id?: string | null;
   control_name?: string | null;
+  /** Control name and stage in each language (absent on older servers: use control_name / stage). */
+  control_name_en?: string | null;
+  control_name_fr?: string | null;
   stage?: string | null;
+  stage_en?: string | null;
+  stage_fr?: string | null;
+  /** Language the model answered in ("en" / "fr"); absent on older servers (their answers are French). */
+  lang?: string | null;
   nature?: string | null;
   explanation?: string | null;
   recommended_action?: string | null;
@@ -1124,6 +1153,9 @@ export interface LlmOpinion {
   flags?: string[] | null;
   agrees_with_aegis?: boolean | null;
   aegis_control_id?: string | null;
+  aegis_control_name?: string | null;
+  aegis_control_name_en?: string | null;
+  aegis_control_name_fr?: string | null;
   latency_ms?: number | null;
   asked_by?: string | null;
   asked_at?: string | null;
@@ -1168,8 +1200,9 @@ export const modelService = {
   alertOpinion: (runId: string, alertId: string, signal?: AbortSignal) =>
     api.get<AlertOpinion>(`/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}/model-opinion`, signal),
   /** D-084: start the language-model opinion (background job, about 40 s) -> 202 {job_id}. */
-  askLlm: (runId: string, alertId: string) =>
-    api.post<{ job_id: string }>(`/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}/model-opinion/llm`, {}),
+  /** lang = the screen language: the model answers in it (older servers ignore it and answer in French). */
+  askLlm: (runId: string, alertId: string, lang: "en" | "fr") =>
+    api.post<{ job_id: string }>(`/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}/model-opinion/llm`, { lang }),
   llmLatest: (runId: string, alertId: string, signal?: AbortSignal) =>
     api.get<LlmLatest>(`/api/runs/${encodeURIComponent(runId)}/alerts/${encodeURIComponent(alertId)}/model-opinion/llm`, signal),
   llmJob: (jobId: string, signal?: AbortSignal) =>

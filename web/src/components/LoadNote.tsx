@@ -1,20 +1,20 @@
 import { useEffect, useState } from "react";
 import { api, getRun, gov, runFileUrl, type Stage } from "../lib/api";
 import { useT } from "../lib/i18n";
-import { OriginalText } from "./OriginalText";
+import { controlNameFor, OriginalText } from "./OriginalText";
 
 /** The part of stage1_load.json (run folder, read through the API) this note needs. */
 interface LoadFile {
   row_count?: number | null;
   expected_rows?: number | null;
-  checks?: Array<{ control_id?: string; name?: string; result?: string; detail?: string }>;
+  checks?: Array<{ control_id?: string; name?: string; name_fr?: string | null; result?: string; detail?: string }>;
 }
 
 interface Info {
   rows: number | null;
   expected: number | null;
   breakdown: { c: number; s: number; q: number } | null;
-  warns: Array<{ id: string; name: string; detail: string }>;
+  warns: Array<{ id: string; name: string; name_fr: string | null; detail: string }>;
 }
 
 function count(v: unknown): number | null {
@@ -30,7 +30,7 @@ function count(v: unknown): number | null {
  */
 export function LoadNote({ runId, dataset, stages }: { runId: string; dataset?: string | null; stages?: Stage[] | null }) {
   const [info, setInfo] = useState<Info | null>(null);
-  const { t, tn, fmt } = useT();
+  const { t, tn, fmt, lang } = useT();
   const formatNumber = fmt.number;
 
   useEffect(() => {
@@ -44,7 +44,7 @@ export function LoadNote({ runId, dataset, stages }: { runId: string; dataset?: 
       const lf = await api.get<LoadFile>(runFileUrl(runId, "stage1_load.json"), ctrl.signal);
       const warns = (lf.checks ?? [])
         .filter((c) => c.result === "WARN" || c.result === "FAIL")
-        .map((c) => ({ id: String(c.control_id ?? ""), name: String(c.name ?? ""), detail: String(c.detail ?? "") }));
+        .map((c) => ({ id: String(c.control_id ?? ""), name: String(c.name ?? ""), name_fr: typeof c.name_fr === "string" ? c.name_fr : null, detail: String(c.detail ?? "") }));
       const rows = typeof lf.row_count === "number" ? lf.row_count : null;
       const expected = typeof lf.expected_rows === "number" ? lf.expected_rows : null;
       let breakdown: Info["breakdown"] = null;
@@ -94,7 +94,7 @@ export function LoadNote({ runId, dataset, stages }: { runId: string; dataset?: 
       </p>
       {info.warns.map((w) => (
         <span key={w.id + w.detail} className="text-[13px] text-ink-muted">
-          {t("AEGIS message ({id}{name}):", { id: w.id, name: w.name ? ` ${w.name}` : "" })} <OriginalText>{w.detail}</OriginalText>
+          {t("AEGIS message ({id}{name}):", { id: w.id, name: controlNameFor(w, lang).text ? ` ${controlNameFor(w, lang).text}` : "" })} <OriginalText>{w.detail}</OriginalText>
         </span>
       ))}
     </section>

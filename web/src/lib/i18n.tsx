@@ -14,8 +14,10 @@
  *   fmt.pct(28) / fmt.when(iso) / fmt.number(1234.5)    -> "28 %" / "aujourd'hui 15:29" / "1 234,5"
  *
  * The keys of t() are the English sentences listed in words.fr.ts (UI_FR): English is the key
- * itself; a sentence missing from UI_FR does not compile. Alert summaries, reasons and proof
- * files come from the AEGIS engine and are never translated (see components/OriginalText.tsx).
+ * itself; a sentence missing from UI_FR does not compile. Reasons and proof files come from the
+ * AEGIS engine and are never translated here (see components/OriginalText.tsx). Alert summaries and
+ * control names: French mode shows the French text sent by the API (summary_fr / name_fr, display
+ * only) and falls back to the official English text when it is null.
  *
  * Language: saved in localStorage "aegis_lang"; first visit -> English (the default, whatever the browser
  * language), French only once chosen with the EN | FR switch. <html lang> follows the choice.
@@ -171,7 +173,7 @@ export interface I18n {
   role: (code: RoleCode | string) => string;
   /** Fixed sentences of words.ts TEXT. */
   text: (key: keyof typeof TEXT) => string;
-  /** "Original data", "Practice data" or "Your file: <name>" in the current language. */
+  /** "Original data", "Validation data (known issues)" or "Your file: <name>" in the current language. */
   runDataLabel: (r: object | null | undefined) => string;
   /** French for a known API message (detail, field message, job message); else the message itself. */
   apiMsg: (message: string | null | undefined) => string;

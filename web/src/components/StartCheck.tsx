@@ -66,8 +66,8 @@ function datasetFacts(d: DatasetInfo | undefined, { t, tn, fmt }: I18n): string 
 
 const CARD_TEXT: Record<DatasetKey, UiKey> = {
   reference: "The real BIS numbers, untouched.",
-  test: "A copy of the original data with mistakes hidden on purpose, to test if AEGIS finds them.",
-  imported: "A CSV file of your own, in the same format as the original data.",
+  test: "A copy of the original data with a sealed list of known issues, to measure how well AEGIS finds them.",
+  imported: "A file in the AEGIS format (CSV), or the files downloaded from the BIS data portal.",
 };
 
 interface Props {

@@ -12,6 +12,19 @@
  */
 import { FR_DICTS, FR_FIELD_LABELS } from "./words.fr";
 
+/** A file name in an import message: "x.zip", "x.csv" or "x.zip (member.csv)". */
+const NAME = "(.+?\\.(?:zip|csv)(?: \\([^)]*\\))?)";
+/** "160 MB" -> "160 Mo". */
+const mo = (s: string) => s.replace(/ MB$/, " Mo").replace(/ bytes$/, " octets");
+/** Plain series words of the import settings (series_words) in French. */
+const SERIES_WORDS_FR: Record<string, string> = { credit: "crédit", ratio: "ratio", "credit gap": "écart de crédit" };
+const seriesWords = (s: string) =>
+  s
+    .split(/, | and /)
+    .map((w) => SERIES_WORDS_FR[w] ?? w)
+    .join(", ")
+    .replace(/, ([^,]+)$/, " et $1");
+
 /* ------------------------------------------------------------------ exact messages */
 export const API_FR_EXACT: Record<string, string> = {
   /* generic answers (api/main.py) */
@@ -44,7 +57,9 @@ export const API_FR_EXACT: Record<string, string> = {
     "Le service de modèles n'a pas accepté la clé d'accès. Demandez à l'équipe de la vérifier.",
   /* language-model opinion (D-084) */
   "The language model is not used on the practice data, so the practice result stays independent.":
-    "Le modèle de langage n'est pas utilisé sur les données d'entraînement, pour que le résultat d'entraînement reste indépendant.",
+    "Le modèle de langage n'est pas utilisé sur les données de validation, pour que le résultat de la validation reste indépendant.",
+  "The language model is not used on the validation data (known issues), so the detection validation stays independent.":
+    "Le modèle de langage n'est pas utilisé sur les données de validation (points connus), pour que la validation de la détection reste indépendante.",
   "The language model is already answering a question. Please wait.":
     "Le modèle de langage répond déjà à une question. Veuillez patienter.",
   "The language model key is not set on this server.": "La clé du modèle de langage n'est pas configurée sur ce serveur.",
@@ -60,6 +75,8 @@ export const API_FR_EXACT: Record<string, string> = {
   "Language model opinion (experimental) – for information only": "Avis du modèle de langage (expérimental) – pour information seulement",
   "This answer comes from the team's own fine-tuned language model (in French). It can be wrong; it does not change the alert, its score, the review or the evidence. A person decides.":
     "Cette réponse vient du modèle de langage affiné par l'équipe (en français). Elle peut être fausse ; elle ne change ni l'alerte, ni son score, ni la revue, ni les preuves. Une personne décide.",
+  "This answer comes from the team's own fine-tuned language model (in the language of the screen). It can be wrong; it does not change the alert, its score, the review or the evidence. A person decides.":
+    "Cette réponse vient du modèle de langage affiné par l'équipe (dans la langue de l'écran). Elle peut être fausse ; elle ne change ni l'alerte, ni son score, ni la revue, ni les preuves. Une personne décide.",
   "The model service took too long to answer. Please try again.": "Le service de modèles a mis trop de temps à répondre. Veuillez réessayer.",
   "The model service answer could not be used (it was not in the expected form).":
     "La réponse du service de modèles n'a pas pu être utilisée (elle n'avait pas la forme attendue).",
@@ -108,12 +125,16 @@ export const API_FR_EXACT: Record<string, string> = {
   "Please type a valid email address, for example name@company.com.":
     "Veuillez saisir une adresse e-mail valide, par exemple nom@entreprise.com.",
 
+  /* GET /api/datasets – imported item (BIS import) */
+  "Your own file: the AEGIS template, or the WS_TC / WS_CREDIT_GAP files downloaded from the BIS data portal (.zip or .csv, several at once).":
+    "Votre propre fichier : le modèle AEGIS, ou les fichiers WS_TC / WS_CREDIT_GAP téléchargés sur le portail de données de la BRI (.zip ou .csv, plusieurs à la fois).",
+
   /* online demo (api/public_mode.py, D-064) */
   "Editing is locked on the online demo. Click 'Unlock editing' and type the team passcode.":
     "La modification est verrouillée sur la démo en ligne. Cliquez sur « Déverrouiller la modification » et saisissez le code de l'équipe.",
   "Settings can only be changed on the team PC.": "Les réglages ne peuvent être modifiés que sur le PC de l'équipe.",
-  "The answer card is not on this server. Compare on the team PC.":
-    "La fiche réponse n'est pas sur ce serveur. Faites la comparaison sur le PC de l'équipe.",
+  "The sealed list of known issues is not on this server. Compare on the team PC.":
+    "La liste scellée des points connus n'est pas sur ce serveur. Faites la comparaison sur le PC de l'équipe.",
   "This passcode is not right.": "Ce code n'est pas le bon.",
   "Editing is not available on this server: no team passcode was set.":
     "La modification n'est pas disponible sur ce serveur : aucun code d'équipe n'a été défini.",
@@ -193,6 +214,15 @@ export const API_FR_EXACT: Record<string, string> = {
     "La modification des réglages est en cours de contrôle (deux vérifications de test).",
   "The settings change is recorded.": "La modification des réglages est enregistrée.",
   "Non-regression not run for this request.": "Le test de non-régression n'a pas été lancé pour cette demande.",
+
+  /* import: BIS downloads, .zip, several files (V2, docs/API.md §10) */
+  "This file is neither the AEGIS format nor a BIS download. Use the template, or the CSV/ZIP file downloaded from the BIS data portal (WS_TC or WS_CREDIT_GAP).":
+    "Ce fichier n'est ni au format AEGIS ni un téléchargement de la BRI. Utilisez le modèle, ou le fichier CSV/ZIP téléchargé sur le portail de données de la BRI (WS_TC ou WS_CREDIT_GAP).",
+  "This file uses ';' as separator. Save it as 'CSV UTF-8 (comma delimited)' or use the template.":
+    "Ce fichier utilise « ; » comme séparateur. Enregistrez-le au format « CSV UTF-8 (délimité par des virgules) » ou utilisez le modèle.",
+  "A file in the AEGIS format must be imported on its own. Several files can be imported together only when they are all BIS downloads.":
+    "Un fichier au format AEGIS doit être importé seul. Plusieurs fichiers ne peuvent être importés ensemble que s'ils sont tous des téléchargements de la BRI.",
+  "Please import one file at a time.": "Veuillez importer un fichier à la fois.",
 
   /* import your own file */
   "Importing a file is not available: the import settings file is missing or not valid.":
@@ -300,16 +330,16 @@ export const API_FR_PATTERNS: Rule[] = [
   [/^The alerts of run (\S+) changed since they were frozen; comparison refused\.$/, (m) => `Les alertes de la vérification ${m[1]} ont changé depuis leur verrouillage ; comparaison refusée.`],
   [
     /^Run (\S+) is on the '(.+)' dataset; the error register describes the '(.+)' dataset\.$/,
-    (m) => `La vérification ${m[1]} porte sur le jeu de données « ${dataset(m[2]!)} » ; le registre des erreurs décrit le jeu « ${dataset(m[3]!)} ».`,
+    (m) => `La vérification ${m[1]} porte sur le jeu de données « ${dataset(m[2]!)} » ; la liste scellée des points connus décrit le jeu « ${dataset(m[3]!)} ».`,
   ],
   [/^Run (\S+) has no (\S+): only a run that finished detection and explanation can be frozen\.$/, (m) => `La vérification ${m[1]} n'a pas de ${m[2]} : seule une vérification qui a fini la détection et l'explication peut être verrouillée.`],
   [/^Run (\S+) has status (\S+); only a COMPLETED run can be frozen\.$/, (m) => `La vérification ${m[1]} a le statut ${m[2]} ; seule une vérification COMPLETED peut être verrouillée.`],
   [/^Run already frozen at (.+); nothing changed\.$/, (m) => `Vérification déjà verrouillée le ${m[1]} ; rien n'a changé.`],
   [/^(\d+) alerts frozen; the run can now be evaluated\.$/, (m) => `${m[1]} alertes verrouillées ; la vérification peut maintenant être comparée.`],
-  [/^(\d+) of (\d+) deliberate changes found; precision (\d+)%\.$/, (m) => `${m[1]} erreurs cachées trouvées sur ${m[2]} ; précision ${m[3]} %.`],
-  [/^The error register declares (\d+) errors but (\d+) could be read; comparison refused\.$/, (m) => `Le registre annonce ${m[1]} erreurs mais ${m[2]} ont pu être lues ; comparaison refusée.`],
+  [/^(\d+) of (\d+) deliberate changes found; precision (\d+)%\.$/, (m) => `${m[1]} points connus trouvés sur ${m[2]} ; précision ${m[3]} %.`],
+  [/^The error register declares (\d+) errors but (\d+) could be read; comparison refused\.$/, (m) => `La liste scellée annonce ${m[1]} points connus mais ${m[2]} ont pu être lus ; comparaison refusée.`],
   [/^Series or periods could not be read for register entries (.+); comparison refused\.$/, (m) => `Les séries ou périodes n'ont pas pu être lues pour les entrées ${m[1]} du registre ; comparaison refusée.`],
-  [/^The error register was not found at the path given in (.+)\.$/, (m) => `Le registre des erreurs est introuvable au chemin indiqué dans ${m[1]}.`],
+  [/^The error register was not found at the path given in (.+)\.$/, (m) => `La liste scellée des points connus est introuvable au chemin indiqué dans ${m[1]}.`],
 
   /* reviewer timing test */
   [/^'(.+)' is not a valid session ID\.$/, (m) => `« ${m[1]} » n'est pas un identifiant de session valide.`],
@@ -372,6 +402,66 @@ export const API_FR_PATTERNS: Rule[] = [
   [/^Change approved: version (.+) is now active\.$/, (m) => `Modification approuvée : la version ${m[1]} est maintenant en service.`],
   [/^This change cannot be approved: its non-regression check did not pass \((\w+)\)\.([\s\S]*)$/, (m) => `Cette modification ne peut pas être approuvée : son test de non-régression n'est pas passé (${m[1]}).${m[2]}`],
 
+  /* import: BIS downloads, .zip, several files (V2). File names are kept as they are. */
+  [/^You can import at most (\d+) files at once\.$/, (m) => `Vous pouvez importer au plus ${m[1]} fichiers à la fois.`],
+  [/^The same file was chosen twice: (.+) and (.+)\.$/, (m) => `Le même fichier a été choisi deux fois : ${m[1]} et ${m[2]}.`],
+  [
+    /^Two files are the same BIS dataset \((.+)\): (.+) and (.+)\. Please choose only one of them\.$/,
+    (m) => `Deux fichiers sont le même jeu de données de la BRI (${m[1]}) : ${m[2]} et ${m[3]}. Veuillez n'en choisir qu'un.`,
+  ],
+  [new RegExp(`^${NAME} is not a valid ZIP file\\.$`, "i"), (m) => `${m[1]} n'est pas un fichier ZIP valide.`],
+  [new RegExp(`^${NAME} contains no CSV file\\.$`, "i"), (m) => `${m[1]} ne contient aucun fichier CSV.`],
+  [
+    new RegExp(`^${NAME} contains too many files \\((\\d+)\\); the limit is (\\d+)\\.$`, "i"),
+    (m) => `${m[1]} contient trop de fichiers (${m[2]}) ; la limite est de ${m[3]}.`,
+  ],
+  [
+    new RegExp(`^${NAME} is too big once unzipped \\((.+)\\); the limit is (.+)\\.$`, "i"),
+    (m) => `${m[1]} est trop gros une fois décompressé (${mo(m[2]!)}) ; la limite est de ${mo(m[3]!)}.`,
+  ],
+  [
+    new RegExp(`^${NAME} is protected by a password; please use the file as downloaded\\.$`, "i"),
+    (m) => `${m[1]} est protégé par un mot de passe ; veuillez utiliser le fichier tel que téléchargé.`,
+  ],
+  [new RegExp(`^${NAME} could not be read from its ZIP file\\.$`, "i"), (m) => `${m[1]} n'a pas pu être lu dans son fichier ZIP.`],
+  [new RegExp(`^${NAME} could not be read from its ZIP file \\((.+)\\)\\.$`, "i"), (m) => `${m[1]} n'a pas pu être lu dans son fichier ZIP (${m[2]}).`],
+  [new RegExp(`^${NAME} is empty\\.$`, "i"), (m) => `${m[1]} est vide.`],
+  [
+    new RegExp(`^${NAME} is the BIS dataset (\\S+), which AEGIS does not use here\\. Use the BIS download\\(s\\) (.+)\\.$`, "i"),
+    (m) => `${m[1]} est le jeu de données ${m[2]} de la BRI, qu'AEGIS n'utilise pas ici. Utilisez le ou les téléchargements de la BRI ${m[3]!.replace(/ and /g, " et ")}.`,
+  ],
+  [
+    new RegExp(`^AEGIS could not tell which BIS dataset ${NAME} is\\. Use the file\\(s\\) downloaded from the BIS data portal: (.+)\\.$`, "i"),
+    (m) => `AEGIS n'a pas pu savoir quel jeu de données de la BRI est ${m[1]}. Utilisez le ou les fichiers téléchargés sur le portail de données de la BRI : ${m[2]!.replace(/ and /g, " et ")}.`,
+  ],
+  [
+    new RegExp(`^${NAME} looks like a BIS download but has no (\\S+) column\\.$`, "i"),
+    (m) => `${m[1]} ressemble à un téléchargement de la BRI mais n'a pas de colonne ${m[2]}.`,
+  ],
+  [
+    new RegExp(`^${NAME} has no column (.+), needed for the series (\\S+)\\.$`, "i"),
+    (m) => `${m[1]} n'a pas de colonne ${m[2]}, nécessaire pour la série ${m[3]}.`,
+  ],
+  [new RegExp(`^${NAME} has column names but no data rows\\.$`, "i"), (m) => `${m[1]} a des noms de colonnes mais aucune ligne de données.`],
+  [new RegExp(`^${NAME} could not be read as UTF-8 text\\.$`, "i"), (m) => `${m[1]} n'a pas pu être lu comme du texte UTF-8.`],
+  [new RegExp(`^${NAME} could not be read as a CSV file \\((.+)\\)\\.$`, "i"), (m) => `${m[1]} n'a pas pu être lu comme un fichier CSV (${m[2]}).`],
+  [
+    /^No row of the file matches the active profile \(countries (.+); series (.+); periods (\S+) to (\S+)\)\. Nothing was imported\.$/,
+    (m) => `Aucune ligne du fichier ne correspond aux réglages en vigueur (pays ${m[1]} ; séries ${m[2]} ; périodes ${m[3]} à ${m[4]}). Rien n'a été importé.`,
+  ],
+  /* import notes (shown with the imported file) */
+  [
+    /^Converted from the BIS downloads?: (\d+) rows kept out of (\d+) rows read \(profile (\S+) version (\S+): (\d+) countries, periods (\S+) to (\S+)\)\.$/,
+    (m) => `Converti à partir des téléchargements de la BRI : ${m[1]} lignes gardées sur ${m[2]} lignes lues (réglages ${m[3]} version ${m[4]} : ${m[5]} pays, périodes ${m[6]} à ${m[7]}).`,
+  ],
+  [
+    /^Only (.+) series were found; the (.+) \((.+)\) (?:was|were) not included\.$/,
+    (m) => `Seules les séries ${seriesWords(m[1]!)} ont été trouvées ; les séries ${seriesWords(m[2]!)} (${m[3]}) n'ont pas été incluses.`,
+  ],
+  [/^No rows were found for (.+); the load and quality checks will report it\.$/, (m) => `Aucune ligne n'a été trouvée pour ${m[1]} ; les contrôles de chargement et de qualité le signaleront.`],
+  [/^(\d+) row\(s\) whose period is not a quarter \(like 2010-Q1\) were left out\.$/, (m) => `${m[1]} ligne(s) dont la période n'est pas un trimestre (comme 2010-Q1) ont été écartée(s).`],
+  [/^The CSV file (.+) inside (.+) was imported\.$/, (m) => `Le fichier CSV ${m[1]} contenu dans ${m[2]} a été importé.`],
+
   /* import your own file */
   [/^Only these file types can be imported: (.+)\.$/, (m) => `Seuls ces types de fichier peuvent être importés : ${m[1]}.`],
   [/^The file is too big: the limit is (.+)\.$/, (m) => `Le fichier est trop gros : la limite est de ${m[1]!.replace(/ MB$/, " Mo").replace(/ bytes$/, " octets")}.`],
@@ -391,6 +481,12 @@ export function apiMessageFr(message: string): string | null {
   for (const [re, fr] of API_FR_PATTERNS) {
     const m = re.exec(msg);
     if (m) return fr(m);
+  }
+  // several files: "<file name>: <message>" (the file name is kept as it is)
+  const named = new RegExp(`^${NAME}: ([\\s\\S]+)$`, "i").exec(msg);
+  if (named) {
+    const rest = apiMessageFr(named[2]!);
+    if (rest) return `${named[1]} : ${rest}`;
   }
   return null;
 }

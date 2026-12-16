@@ -240,14 +240,14 @@ def walk(base: str, shots: Path | None, wait_brake: int) -> list[str]:
                 check(fr.status == 200, f"freeze online -> {fr.status}")
                 ev = page.request.post(base + f"/api/runs/{rid}/evaluate", data={"by": "qa-online"})
                 check((ev.status, ev.json().get("detail")) ==
-                      (409, "The answer card is not on this server. Compare on the team PC."), f"evaluate online -> {ev.status}")
+                      (409, "The sealed list of known issues is not on this server. Compare on the team PC."), f"evaluate online -> {ev.status}")
                 page.evaluate(f"localStorage.setItem('aegis.selectedRun', '{rid}')")
                 page.goto(base + "/practice", wait_until="networkidle")
                 main = page.locator("main")
                 try:
-                    page.get_by_text("The answer card is not on this server").first.wait_for(timeout=15000)
+                    page.get_by_text("The sealed list of known issues is not on this server").first.wait_for(timeout=15000)
                 except Exception:  # noqa: BLE001
-                    problems.append("practice: 'answer card is not on this server' note missing")
+                    problems.append("validation: 'sealed list ... is not on this server' note missing")
                 check("11 of 11" in " ".join(main.inner_text().split()), "practice: official result (11 of 11) not shown below the note")
                 csp_events("practice online")
                 if shots:

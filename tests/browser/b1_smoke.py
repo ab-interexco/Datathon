@@ -38,7 +38,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import signin_helper  # noqa: E402,F401 - V2 (D-076): scratch accounts folder BEFORE any server starts
 OFFICIAL_RUNS = ["RUN-20261214-152919-reference-539c", "RUN-20261214-152922-test-592b"]
-MENU = ["Start a check", "Things to check", "You decide", "Proof folder", "Practice results",
+MENU = ["Start a check", "Things to check", "You decide", "Proof folder", "Detection validation",
         "All past checks", "Reviewer timing test", "Trends over time", "Settings & changes"]
 # route -> (menu label, expected <h1> (None = any non-empty), step label or None)
 ROUTES = {
@@ -46,7 +46,7 @@ ROUTES = {
     "/alerts": ("Things to check", "Things to check", "STEP 2 OF 4"),
     "/decide": ("You decide", "You decide", "STEP 3 OF 4"),
     "/proof": ("Proof folder", "Proof folder", "STEP 4 OF 4"),
-    "/practice": ("Practice results", "Practice results", None),
+    "/validation": ("Detection validation", "Detection validation", None),
     "/checks": ("All past checks", "All past checks", None),
     "/timing-test": ("Reviewer timing test", "Reviewer timing test", None),
     "/trends": ("Trends over time", "Trends over time", None),
@@ -279,9 +279,9 @@ def walk(base: str, shots: Path | None) -> list[str]:
             check(page.locator("#run-by").count() == 0, "B2: the name field is still asked (D-065)")
             check("Recorded as qa.smoke@example.com" in " ".join(page.locator("main").inner_text().split()),
                   "B2: 'Recorded as <email>' missing")
-            # Practice data + name -> live steps -> finished
-            page.locator("label", has_text="Practice data").first.click()
-            check(page.locator("input[name='dataset'][value='test']").is_checked(), "B2: Practice data not chosen")
+            # Validation data + name -> live steps -> finished
+            page.locator("label", has_text="Validation data (known issues)").first.click()
+            check(page.locator("input[name='dataset'][value='test']").is_checked(), "B2: Validation data not chosen")
             submit.click()
             deadline = time.monotonic() + 120
             new_run = None

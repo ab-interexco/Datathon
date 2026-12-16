@@ -47,7 +47,9 @@ def _prepare_env() -> None:
 
     root = Path(tempfile.mkdtemp(prefix="qa_smoke_accounts_"))
     atexit.register(shutil.rmtree, root, True)
-    src = PROJECT_ROOT / "config" / "accounts_settings_v1.0.yaml"
+    src = PROJECT_ROOT / "config" / "accounts_settings_v1.1.yaml"      # default since D-088
+    if not src.is_file():
+        src = PROJECT_ROOT / "config" / "accounts_settings_v1.0.yaml"
     if not src.is_file():
         return
     data = yaml.safe_load(src.read_text(encoding="utf-8"))

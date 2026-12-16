@@ -170,12 +170,12 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
         def practice():
             page.evaluate(f"localStorage.setItem('aegis.selectedRun', '{TEST_ID}')")
             page.goto(base + "/practice", wait_until="networkidle")
-            f = page.locator("section[aria-label='Hidden mistakes found']")
+            f = page.locator("[role=group][aria-label='Known issues found']")
             f.wait_for(state="visible", timeout=15000)
             check("11 of 11" in " ".join(f.inner_text().split()), "practice: 11 of 11 missing")
-            pr = " ".join(page.locator("section[aria-label='Alerts that pointed at a hidden mistake']").inner_text().split())
+            pr = " ".join(page.locator("[role=group][aria-label='Precision']").inner_text().split())
             check("23 of 82" in pr, "practice: 23 of 82 missing")
-            link = page.get_by_role("link", name="Download the comparison report (Markdown)")
+            link = page.get_by_role("link", name="Download the validation report (Markdown)")
             check(link.count() == 1 and link.get_attribute("download") is not None
                   and link.get_attribute("target") != "_blank", "D-17: comparison report link not a plain download")
             shot("6_practice")
@@ -187,7 +187,7 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
             page.locator("label", has_text="Your own file").first.click()
             page.locator("#import-file").set_input_files(files=[{"name": "notes.txt", "mimeType": "text/plain",
                                                                    "buffer": b"hello"}])
-            check(wait_text("The file was not imported.") and wait_text("Only these file types can be imported: .csv."),
+            check(wait_text("The file was not imported.") and wait_text("Only these file types can be imported: .csv, .zip."),
                   "import: refused .txt not explained")
             check(list(sc["imports"].glob("*")) == [], "import: refused file saved")
             shot("7a_import_refused")
@@ -208,7 +208,7 @@ def walk(base: str, sc: dict, shots: Path | None) -> tuple[list[str], list[str]]
             shot("7c_import_result")
             page.goto(base + "/practice", wait_until="networkidle")
             time.sleep(1)
-            check(page.get_by_role("button", name="Lock the answers").count() == 0,
+            check(page.get_by_role("button", name="Lock the results").count() == 0,
                   "import: practice lock offered for an imported check")
         step("import", import_file)
 

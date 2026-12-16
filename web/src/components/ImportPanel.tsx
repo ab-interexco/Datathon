@@ -1,13 +1,64 @@
 import { useIdentity } from "../lib/identity";
 import { LockMark, NeedsRole, useEditGate, useSession } from "../lib/session";
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { ApiError, importTemplateUrl, listImports, uploadImport, type DatasetInfo, type ImportInfo } from "../lib/api";
-import { useT } from "../lib/i18n";
+import { ApiError, importTemplateUrl, listImports, uploadImport, type DatasetInfo, type ImportInfo, type ImportSource } from "../lib/api";
+import { useT, type I18n } from "../lib/i18n";
 
 /** Name shown for an imported file (the name the user uploaded, else the saved name). */
 export function importName(i: ImportInfo | null | undefined): string {
   if (!i) return "";
+  const names = Array.isArray(i.original_names) ? i.original_names.filter(Boolean) : [];
+  if (names.length > 1) return names.join(" + ");
   return String(i.original_name || i.file_name || i.import_id);
+}
+
+/** "BIS download" / "AEGIS file" in plain words (older servers send no source: nothing shown). */
+function sourceText(source: unknown, t: I18n["t"]): string | null {
+  if (source === "BIS download") return t("BIS download, converted by AEGIS");
+  if (source === "AEGIS file") return t("AEGIS file, saved as uploaded");
+  return typeof source === "string" && source ? source : null;
+}
+
+/** One line per file read: "WS_TC_csv_flat.zip → WS_TC · 792 rows kept of 189,532". */
+function sourceLine(c: ImportSource, t: I18n["t"], tn: I18n["tn"], fmt: I18n["fmt"]): string {
+  const what = c.dataset || (c.format === "aegis" ? t("AEGIS format") : null);
+  const rows =
+    typeof c.rows_kept === "number" && typeof c.rows_read === "number" && c.format !== "aegis"
+      ? t("{kept} rows kept of {read}", { kept: fmt.number(c.rows_kept), read: fmt.number(c.rows_read) })
+      : typeof c.rows_kept === "number"
+        ? tn(c.rows_kept, "{n} row", "{n} rows")
+        : null;
+  return [`${c.name ?? "—"}${what ? ` → ${what}` : ""}`, rows].filter(Boolean).join(" · ");
+}
+
+/** Where the data came from (V2 keys; nothing when the server does not send them). */
+function ImportOrigin({ info, small = false }: { info: ImportInfo; small?: boolean }) {
+  const { t, tn, fmt, apiMsg } = useT();
+  const src = sourceText(info.source, t);
+  const lines = Array.isArray(info.converted_from) ? info.converted_from : [];
+  const notes = Array.isArray(info.notes) ? info.notes.filter((n) => typeof n === "string" && n) : [];
+  if (!src && lines.length === 0 && notes.length === 0) return null;
+  const size = small ? "text-xs" : "text-sm";
+  return (
+    <span className={`flex flex-col gap-0.5 ${size} text-ink-body`}>
+      {src && <span className="font-semibold">{src}</span>}
+      {lines.length > 0 && (
+        <span className="flex flex-col">
+          {lines.map((c, i) => (
+            <span key={`${c.name}-${c.member}-${i}`} className="break-words">
+              {sourceLine(c, t, tn, fmt)}
+            </span>
+          ))}
+        </span>
+      )}
+      {!small &&
+        notes.map((n) => (
+          <span key={n} className="break-words text-ink-muted">
+            {apiMsg(n)}
+          </span>
+        ))}
+    </span>
+  );
 }
 
 function countOf(v: unknown): number | null {
@@ -43,6 +94,7 @@ export function ImportSummary({ info }: { info: ImportInfo }) {
           .filter(Boolean)
           .join(" · ")}
       </span>
+      <ImportOrigin info={info} />
       <span className="auditor break-all">
         {info.uploaded_at ? `${t("Uploaded {when}", { when: fmt.when(info.uploaded_at) })}${info.uploaded_by ? t(" by {name}", { name: info.uploaded_by }) : ""} · ` : ""}
         {t("saved as")} <span className="mono">{String(info.file_name ?? info.import_id)}</span>
@@ -69,10 +121,10 @@ interface Props {
   error?: string | null;
 }
 
-/** "Your own file" (D-060): format explanation, drop zone + "Choose a file", earlier imports. */
+/** "Your own file" (D-060): format explanation, drop zone + "Choose file(s)" (AEGIS file or BIS downloads), earlier imports. */
 export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, reference, error }: Props) {
   const { t, tn, tr, text, fmt, label } = useT();
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [upError, setUpError] = useState<{ message: string; details: string[] } | null>(null);
@@ -91,9 +143,9 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
     return () => ctrl.abort();
   }, [tick]);
 
-  async function upload(f: File | null) {
+  async function upload(f: File[]) {
     setUpError(null);
-    if (!f) return;
+    if (f.length === 0) return;
     if (!name.trim()) {
       onNeedName();
       return;
@@ -102,7 +154,7 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
     try {
       const info = await uploadImport(f, name.trim());
       onSelect(info);
-      setFile(null);
+      setFiles([]);
       if (inputRef.current) inputRef.current.value = "";
       setTick((t) => t + 1);
     } catch (e) {
@@ -121,8 +173,8 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
     setOver(false);
     if (disabled || busy) return;
     if (guard()) return;
-    const f = e.dataTransfer.files?.[0] ?? null;
-    setFile(f);
+    const f = Array.from(e.dataTransfer.files ?? []);
+    setFiles(f);
     void upload(f);
   }
 
@@ -155,6 +207,7 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
           {countries.length > 0 && t(" Use the same countries ({list})", { list: countries.join(", ") })}
           {series.length > 0 && t(" and the same series ({list})", { list: series.join(", ") })}
           {countries.length > 0 || series.length > 0 ? "." : ""}{" "}
+          {t("You can also import the files downloaded from the BIS data portal as they are: AEGIS converts them with the active settings.")}{" "}
           {session.public_mode
             ? t("On this online demo the file is kept only until the server restarts.")
             : t("The file stays on this computer.")}
@@ -194,20 +247,21 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
           <span className="text-ink-muted">
             <UploadIcon size={30} />
           </span>
-          <span className="text-[15px]">{busy ? t("Uploading {name}…", { name: file?.name ?? t("the file") }) : t("Drag your CSV file here, or")}</span>
+          <span className="text-[15px]">{busy ? t("Uploading {name}…", { name: files.length ? files.map((f) => f.name).join(", ") : t("the file") }) : t("Drag your file(s) here, or")}</span>
           <input
             ref={inputRef}
             id="import-file"
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,.zip,text/csv,application/zip"
+            multiple
             className="peer sr-only"
             disabled={disabled || busy || locked}
             onClick={(e) => {
               if (guard()) e.preventDefault();
             }}
             onChange={(e) => {
-              const f = e.target.files?.[0] ?? null;
-              setFile(f);
+              const f = Array.from(e.target.files ?? []);
+              setFiles(f);
               void upload(f);
             }}
             aria-describedby="import-help"
@@ -224,11 +278,12 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
             }`}
           >
             <LockMark perm="imports.upload" />
-            {t("Choose a file")}
+            {t("Choose file(s)")}
           </label>
           <NeedsRole perm="imports.upload" />
           <span id="import-help" className="text-xs text-ink-muted">
-            {email ? t("CSV only. Saved with the file as uploaded by {email}.", { email }) : t("CSV only. Your name or ID (below) is saved with the file.")}
+            {t("Your AEGIS file (see the template), or the files downloaded from the BIS data portal: WS_TC and WS_CREDIT_GAP (.zip or .csv, you can choose both at once).")}{" "}
+            {email ? t("Saved with the import as uploaded by {email}.", { email }) : t("Your name or ID (below) is saved with the import.")}
           </span>
         </div>
       )}
@@ -265,6 +320,7 @@ export function ImportPanel({ name, onNeedName, selected, onSelect, disabled, re
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
+                  <ImportOrigin info={i} small />
                 </span>
                 <button
                   type="button"

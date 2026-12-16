@@ -198,7 +198,7 @@ def walk(base: str, shots: Path | None) -> tuple[list[str], list[str]]:
         if practice_run:
             page.evaluate(f"localStorage.setItem('aegis.selectedRun', '{practice_run}')")
             page.goto(base + "/practice", wait_until="networkidle")
-            page.get_by_role("button", name="Lock the answers").wait_for(timeout=15000)
+            page.get_by_role("button", name="Lock the results").wait_for(timeout=15000)
             scan("/practice [lock form]")
             page.evaluate(f"localStorage.setItem('aegis.selectedRun', '{TEST_ID}')")
         page.goto(base + "/timing-test", wait_until="networkidle")

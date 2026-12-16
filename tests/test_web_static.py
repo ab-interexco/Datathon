@@ -26,7 +26,7 @@ PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 LABEL_TO_OFFICIAL = {
     "Start a check": "Run",
     "Original data": "Reference dataset",
-    "Practice data": "Test dataset",
+    "Validation data (known issues)": "Test dataset",
     "Things to check": "Alerts",
     "Check first": "High",
     "Check soon": "Medium",
@@ -39,10 +39,10 @@ LABEL_TO_OFFICIAL = {
     "Fingerprint": "SHA-256 hash",
     "Check nothing was changed": "Verify integrity (EV-03)",
     "Run it again and compare": "Replay (EV-04)",
-    "Practice results": "Evaluation",
-    "Lock the answers": "Freeze",
-    "Hidden mistakes found": "Recall",
-    "Alerts that pointed at a hidden mistake": "Precision",
+    "Detection validation": "Evaluation",
+    "Lock the results": "Freeze",
+    "Known issues found": "Recall",
+    "Alerts that matched a known issue": "Precision",
     "Settings & changes": "Governance",
     "Trends over time": "Monitoring",
     "All past checks": "Runs",
@@ -64,7 +64,7 @@ LABEL_TO_OFFICIAL = {
     "Credit gap": "GAP",
 }
 FEEDBACK_LABELS = ["Limit too strict", "Real economic event", "Data was revised", "Method limit", "Other"]
-MENU_LABELS = ["Start a check", "Things to check", "You decide", "Proof folder", "Practice results",
+MENU_LABELS = ["Start a check", "Things to check", "You decide", "Proof folder", "Detection validation",
                "All past checks", "Reviewer timing test", "Trends over time", "Settings & changes"]
 
 needs_dist = pytest.mark.skipif(not (DIST / "index.html").is_file(), reason="web/dist not built")

@@ -250,7 +250,7 @@ export default function Checks() {
                 <th scope="col" className="border-b border-line px-2 py-3 font-semibold">{t("Result")}</th>
                 <th scope="col" className="border-b border-line px-2 py-3 text-right font-semibold">{t("Things to check")}</th>
                 <th scope="col" className="border-b border-line px-2 py-3 text-right font-semibold">{t("Proof folder")}</th>
-                <th scope="col" className="border-b border-line px-2 py-3 font-semibold">{t("Practice")}</th>
+                <th scope="col" className="border-b border-line px-2 py-3 font-semibold">{t("Validation")}</th>
                 <th scope="col" className="border-b border-line px-2 py-3 font-semibold">
                   <span className="sr-only">{t("Open")}</span>
                 </th>

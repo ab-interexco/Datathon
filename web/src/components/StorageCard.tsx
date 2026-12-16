@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../lib/api";
 import { useT } from "../lib/i18n";
+import { useIdentity } from "../lib/identity";
 
 interface PersistenceStatus {
   enabled: boolean;
@@ -23,8 +24,15 @@ export function StorageCard() {
   const [data, setData] = useState<PersistenceStatus | null>(null);
   const [state, setState] = useState<"loading" | "hidden" | "ok" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
+  // Asked only when the account may see it: no 403 (and no console error) for the other roles.
+  const { permissions, supported } = useIdentity();
+  const allowed = supported && (permissions.includes("*") || permissions.includes("storage.status"));
 
   useEffect(() => {
+    if (!allowed) {
+      setState("hidden");
+      return;
+    }
     const ctrl = new AbortController();
     api
       .get<PersistenceStatus>("/api/persistence/status", ctrl.signal)
@@ -41,7 +49,7 @@ export function StorageCard() {
         }
       });
     return () => ctrl.abort();
-  }, [text]);
+  }, [text, allowed]);
 
   if (state === "hidden" || state === "loading") return null;
 

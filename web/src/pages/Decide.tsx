@@ -25,7 +25,7 @@ import {
 } from "../lib/api";
 import { useRole, useRuns } from "../lib/state";
 import { useT } from "../lib/i18n";
-import { OriginalText } from "../components/OriginalText";
+import { AlertSummary, OriginalText } from "../components/OriginalText";
 import { AlertModelOpinion } from "../components/ModelOpinion";
 
 const REVIEWER_KEY = "aegis.reviewerId";
@@ -581,7 +581,7 @@ export default function Decide() {
           <h2 id="recap-title" className="m-0 text-[22px] font-extrabold">
             {label("country", a.country)} · {label("series", a.series)} · {a.period}
           </h2>
-          <OriginalText block className="m-0 rounded-xl bg-page p-3.5 text-[15px] leading-[1.55]">{a.summary}</OriginalText>
+          <AlertSummary summary={a.summary} summaryFr={a.summary_fr} className="m-0 rounded-xl bg-page p-3.5 text-[15px] leading-[1.55]" />
           <ul className="m-0 pl-[18px] text-sm leading-relaxed text-[#344054]">
             <li>{t("Why it was flagged: {reason}", { reason: label("reason", a.reason_code) })}</li>
             {score !== null && limit !== null && (

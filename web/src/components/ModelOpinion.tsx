@@ -492,7 +492,14 @@ const FLAG_WORD: Record<string, UiKey> = {
   not_in_aegis_catalogue: "not an AEGIS control",
   invalid_json: "answer not in the expected form",
   missing_fields: "some parts of the answer are missing",
+  language_not_followed: "The model did not answer in the requested language.",
 };
+
+/** Pick the text for the screen language: the language's own field, else the plain field, else the other language. */
+function inLang(lang: "en" | "fr", en?: string | null, fr?: string | null, plain?: string | null): string | null {
+  const pick = (v?: string | null) => (typeof v === "string" && v.trim() ? v : null);
+  return (lang === "fr" ? pick(fr) ?? pick(plain) ?? pick(en) : pick(en) ?? pick(plain) ?? pick(fr)) ?? null;
+}
 
 type LlmState =
   | { kind: "idle" }
@@ -514,17 +521,37 @@ function splitExample(text: string): { main: string; example: string | null } {
 
 /** The answer of the language model: control, AEGIS comparison, its text in a disclosure, small print. */
 function LlmAnswer({ llm }: { llm: LlmOpinion }) {
-  const { t, fmt, apiMsg } = useT();
+  const { t, fmt, apiMsg, lang } = useT();
   const flags = (llm.flags ?? []).filter(Boolean);
+  // Language asked for (older servers send no lang: their answers are always French). When the server
+  // flags language_not_followed, the text is in the other language: the chip says so, no extra note.
+  const asked: "en" | "fr" = llm.lang === "en" ? "en" : "fr";
+  const notFollowed = flags.includes("language_not_followed");
+  const answerLang: "en" | "fr" = notFollowed ? (asked === "en" ? "fr" : "en") : asked;
+  const hasNewFields = llm.control_name_en != null || llm.control_name_fr != null;
+  const controlName = inLang(lang, llm.control_name_en, llm.control_name_fr, llm.control_name);
+  // the plain control_name / stage of an older server are in the answer's language
+  const controlLang = hasNewFields ? lang : answerLang;
+  const stage = inLang(lang, llm.stage_en, llm.stage_fr, llm.stage);
+  // AEGIS control name: only in the screen language (never the other language as a fallback)
+  const aegisName = (lang === "fr" ? llm.aegis_control_name_fr : llm.aegis_control_name_en) ?? llm.aegis_control_name ?? null;
+  const answerNote =
+    notFollowed || answerLang === lang
+      ? null
+      : llm.lang
+        ? answerLang === "fr"
+          ? t("Answer given in French (asked while the screen was in French)")
+          : t("Answer given in English (asked while the screen was in English)")
+        : t("Answer given in French.");
   const said = llm.explanation ? splitExample(llm.explanation) : null;
   const flagText = (f: string) => (FLAG_WORD[f] ? t(FLAG_WORD[f]!) : apiMsg(f.replace(/_/g, " ")));
   return (
     <div className="flex flex-col gap-2" aria-live="polite">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-lg border border-line px-3 py-2 text-[13px]">
         <span className="mono font-semibold">{llm.control_id ?? "—"}</span>
-        <span className="min-w-0 flex-1 break-words" lang="fr">
-          {llm.control_name ?? "—"}
-          {llm.stage ? <span className="text-ink-muted"> · {llm.stage}</span> : null}
+        <span className="min-w-0 flex-1 break-words" lang={controlLang}>
+          {controlName ?? "—"}
+          {stage ? <span className="text-ink-muted"> · {stage}</span> : null}
         </span>
       </div>
       {llm.agrees_with_aegis === true && (
@@ -533,10 +560,11 @@ function LlmAnswer({ llm }: { llm: LlmOpinion }) {
       {llm.agrees_with_aegis === false && (
         <span className="self-start rounded-full bg-soon-bg px-2.5 py-1 text-xs font-semibold text-soon">
           {llm.aegis_control_id
-            ? t("Different control from AEGIS (AEGIS: {id})", { id: llm.aegis_control_id })
+            ? t("Different control from AEGIS (AEGIS: {id})", { id: aegisName ? `${llm.aegis_control_id} ${aegisName}` : llm.aegis_control_id })
             : t("Different control from AEGIS")}
         </span>
       )}
+      {answerNote && (llm.explanation || llm.recommended_action) && <span className="text-xs text-ink-muted">{answerNote}</span>}
       {(llm.explanation || llm.recommended_action) && (
         <details className="rounded-xl border border-line px-3.5">
           <summary className="min-h-[44px] cursor-pointer py-3 text-[13px] font-semibold">{t("What the model says and suggests")}</summary>
@@ -545,14 +573,14 @@ function LlmAnswer({ llm }: { llm: LlmOpinion }) {
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-semibold">{t("What the model says")}</span>
                 <span className="text-xs text-ink-muted">{t("The model's own description of the control – not a proof.")}</span>
-                <p lang="fr" className="m-0 whitespace-pre-line rounded-lg bg-page p-2.5 text-[13px] leading-relaxed">
+                <p lang={answerLang} className="m-0 whitespace-pre-line rounded-lg bg-page p-2.5 text-[13px] leading-relaxed">
                   {said?.main}
                 </p>
                 {said?.example && (
                   <p className="m-0 text-xs leading-relaxed text-ink-muted">
                     <span className="font-semibold">{t("Example given by the model (invented, not about this alert)")}</span>
                     {" – "}
-                    <span lang="fr">{said.example}</span>
+                    <span lang={answerLang}>{said.example}</span>
                   </p>
                 )}
               </div>
@@ -560,7 +588,7 @@ function LlmAnswer({ llm }: { llm: LlmOpinion }) {
             {llm.recommended_action && (
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-semibold">{t("Suggested next step")}</span>
-                <p lang="fr" className="m-0 whitespace-pre-line rounded-lg bg-page p-2.5 text-[13px] leading-relaxed">
+                <p lang={answerLang} className="m-0 whitespace-pre-line rounded-lg bg-page p-2.5 text-[13px] leading-relaxed">
                   {llm.recommended_action}
                 </p>
               </div>
@@ -598,7 +626,7 @@ function LlmAnswer({ llm }: { llm: LlmOpinion }) {
 /** Third experimental opinion (D-084): the team's language model, run as a background job on click.
  *  On load it reads the cheap GET …/model-opinion/llm (no model call) and resumes a running question. */
 function LlmRow({ runId, alertId, fromOpinion }: { runId: string; alertId: string; fromOpinion?: LlmLatest | null }) {
-  const { t, text, apiMsg } = useT();
+  const { t, text, apiMsg, lang } = useT();
   const { can, why } = useAccess();
   const allowed = can("model_opinion.ask");
   const [st, setSt] = useState<LlmState>({ kind: "idle" });
@@ -697,7 +725,7 @@ function LlmRow({ runId, alertId, fromOpinion }: { runId: string; alertId: strin
     setNow(startedAt);
     setSt({ kind: "running", startedAt });
     try {
-      const { job_id } = await modelService.askLlm(runId, alertId);
+      const { job_id } = await modelService.askLlm(runId, alertId, lang);
       poll(job_id, startedAt);
     } catch (e) {
       if (!alive.current) return;

@@ -54,7 +54,7 @@ export default function Trends() {
   const rows = useMemo(
     () =>
       (data?.runs ?? []).map((r) => ({
-        name: `${shortWhen(r.started_at)}${r.dataset === "test" ? t(" (P)") : r.dataset === "reference" ? t(" (O)") : ""}${r.replay_of ? t(" again") : ""}`,
+        name: `${shortWhen(r.started_at)}${r.dataset === "test" ? t(" (V)") : r.dataset === "reference" ? t(" (O)") : ""}${r.replay_of ? t(" again") : ""}`,
         run: r,
         High: r.alerts_by_severity?.High ?? 0,
         Medium: r.alerts_by_severity?.Medium ?? 0,
@@ -116,7 +116,7 @@ export default function Trends() {
               {tn(rows.length, "Only {n} check so far: trends become meaningful after more checks.", "Only {n} checks so far: trends become meaningful after more checks.")}
             </p>
           )}
-          <p className="m-0 text-[13px] text-ink-muted">{t("(O) = {o} · (P) = {p}", { o: label("dataset", "reference"), p: label("dataset", "test") })}</p>
+          <p className="m-0 text-[13px] text-ink-muted">{t("(O) = {o} · (V) = {p}", { o: label("dataset", "reference"), p: label("dataset", "test") })}</p>
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             <ChartCard id="t-alerts" title={t("Things to check per check")} text={t("How many alerts each check raised, by importance.")}>
               <ResponsiveContainer width="100%" height="100%">
@@ -163,11 +163,11 @@ export default function Trends() {
             </ChartCard>
             <section className="panel flex min-w-0 flex-col gap-2 p-6" aria-labelledby="t-practice-title">
               <h2 id="t-practice-title" className="m-0 text-[20px] font-extrabold">
-                {t("Practice results")}
+                {t("Detection validation")}
               </h2>
-              <p className="m-0 text-sm text-ink-muted">{t("Checks on the practice data that were compared with the answer card.")}</p>
+              <p className="m-0 text-sm text-ink-muted">{t("Validation checks that were compared with the sealed list of known issues.")}</p>
               {data.evaluations.length === 0 ? (
-                <p className="m-0 text-[15px]">{t("No practice check has been compared yet.")}</p>
+                <p className="m-0 text-[15px]">{t("No validation check has been compared yet.")}</p>
               ) : (
                 <ul className="m-0 flex list-none flex-col gap-3 p-0">
                   {data.evaluations.map((e) => (
@@ -189,8 +189,8 @@ export default function Trends() {
                   ))}
                 </ul>
               )}
-              <Link to="/practice" className="self-start text-sm">
-                {t("Open Practice results")}
+              <Link to="/validation" className="self-start text-sm">
+                {t("Open Detection validation")}
               </Link>
             </section>
           </div>

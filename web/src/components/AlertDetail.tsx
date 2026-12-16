@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ApiError, getAlert, type AlertDetailAnswer, type AlertRow } from "../lib/api";
 import { SERIES_UNIT } from "../lib/words";
 import { useT } from "../lib/i18n";
-import { OriginalText } from "./OriginalText";
+import { AlertSummary } from "./OriginalText";
 import { MovementsTable } from "./MovementsTable";
 import { DecisionChip, ImportanceChip } from "./Chips";
 import { ErrorBox, Loading } from "./States";
@@ -175,7 +175,7 @@ export function AlertDetail({ runId, alertId, search }: Props) {
       <h2 className="m-0 text-[22px] font-extrabold">
         {where} · {a.period}
       </h2>
-      <OriginalText block className="m-0 rounded-xl bg-page p-3.5 text-[15px] leading-[1.55]">{a.summary}</OriginalText>
+      <AlertSummary summary={a.summary} summaryFr={a.summary_fr} className="m-0 rounded-xl bg-page p-3.5 text-[15px] leading-[1.55]" />
 
       <DistanceBar alert={a} />
 

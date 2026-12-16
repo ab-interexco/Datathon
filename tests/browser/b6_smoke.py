@@ -14,7 +14,7 @@ Scratch set-up (all folders prefixed qa_b6_smoke_, removed at the end):
 What it checks:
 1. /practice, /checks, /timing-test, /trends, /settings: title + purpose sentence;
 2. /practice on the official practice run copy: 11 of 11 and 23 of 82; a NEW practice run started
-   through the API is locked in the browser ("Lock the answers") up to the locked state – the
+   through the API is locked in the browser ("Lock the results") up to the locked state – the
    compare button is only checked to be offered, it is NEVER clicked;
 3. /checks: rows = API list, dataset / runs-again / search filters, Clear filters;
 4. /timing-test: full 10-alert session (format A then B), results shown, API says complete;
@@ -54,7 +54,7 @@ REAL_FOLDERS = ["runs", "config", "governance", "reviewer_time", "users"]  # use
 # the three official runs: the only runs copied into scratch folders and compared byte for byte
 OFFICIAL_RUN_IDS = [REF_ID, TEST_ID, "RUN-20261214-152928-reference-7c3d"]
 PAGES = {
-    "/practice": ("Practice results", "locked the answer card away"),
+    "/practice": ("Detection validation", "Their list is sealed: AEGIS searches without seeing it."),
     "/checks": ("All past checks", "Every check that was run, newest first"),
     "/timing-test": ("Reviewer timing test", "Measure how long a reviewer takes to decide"),
     "/trends": ("Trends over time", "How the number of things to check"),
@@ -312,22 +312,24 @@ def walk(base: str, sc: dict, code_root: Path, shots: Path | None) -> list[str]:
         # ---- 2a. practice, evaluated official run copy
         select_run(TEST_ID)
         page.goto(base + "/practice", wait_until="networkidle")
-        found = page.locator("section[aria-label='Hidden mistakes found']")
+        found = page.locator("[role=group][aria-label='Known issues found']")
         try:
             found.wait_for(state="visible", timeout=15000)
         except Exception:  # noqa: BLE001
             pass
         ftxt = " ".join(found.inner_text().split()) if found.count() else ""
-        ptxt = page.locator("section[aria-label='Alerts that pointed at a hidden mistake']")
+        ptxt = page.locator("[role=group][aria-label='Precision']")
         ptxt = " ".join(ptxt.inner_text().split()) if ptxt.count() else ""
+        rtxt = page.locator("[role=group][aria-label='Recall']")
+        rtxt = " ".join(rtxt.inner_text().split()) if rtxt.count() else ""
         check("11 of 11" in ftxt, "practice: '11 of 11' not shown")
         check("None missed" in ftxt, "practice: 'None missed.' not shown")
         check("23 of 82" in ptxt, "practice: '23 of 82' not shown")
-        check("recall 100" in ftxt.lower(), "practice: recall 100% auditor line missing")
+        check("recall 100" in rtxt.lower(), "practice: recall 100% auditor line missing")
         check("precision 28" in ptxt.lower(), "practice: precision 28.05% auditor line missing")
-        check("Mistake by mistake" in main.inner_text(), "practice: 'Mistake by mistake' table missing")
-        check(page.get_by_role("button", name="Lock the answers").count() == 0
-              and page.get_by_role("button", name="Open the answer card and compare").count() == 0,
+        check("Result by kind of issue" in main.inner_text(), "practice: 'Result by kind of issue' table missing")
+        check(page.get_by_role("button", name="Lock the results").count() == 0
+              and page.get_by_role("button", name="Compare with the sealed list").count() == 0,
               "practice: lock/compare offered on an already compared run")
         shot("practice_evaluated")
 
@@ -335,13 +337,13 @@ def walk(base: str, sc: dict, code_root: Path, shots: Path | None) -> list[str]:
         if new_run:
             select_run(new_run)
             page.goto(base + "/practice", wait_until="networkidle")
-            btn = page.get_by_role("button", name="Lock the answers")
+            btn = page.get_by_role("button", name="Lock the results")
             try:
                 btn.wait_for(state="visible", timeout=15000)
                 check(page.locator("#lock-by").count() == 0, "lock: a name field is still asked (D-065)")
                 btn.click()
-                check(wait_text("The alerts were locked"), "lock: locked chip not shown")
-                cmp = page.get_by_role("button", name="Open the answer card and compare")
+                check(wait_text("The results were locked"), "lock: locked chip not shown")
+                cmp = page.get_by_role("button", name="Compare with the sealed list")
                 cmp.wait_for(state="visible", timeout=10000)
                 check(cmp.is_enabled(), "lock: compare button not enabled after locking")
                 check(EMAIL in main.inner_text(), "lock: locked-by email not shown")

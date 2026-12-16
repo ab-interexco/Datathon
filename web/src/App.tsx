@@ -21,6 +21,12 @@ import { Loading } from "./components/States";
 // The charts library is only downloaded when Trends is opened (keeps the first download small).
 const Trends = lazy(() => import("./pages/Trends"));
 
+/** The detection validation page used to live at /practice: old links and bookmarks keep working. */
+function OldPracticeAddress() {
+  const { search, hash } = useLocation();
+  return <Navigate to={`/validation${search}${hash}`} replace />;
+}
+
 /** Browser tab title per page; move focus to the content after navigation (screen readers). */
 function RouteEffects() {
   const { pathname } = useLocation();
@@ -83,7 +89,8 @@ export default function App() {
             <Route path="decide" element={<Decide />} />
             <Route path="decide/*" element={<Decide />} />
             <Route path="proof" element={<Proof />} />
-            <Route path="practice" element={<Practice />} />
+            <Route path="validation" element={<Practice />} />
+            <Route path="practice" element={<OldPracticeAddress />} />
             <Route path="checks" element={<Checks />} />
             <Route path="timing-test" element={<TimingTest />} />
             <Route

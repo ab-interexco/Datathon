@@ -22,7 +22,7 @@ import {
 } from "../lib/api";
 import { useRole } from "../lib/state";
 import { useT, type I18n } from "../lib/i18n";
-import { OriginalText, OriginalTextTag } from "../components/OriginalText";
+import { controlNameFor, OriginalText, OriginalTextTag } from "../components/OriginalText";
 
 const POLL_MS = 1000;
 /** Sections whose numeric settings can be changed (same rule as the classic Governance page). */
@@ -743,7 +743,14 @@ export default function Settings() {
                         <tr key={k.id} className="align-top">
                           <th scope="row" className="border-b border-chip p-2 text-left font-semibold">
                             {k.id}
-                            <span className="block text-xs font-normal text-ink-muted">{k.name}</span>
+                            {(() => {
+                              const n = controlNameFor(k, lang);
+                              return (
+                                <span lang={n.lang} className="block text-xs font-normal text-ink-muted">
+                                  {n.text}
+                                </span>
+                              );
+                            })()}
                           </th>
                           <td data-label={t("What it makes sure")} lang="en" className="border-b border-chip p-2">
                             {k.objective}

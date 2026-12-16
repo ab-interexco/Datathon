@@ -177,7 +177,7 @@ export default function Alerts() {
     selected.dataset === "reference"
       ? t("the original data")
       : selected.dataset === "test"
-        ? t("the practice data")
+        ? t("the validation data")
         : selected.dataset === "imported"
           ? runDataLabel(selected).replace(/^Your file/, "your file").replace(/^Votre fichier/, "votre fichier")
           : t("this check");

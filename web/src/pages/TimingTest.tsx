@@ -20,7 +20,7 @@ import {
 import { useRuns } from "../lib/state";
 import { DECISIONS } from "../lib/words";
 import { useT, type I18n } from "../lib/i18n";
-import { OriginalText } from "../components/OriginalText";
+import { AlertSummary, OriginalText } from "../components/OriginalText";
 
 const where = (seriesId: string, label: I18n["label"]) => {
   const [c, s] = seriesId.split(".");
@@ -319,9 +319,11 @@ function SessionView({ id, onBack }: { id: string; onBack: () => void }) {
                 <span className="text-[15px] font-semibold">{label("reason", (current as AlertRow).reason_code)}</span>
                 <span className="auditor">{official("method", (current as AlertRow).method)}</span>
               </span>
-              <OriginalText block className="m-0 max-w-[820px] text-[16px] leading-relaxed">
-                {(current as AlertRow).summary}
-              </OriginalText>
+              <AlertSummary
+                summary={(current as AlertRow).summary}
+                summaryFr={(current as AlertRow).summary_fr}
+                className="m-0 max-w-[820px] text-[16px] leading-relaxed"
+              />
               {Array.isArray((current as AlertRow).supporting_observations) && (
                 <div className="flex flex-wrap gap-2" aria-label={t("Values around this quarter")}>
                   {((current as AlertRow).supporting_observations as Array<{ period: string; value: number | null; series_id?: string }>)

@@ -27,7 +27,7 @@ export const SCREENS = {
   alerts: { label: "Things to check", official: "Alerts", path: "/alerts", step: 2 },
   decide: { label: "You decide", official: "Review", path: "/decide", step: 3 },
   proof: { label: "Proof folder", official: "Evidence pack", path: "/proof", step: 4 },
-  practice: { label: "Practice results", official: "Evaluation", path: "/practice" },
+  practice: { label: "Detection validation", official: "Evaluation", path: "/validation" },
   checks: { label: "All past checks", official: "Runs", path: "/checks" },
   timing: { label: "Reviewer timing test", official: "Reviewer-time test", path: "/timing-test" },
   trends: { label: "Trends over time", official: "Monitoring", path: "/trends" },
@@ -172,9 +172,9 @@ export const DICTS = {
       help: "The real BIS numbers, untouched.",
     },
     test: {
-      label: "Practice data",
+      label: "Validation data (known issues)",
       official: "Test dataset",
-      help: "A copy with mistakes hidden on purpose, to test if AEGIS finds them.",
+      help: "A copy of the original data with a sealed list of known issues, to measure how well AEGIS finds them.",
     },
     imported: {
       label: "Your file",
@@ -232,7 +232,7 @@ export const DICTS = {
     evidence: { label: "Save the proof", official: "evidence" },
   } satisfies Dict,
 
-  /** Kinds of hidden mistakes in the practice data (evaluation by_error_type keys). */
+  /** Kinds of known issues in the validation data (evaluation by_error_type keys). */
   errorType: {
     single_value_spike_or_drop: { label: "Sudden jump or drop", official: "Single-value spike or drop" },
     sustained_level_shift: { label: "Jumped and stayed", official: "Sustained level shift" },
@@ -369,10 +369,10 @@ export const DICTS = {
     hash: { label: "Fingerprint", official: "SHA-256 hash" },
     verify: { label: "Check nothing was changed", official: "Verify integrity (EV-03)" },
     replay: { label: "Run it again and compare", official: "Replay (EV-04)" },
-    freeze: { label: "Lock the answers", official: "Freeze" },
-    recall: { label: "Hidden mistakes found", official: "Recall" },
-    precision: { label: "Alerts that pointed at a hidden mistake", official: "Precision" },
-    evaluation: { label: "Practice results", official: "Evaluation" },
+    freeze: { label: "Lock the results", official: "Freeze" },
+    recall: { label: "Known issues found", official: "Recall" },
+    precision: { label: "Alerts that matched a known issue", official: "Precision" },
+    evaluation: { label: "Detection validation", official: "Evaluation" },
     governance: { label: "Settings & changes", official: "Governance" },
     monitoring: { label: "Trends over time", official: "Monitoring" },
     runs: { label: "All past checks", official: "Runs" },
@@ -407,7 +407,7 @@ export function entries(kind: WordKind): Array<{ code: string } & Word> {
   return Object.entries(DICTS[kind] as Dict).map(([code, w]) => ({ code, ...w }));
 }
 
-/** Name of the data a check used: "Original data", "Practice data" or "Your file: <name>" (D-060).
+/** Name of the data a check used: "Original data", "Validation data (known issues)" or "Your file: <name>" (D-060).
  *  The file name comes from the run summary sent by the API (first field present). */
 export function runDataLabel(r: object | null | undefined): string {
   const x = r as { dataset?: string | null; [key: string]: unknown } | null | undefined;
@@ -442,7 +442,7 @@ export type RoleCode = (typeof ROLES)[number]["code"];
 export const ACCOUNT_ROLES = [
   { code: "viewer", label: "Viewer", help: "Can look at everything. Cannot change anything." },
   { code: "reviewer", label: "Reviewer", help: "Decides on alerts, closes reviews, takes the timing test." },
-  { code: "analyst", label: "Analyst", help: "Starts checks, imports files, runs checks again, locks and compares practice checks, asks for settings changes." },
+  { code: "analyst", label: "Analyst", help: "Starts checks, imports files, runs checks again, locks and compares validation checks, asks for settings changes." },
   { code: "approver", label: "Approver", help: "Approves settings changes – never one they asked for themselves." },
   { code: "admin", label: "Administrator", help: "Manages people and their roles; can do everything." },
 ] as const;
